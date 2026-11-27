@@ -63,6 +63,15 @@
       "expo-router",
       "expo-secure-store",
       "expo-status-bar",
+      "expo-background-task",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/notification-icon.png",
+          "color": "#FB782D",
+          "enableRemoteNotifications": false
+        }
+      ],
       [
         "expo-location",
         {

@@ -1,6 +1,6 @@
-// "Réglages": theme and language, bus stops, Izly account, anonymous statistics (only in builds with a
-// Beacon server), updates (Android), university account, about (unofficial-app notice,
-// privacy policy). The "Développement" section only
+// "Réglages": theme and language, bus stops, timetable notifications, Izly account, anonymous statistics
+// (only in builds with a Beacon server), updates (Android), university account, about (unofficial-app
+// notice, privacy policy). The "Développement" section only
 // exists in development builds (`__DEV__` is false and dropped in release).
 import { useState, type ReactNode } from 'react';
 import { ActivityIndicator, Alert, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
@@ -25,6 +25,13 @@ import { analyticsAvailable, setAnalyticsEnabled, useAnalyticsEnabled } from '..
 import { debugShowUpdatePrompt, updatesSupported } from '../lib/appUpdate';
 import { privacyPolicyAvailable } from '../lib/legal';
 import { isDemoToken } from '../lib/demo';
+import {
+  checkTimetable,
+  debugSimulateChange,
+  debugTriggerTask,
+  setEdtNotifications,
+  useEdtNotifications,
+} from '../lib/edtBackground';
 
 export default function SettingsScreen() {
   const styles = useStyles();
@@ -36,6 +43,8 @@ export default function SettingsScreen() {
   const izlyLinked = useIzlyLinked();
   const payLock = usePayLockEnabled();
   const analyticsEnabled = useAnalyticsEnabled();
+  const edtNotify = useEdtNotifications();
+  const [edtNotifyDenied, setEdtNotifyDenied] = useState(false);
   const [debugLangOpen, setDebugLangOpen] = useState(false);
   const [wiping, setWiping] = useState(false);
 
@@ -55,6 +64,29 @@ export default function SettingsScreen() {
       <Section>
         <BusSettings />
       </Section>
+
+      {Platform.OS !== 'web' && (
+        <Section title={t('settings.notifications')}>
+          <View style={styles.row}>
+            <Icon name="calendar-2-line" size={18} color={colors.primary} />
+            <View style={styles.flex1}>
+              <Text style={styles.label}>{t('settings.edtNotify')}</Text>
+              <Text style={styles.hint}>{t('settings.edtNotifyHint')}</Text>
+            </View>
+            <Switch
+              value={edtNotify.enabled ?? false}
+              disabled={edtNotify.enabled === undefined}
+              onValueChange={async (on) => {
+                const ok = await setEdtNotifications(on).catch(() => false);
+                setEdtNotifyDenied(on && !ok);
+              }}
+              accessibilityLabel={t('settings.edtNotify')}
+            />
+          </View>
+          {edtNotifyDenied && <Text style={styles.hint}>{t('settings.edtNotifyDenied')}</Text>}
+          {edtNotify.enabled && edtNotify.restricted && <Text style={styles.hint}>{t('settings.edtNotifyRestricted')}</Text>}
+        </Section>
+      )}
 
       <Section title={t('settings.izly')}>
         <View style={styles.row}>
@@ -192,6 +224,34 @@ export default function SettingsScreen() {
           {updatesSupported && (
             // Debug-only label, not translated.
             <OutlineButton icon="refresh-line" label="Afficher la popup de mise à jour" onPress={debugShowUpdatePrompt} />
+          )}
+          {/* Background timetable check. Debug-only labels, not translated. */}
+          <OutlineButton
+            icon="calendar-2-line"
+            label="Simuler un changement d’EDT"
+            onPress={async () =>
+              Alert.alert(
+                'EDT',
+                (await debugSimulateChange())
+                  ? 'Le prochain cours est maintenant en salle « TEST » dans les copies enregistrées. Lancez la vérification ou tirez pour actualiser l’accueil.'
+                  : 'Aucune copie enregistrée avec un cours à venir : ouvrez d’abord l’accueil.',
+              )
+            }
+          />
+          <OutlineButton
+            icon="refresh-line"
+            label="Vérifier l’EDT maintenant"
+            onPress={async () => {
+              const changes = await checkTimetable().catch((e: unknown) => String(e));
+              Alert.alert('EDT', typeof changes === 'string' ? changes : `${changes.length} changement(s) trouvé(s).`);
+            }}
+          />
+          {edtNotify.enabled && (
+            <OutlineButton
+              icon="time-line"
+              label="Lancer la tâche de fond (système)"
+              onPress={async () => Alert.alert('EDT', (await debugTriggerTask()) ? 'Tâche lancée.' : 'Échec du lancement.')}
+            />
           )}
           <Text style={styles.hint}>{t('settings.wipeHint')}</Text>
           {wiping ? (

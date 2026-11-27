@@ -1,10 +1,10 @@
 // App-wide login state, shared by both tabs and the login screens.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { casTicket, InvalidCredentialsError } from './casLogin';
-import { clearCredentials, getCredentials } from './credentials';
-import { CAS_SERVICE, edt } from './edt';
+import { clearCredentials } from './credentials';
+import { clearEdtWatch } from './edtBackground';
 import { clearIzly } from './izly';
 import { clearToken, getToken, setToken } from './session';
+import { renewToken } from './sessionRenew';
 import { clearStudentCard } from './studentCard';
 import { t } from './i18n';
 
@@ -28,26 +28,6 @@ type Session = {
 
 const SessionContext = createContext<Session | null>(null);
 
-/**
- * Headless CAS login + ticket exchange with the saved credentials.
- * 'invalid' = the user must sign in again; 'unavailable' = try again later.
- */
-async function renewToken(): Promise<{ token: string } | 'invalid' | 'unavailable'> {
-  const creds = await getCredentials();
-  if (!creds) return 'invalid';
-  try {
-    const ticket = await casTicket(CAS_SERVICE, creds.username, creds.password);
-    return { token: (await edt.exchangeTicket(ticket)).token };
-  } catch (e) {
-    if (__DEV__) console.warn('[session] silent re-login failed:', e instanceof Error ? e.message : e);
-    if (e instanceof InvalidCredentialsError) {
-      await clearCredentials(); // password changed
-      return 'invalid';
-    }
-    return 'unavailable';
-  }
-}
-
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [token, setTokenState] = useState<string | null | undefined>(undefined);
   const [message, setMessage] = useState<string>();
@@ -64,7 +44,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signOut = useCallback(async (msg?: string) => {
-    await Promise.all([clearToken(), clearStudentCard(), clearCredentials(), clearIzly()]);
+    await Promise.all([clearToken(), clearStudentCard(), clearCredentials(), clearIzly(), clearEdtWatch()]);
     setMessage(msg);
     setTokenState(null);
   }, []);
@@ -72,6 +52,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const expire = useCallback(() => {
     // Several screens can notice the expiry at once: renew only once.
     renewing.current ??= (async () => {
+      // The background timetable check may have renewed it already: use that one.
+      const stored = await getToken();
+      if (stored && stored !== token) {
+        setTokenState(stored);
+        return true;
+      }
       const result = await renewToken();
       if (result === 'unavailable') return false;
       if (result === 'invalid') await signOut(expiredMessage());
@@ -81,7 +67,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       renewing.current = null;
     });
     return renewing.current;
-  }, [signIn, signOut]);
+  }, [token, signIn, signOut]);
 
   const value = useMemo(() => ({ token, message, signIn, signOut, expire }), [token, message, signIn, signOut, expire]);
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;

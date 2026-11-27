@@ -4,6 +4,8 @@ import { StatusBar } from 'expo-status-bar';
 import { useAlertsSync } from '../lib/alerts';
 import { useAnalytics } from '../lib/analytics';
 import { useAutoUpdate } from '../lib/appUpdate';
+// Also defines the background timetable task: must be imported at startup.
+import { useEdtTaskSync, useNotificationTaps } from '../lib/edtBackground';
 import { I18nProvider, t } from '../lib/i18n';
 import { useMockApi } from '../lib/mockApi';
 import { SessionProvider } from '../lib/sessionContext';
@@ -13,6 +15,8 @@ export default function RootLayout() {
   useAnalytics();
   useAutoUpdate();
   useAlertsSync();
+  useEdtTaskSync();
+  useNotificationTaps();
   return (
     <I18nProvider>
       <AppThemeProvider>

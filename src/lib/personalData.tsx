@@ -1,8 +1,13 @@
 // The user's personal timetables, shared by "Mon EDT" and the home widgets.
 // The user picks one of their favoris (saved per device; default = the
 // favori marked `defaut`); events are loaded per favori and cached.
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+// Each load of the selected favori is reported to edtChanges.ts (home "changes since your last visit"
+// alert, notification snapshot); it is fetched again when the app comes back after a while.
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { AppState } from 'react-native';
 import { edt, UnauthorizedError, type Favori, type RoomEvent } from './edt';
+import { markTimetableSeen, timetableLoaded } from './edtChanges';
+import { NO_FAVORI } from './edtWatch';
 import { isHoliday, isTravelTime } from './events';
 import { getPref, setPref } from './prefs';
 import { useOnRefresh } from './refresh';
@@ -28,8 +33,8 @@ type PersonalData = {
 const PersonalDataContext = createContext<PersonalData | null>(null);
 
 const PREF_KEY = 'favori_id';
-/** Cache key used when the user has no favoris: fall back to events_perso. */
-const NO_FAVORI = -1;
+/** Back from the background after this long: fetch the timetable again. */
+const RESUME_REFRESH_MS = 5 * 60_000;
 
 /** The default favori (the one marked `defaut`, else the first). */
 export const defaultFavori = (favoris: Favori[] | null) => favoris?.find((f) => f.defaut) ?? favoris?.[0];
@@ -81,7 +86,11 @@ export function PersonalDataProvider({ children }: { children: ReactNode }) {
     if (!token || key === null || cache[key]) return;
     let cancelled = false;
     (key === NO_FAVORI ? edt.getPersonalEvents(token) : edt.getFavoriEvents(token, key))
-      .then((ev) => !cancelled && setCache((c) => ({ ...c, [key]: ev })))
+      .then((ev) => {
+        if (cancelled) return;
+        setCache((c) => ({ ...c, [key]: ev }));
+        timetableLoaded(key, ev);
+      })
       .catch((e) => {
         if (!cancelled) fail(e);
       });
@@ -97,7 +106,7 @@ export function PersonalDataProvider({ children }: { children: ReactNode }) {
   }, []);
 
   // Pull to refresh (home): replaces the data once it has arrived; other favoris are fetched again when picked.
-  useOnRefresh(async () => {
+  const refresh = async () => {
     if (!token || key === null) return;
     try {
       const [f, ev] = await Promise.all([
@@ -107,10 +116,32 @@ export function PersonalDataProvider({ children }: { children: ReactNode }) {
       setFavoris(f);
       setCache({ [key]: ev });
       setError(null);
+      timetableLoaded(key, ev);
     } catch (e) {
       await fail(e);
     }
+  };
+  useOnRefresh(refresh);
+
+  // Leaving the app = the user has seen this timetable. Coming back after a while: fetch it again,
+  // so the home alert shows what changed meanwhile.
+  const latestRefresh = useRef(refresh);
+  useEffect(() => {
+    latestRefresh.current = refresh;
   });
+  useEffect(() => {
+    let leftAt: number | null = null;
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'background') {
+        leftAt = Date.now();
+        markTimetableSeen();
+      } else if (state === 'active' && leftAt !== null) {
+        if (Date.now() - leftAt > RESUME_REFRESH_MS) latestRefresh.current();
+        leftAt = null;
+      }
+    });
+    return () => sub.remove();
+  }, []);
 
   const reload = useCallback(() => {
     setFavoris(null);

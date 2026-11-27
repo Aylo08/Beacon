@@ -368,6 +368,34 @@ export const fr = {
   'settings.updateDownloading': 'Téléchargement… {percent} %',
   'settings.installUpdate': 'Installer la version {version}',
   'settings.checkUpdates': 'Rechercher une mise à jour',
+  // Timetable changes (home alert, notifications)
+  'edtChanges.title': 'Votre emploi du temps a changé',
+  'edtChanges.added': 'Nouveau : {subject}, {time}, {room}',
+  'edtChanges.cancelled': 'Annulé : {subject}, {time}',
+  'edtChanges.removed': 'Retiré : {subject}, {time}',
+  'edtChanges.moved': '{subject} : {from} → {to}',
+  'edtChanges.count.moved_one': '{count} cours déplacé',
+  'edtChanges.count.moved_other': '{count} cours déplacés',
+  'edtChanges.count.cancelled_one': '{count} annulé',
+  'edtChanges.count.cancelled_other': '{count} annulés',
+  'edtChanges.count.added_one': '{count} ajouté',
+  'edtChanges.count.added_other': '{count} ajoutés',
+  'edtChanges.count.removed_one': '{count} retiré',
+  'edtChanges.count.removed_other': '{count} retirés',
+  'edtChanges.showDetails': 'Voir le détail',
+  'edtChanges.hideDetails': 'Masquer le détail',
+  'edtChanges.open': 'Ouvrir {tab}',
+  'edtNotif.title': 'Emploi du temps modifié',
+  'edtNotif.more_one': '+ {count} autre changement',
+  'edtNotif.more_other': '+ {count} autres changements',
+  'edtNotif.channel': 'Changements d’emploi du temps',
+  'settings.notifications': 'Notifications',
+  'settings.edtNotify': 'Changements d’emploi du temps',
+  'settings.edtNotifyHint':
+    'Environ toutes les heures (le système choisit le moment), Beacon vérifie votre emploi du temps et vous prévient si un cours est déplacé, annulé ou ajouté. Seule la requête habituelle part, vers l’université.',
+  'settings.edtNotifyDenied': 'Notifications refusées : autorisez-les pour Beacon dans les réglages du téléphone.',
+  'settings.edtNotifyRestricted':
+    'L’actualisation en arrière-plan est désactivée pour Beacon : activez-la dans les réglages du téléphone.',
 } as const;
 
 export type TranslationKey = keyof typeof fr;
