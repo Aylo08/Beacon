@@ -1,5 +1,8 @@
-// Headless fetch of the student card data from the ENT with the saved CAS
-// credentials (no WebView): CAS ticket for the ENT service → uPortal validates it
+// ENT (ent.univ-avignon.fr) user info: identity, INE, birth date, enrolments, photo URL.
+// Not used at the moment (the student card now comes from backend-mobile, see mobileCard.ts):
+// kept for features that need this data later. WebView variant: components/EntInfoFetcher.tsx.
+//
+// Headless fetch with the saved CAS credentials (no WebView): CAS ticket for the ENT service → uPortal validates it
 // and sets its session cookie → /uPortal/api/v5-1/userinfo (a short-lived JWT for
 // the signed-in user) → /EtiquetteUserUapv/getInfoUser with that JWT.
 // We stop following redirects before the portal page itself: it is slow and never
@@ -9,11 +12,26 @@ import { fetch } from 'expo/fetch';
 import { casTicket } from './casLogin';
 import type { Credentials } from './credentials';
 import { absorbCookies, cookieHeader, type CookieJar } from './http';
-import type { EntInfoUser } from './studentCard';
 
 const ENT_HOST = 'ent.univ-avignon.fr';
 const ENT = `https://${ENT_HOST}`;
 export const ENT_SERVICE = `${ENT}/uPortal/Login`;
+/** Raw response of https://ent.univ-avignon.fr/EtiquetteUserUapv/getInfoUser */
+export type EntInfoUser = {
+  uid: string;
+  nom: string;
+  prenom: string;
+  ine?: string;
+  dateNaissance?: string;
+  lieuNaissance?: string;
+  mel?: string;
+  diplomes?: { inscription?: { libelle: string; annee: string }[] };
+  supannAffectation?: string;
+  supannCodePopulation?: string;
+  photo_visible?: boolean;
+  photo_path?: string;
+};
+
 const UA = 'Mozilla/5.0 (Beacon timetable client)';
 const TIMEOUT_MS = 15_000;
 
@@ -45,7 +63,7 @@ function jwtSubject(jwt: string): string {
   }
 }
 
-/** The ENT's card data for these credentials. Throws InvalidCredentialsError (from casTicket) if CAS rejects them. */
+/** The ENT's user info for these credentials. Throws InvalidCredentialsError (from casTicket) if CAS rejects them. */
 export async function fetchEntInfo(creds: Credentials): Promise<EntInfoUser> {
   const ticket = await casTicket(ENT_SERVICE, creds.username, creds.password);
 
