@@ -57,8 +57,9 @@ gitignored `PRIVATE_AGENTS.md` on the maintainer's machine. Don't recreate it or
 - **Git**: `main` = released code, `dev` = integration branch. Work on `dev` or on a feature branch
   off `dev`; pull requests target **`dev`**. Never commit to or merge into `main` unless the
   maintainer says so: **every push to `main` publishes a GitHub release** (see CI below).
-- Run `npx tsc --noEmit` and `npx expo lint` before declaring a task done. Lint includes the React
-  Compiler rules (no ref reads during render, no synchronous setState in effects).
+- Run `npm run check` (type check + lint + Prettier check, the same as CI) before declaring a task
+  done; `npm run format` fixes formatting. Lint includes the React Compiler rules (no ref reads during
+  render, no synchronous setState in effects), and warnings fail too.
 - **Never commit credentials, tokens, session tickets, personal data or signing keys** (`.env*.local`,
   `*.jks`, `*.p12`… are gitignored). Test with your own account, keep tokens in memory only.
 - **Don't hammer university servers** (`*.univ-avignon.fr`): no scripted probing or load. Ask the
@@ -75,6 +76,7 @@ gitignored `PRIVATE_AGENTS.md` on the maintainer's machine. Don't recreate it or
 `.github/workflows/android-release.yml` runs on every push to `main` (and manually): `npm ci` →
 `expo prebuild -p android --clean` → `./gradlew assembleRelease` (arm64-v8a + armeabi-v7a) → signed with
 the release keystore from repo secrets → GitHub release with `Beacon-<tag>.apk`.
+
 - Tag = `v<expo.version in app.json>` (or `v<version>-build.<run>` if the tag already exists): **bump
   `expo.version` before merging a new version into `main`**.
 - Changelog = commit subjects since the previous `v*` tag → write clear, imperative commit subjects
@@ -82,7 +84,8 @@ the release keystore from repo secrets → GitHub release with `Beacon-<tag>.apk
 - Android `versionCode` = workflow run number (env `BEACON_VERSION_CODE`, read in `app.config.ts`).
 - Beacon server URL: repo variable `BEACON_API_URL` → `EXPO_PUBLIC_BEACON_API_URL` at bundle time
   (unset → no statistics, and the onboarding says Beacon has no server).
-- Pushes to `dev` don't build anything.
+- `.github/workflows/checks.yml` runs `npm run typecheck`, `lint` and `format:check` on every push to
+  `dev` / `main` and on pull requests to `dev`. Pushes to `dev` don't build anything.
 - **Android auto-update** (`src/lib/appUpdate.ts`): once a day the app reads GitHub's latest release
   (`api.github.com/repos/GeoffreyGx/Beacon/releases/latest`), compares the `versionCode N` in the notes
   with its own, downloads the `.apk` asset, checks GitHub's SHA-256 digest and opens the Android installer
@@ -91,14 +94,14 @@ the release keystore from repo secrets → GitHub release with `Beacon-<tag>.apk
 
 ## Features
 
-| Tab / screen | Route | |
-|---|---|---|
-| Accueil | `src/app/(tabs)/index.tsx` | Contextual "now bar" header (class in progress, next class, lunch, bus home…), alerts (server alerts + app update), student card button, editable widgets (Aujourd'hui, Resto U, Bus, Salles favorites). |
-| Mon EDT | `(tabs)/perso.tsx` | Timetable of the selected favourite: one day with swipe on phones, week grid on wide screens. |
-| Salles | `(tabs)/salles.tsx` | Room availability grid (rooms × 30-min slots) with a draggable time cursor, search, campus filter, pinned rooms. |
-| Payer | `(tabs)/pay.tsx` | Izly balance, QR payment, history. Tab hidden unless an Izly account is linked. |
-| Carte étudiant | `src/app/card.tsx` | Digital student card with barcode (cached offline). |
-| Réglages | `src/app/settings.tsx` | Theme, language, bus stops, Izly, logout; "Développement" section in dev builds only. |
+| Tab / screen   | Route                      |                                                                                                                                                                                                          |
+| -------------- | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Accueil        | `src/app/(tabs)/index.tsx` | Contextual "now bar" header (class in progress, next class, lunch, bus home…), alerts (server alerts + app update), student card button, editable widgets (Aujourd'hui, Resto U, Bus, Salles favorites). |
+| Mon EDT        | `(tabs)/perso.tsx`         | Timetable of the selected favourite: one day with swipe on phones, week grid on wide screens.                                                                                                            |
+| Salles         | `(tabs)/salles.tsx`        | Room availability grid (rooms × 30-min slots) with a draggable time cursor, search, campus filter, pinned rooms.                                                                                         |
+| Payer          | `(tabs)/pay.tsx`           | Izly balance, QR payment, history. Tab hidden unless an Izly account is linked.                                                                                                                          |
+| Carte étudiant | `src/app/card.tsx`         | Digital student card with barcode (cached offline).                                                                                                                                                      |
+| Réglages       | `src/app/settings.tsx`     | Theme, language, bus stops, Izly, logout; "Développement" section in dev builds only.                                                                                                                    |
 
 First launch shows the onboarding (`src/components/Onboarding.tsx`): university login → optional Izly
 login → preferences.
@@ -127,6 +130,7 @@ app.json / app.config.ts config; BEACON_PERSONAL_BUILD=1 → iOS bundle id with 
 `GeoffreyGx/BeaconServer` (usually checked out at `../BeaconServer`) hosts what the university can't:
 anonymous statistics and static content. The app finds it through `EXPO_PUBLIC_BEACON_API_URL`
 (`.env.local`, see `.env.example`); unset → every server feature is off and nothing is sent.
+
 - `src/lib/beaconApi.ts`: base URL + `beaconRequest()` (timeout).
 - `src/lib/analytics.ts`: one ping a day (`POST /v1/analytics/ping`: random install ID, app
   version/build, platform, OS version); opt-out in Réglages → Confidentialité calls
