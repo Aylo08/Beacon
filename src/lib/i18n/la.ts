@@ -207,6 +207,7 @@ export const la: Record<TranslationKey, string> = {
   'qr.validUntil': 'Valet usque ad {time}',
   'qr.new': 'Novum signum',
   'qr.present': 'Hoc signum ad mensam ostende',
+  'qr.tapToClose': 'Hic tange ut claudas',
   'izly.signingIn': 'In Izly ingrederis…',
   'izly.credentialsMissing': 'Notae ex pagina Izly legi non potuerunt.',
   'izly.refused': 'Izly notas tuas reiecit; iterum ingredere.',

@@ -206,6 +206,7 @@ export const ar: Record<TranslationKey, string> = {
   'qr.validUntil': 'صالح حتى {time}',
   'qr.new': 'رمز جديد',
   'qr.present': 'اعرض هذا الرمز عند الصندوق',
+  'qr.tapToClose': 'المس هنا للإغلاق',
   'izly.signingIn': 'جارٍ تسجيل الدخول إلى Izly…',
   'izly.credentialsMissing': 'تعذرت قراءة بيانات الدخول من صفحة Izly.',
   'izly.refused': 'رفض Izly بيانات دخولك، يرجى تسجيل الدخول مجددًا.',

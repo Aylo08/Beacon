@@ -206,6 +206,7 @@ export const el: Record<TranslationKey, string> = {
   'qr.validUntil': 'Ισχύει έως τις {time}',
   'qr.new': 'Νέος κωδικός',
   'qr.present': 'Δείξτε αυτόν τον κωδικό στο ταμείο',
+  'qr.tapToClose': 'Αγγίξτε εδώ για κλείσιμο',
   'izly.signingIn': 'Σύνδεση στο Izly…',
   'izly.credentialsMissing': 'Δεν ήταν δυνατή η ανάγνωση των στοιχείων από τη σελίδα του Izly.',
   'izly.refused': 'Το Izly απέρριψε τα στοιχεία σας, συνδεθείτε ξανά.',

@@ -205,6 +205,7 @@ export const nl: Record<TranslationKey, string> = {
   'qr.validUntil': 'Geldig tot {time}',
   'qr.new': 'Nieuwe code',
   'qr.present': 'Toon deze code aan de kassa',
+  'qr.tapToClose': 'Tik hier om te sluiten',
   'izly.signingIn': 'Inloggen bij Izly…',
   'izly.credentialsMissing': 'Inloggegevens konden niet van de Izly-pagina worden gelezen.',
   'izly.refused': 'Izly heeft je inloggegevens geweigerd, log opnieuw in.',

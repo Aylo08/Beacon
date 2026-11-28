@@ -205,6 +205,7 @@ export const ja: Record<TranslationKey, string> = {
   'qr.validUntil': '{time} まで有効',
   'qr.new': '新しいコード',
   'qr.present': 'レジでこのコードを提示してください',
+  'qr.tapToClose': 'ここをタップして閉じる',
   'izly.signingIn': 'Izly にログイン中…',
   'izly.credentialsMissing': 'Izly のページからログイン情報を読み取れませんでした。',
   'izly.refused': 'Izly がログイン情報を拒否しました。もう一度ログインしてください。',

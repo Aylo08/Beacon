@@ -206,6 +206,7 @@ export const pl: Record<TranslationKey, string> = {
   'qr.validUntil': 'Ważny do {time}',
   'qr.new': 'Nowy kod',
   'qr.present': 'Pokaż ten kod przy kasie',
+  'qr.tapToClose': 'Dotknij tutaj, aby zamknąć',
   'izly.signingIn': 'Logowanie do Izly…',
   'izly.credentialsMissing': 'Nie udało się odczytać danych logowania ze strony Izly.',
   'izly.refused': 'Izly odrzuciło Twoje dane logowania, zaloguj się ponownie.',

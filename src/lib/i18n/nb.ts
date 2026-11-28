@@ -206,6 +206,7 @@ export const nb: Record<TranslationKey, string> = {
   'qr.validUntil': 'Gyldig til {time}',
   'qr.new': 'Ny kode',
   'qr.present': 'Vis denne koden i kassen',
+  'qr.tapToClose': 'Trykk her for å lukke',
   'izly.signingIn': 'Logger inn på Izly…',
   'izly.credentialsMissing': 'Påloggingsopplysningene kunne ikke leses fra Izly-siden.',
   'izly.refused': 'Izly avviste påloggingsopplysningene dine, logg inn på nytt.',

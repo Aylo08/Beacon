@@ -206,6 +206,7 @@ export const fi: Record<TranslationKey, string> = {
   'qr.validUntil': 'Voimassa klo {time} asti',
   'qr.new': 'Uusi koodi',
   'qr.present': 'Näytä koodi kassalla',
+  'qr.tapToClose': 'Sulje napauttamalla tästä',
   'izly.signingIn': 'Kirjaudutaan Izlyyn…',
   'izly.credentialsMissing': 'Tunnuksia ei voitu lukea Izly-sivulta.',
   'izly.refused': 'Izly hylkäsi tunnuksesi, kirjaudu uudelleen.',

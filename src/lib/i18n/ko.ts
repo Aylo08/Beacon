@@ -205,6 +205,7 @@ export const ko: Record<TranslationKey, string> = {
   'qr.validUntil': '{time}까지 유효',
   'qr.new': '새 코드',
   'qr.present': '계산대에서 이 코드를 보여 주세요',
+  'qr.tapToClose': '여기를 탭하여 닫기',
   'izly.signingIn': 'Izly 로그인 중…',
   'izly.credentialsMissing': 'Izly 페이지에서 로그인 정보를 읽을 수 없습니다.',
   'izly.refused': 'Izly가 로그인 정보를 거부했습니다. 다시 로그인하세요.',

@@ -205,6 +205,7 @@ export const zh: Record<TranslationKey, string> = {
   'qr.validUntil': '有效期至 {time}',
   'qr.new': '新二维码',
   'qr.present': '请在收银台出示此二维码',
+  'qr.tapToClose': '轻触此处关闭',
   'izly.signingIn': '正在登录 Izly…',
   'izly.credentialsMissing': '无法从 Izly 页面读取登录信息。',
   'izly.refused': 'Izly 拒绝了你的登录信息，请重新登录。',

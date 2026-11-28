@@ -205,6 +205,7 @@ export const it: Record<TranslationKey, string> = {
   'qr.validUntil': 'Valido fino alle {time}',
   'qr.new': 'Nuovo codice',
   'qr.present': 'Mostra questo codice alla cassa',
+  'qr.tapToClose': 'Tocca qui per chiudere',
   'izly.signingIn': 'Accesso a Izly…',
   'izly.credentialsMissing': 'Impossibile leggere le credenziali dalla pagina Izly.',
   'izly.refused': 'Izly ha rifiutato le tue credenziali, accedi di nuovo.',

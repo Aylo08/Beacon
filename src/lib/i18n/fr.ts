@@ -227,6 +227,7 @@ export const fr = {
   'qr.validUntil': 'Valable jusqu’à {time}',
   'qr.new': 'Nouveau code',
   'qr.present': 'Présentez ce code à la caisse',
+  'qr.tapToClose': 'Touchez ici pour fermer',
   'izly.signingIn': 'Connexion à Izly…',
   'izly.credentialsMissing': 'Identifiants non récupérés sur la page Izly.',
   'izly.refused': 'Izly a refusé vos identifiants, reconnectez-vous.',

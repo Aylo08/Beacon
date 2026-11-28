@@ -207,6 +207,7 @@ export const grc: Record<TranslationKey, string> = {
   'qr.validUntil': 'Ἰσχύει μέχρι {time}',
   'qr.new': 'Νέον σημεῖον',
   'qr.present': 'Δεῖξον τοῦτο τὸ σημεῖον ἐπὶ τῇ τραπέζῃ',
+  'qr.tapToClose': 'Ἅψαι ἐνθάδε ἵνα κλείσῃς',
   'izly.signingIn': 'Εἰσέρχῃ εἰς Izly…',
   'izly.credentialsMissing': 'Τὰ στοιχεῖα ἐκ τῆς σελίδος Izly οὐκ ἀνεγνώσθη.',
   'izly.refused': 'Τὸ Izly τὰ στοιχεῖά σου ἀπέρριψεν· πάλιν εἴσελθε.',
