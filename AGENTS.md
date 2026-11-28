@@ -114,7 +114,8 @@ src/components/izly/     Payer tab components
 src/widgets/             home widgets + registry.ts
 src/debug/DebugPanel.tsx dev-only now-bar scenarios (fake clock / events)
 src/lib/                 logic: storage (keychain), store (createStore), prefs, session, edt*, events, time,
-                         theme, i18n/, izly/, bus + gtfsRt (buses), crous, studentCard, code128, webview, http,
+                         theme, i18n/, izly/, bus + gtfsRt (buses), crous, studentCard + mobileCard (card images from
+                         backend-mobile), ent (ENT user info, unused for now), webview, http,
                          beaconApi + analytics + content (Beacon server, see below), appUpdate (Android)
 scripts/gen-icons.py     regenerates src/components/Icon.tsx
 assets/icon-src/         app icon generator (Pillow)

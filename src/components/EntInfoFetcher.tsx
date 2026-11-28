@@ -1,10 +1,10 @@
-// Fallback when there are no usable saved credentials for the headless fetch
-// (lib/entCard.ts): fetches the student card data through the ENT login page.
+// ENT user info through the ENT login page (WebView variant of lib/ent.ts, for when
+// there are no usable saved credentials). Not used at the moment: kept for later features.
 // The WebView goes through CAS with the ENT service; once it is on ent.univ-avignon.fr we run
 // a script inside the page (same origin, so its session cookies apply; it only acts on the ENT) that:
 //   1. GET /uPortal/api/v5-1/userinfo → a short-lived JWT for the signed-in user
-//   2. GET /EtiquetteUserUapv/getInfoUser with that JWT → the card data
-// and posts the result back to the app (the photo is downloaded by the app afterwards).
+//   2. GET /EtiquetteUserUapv/getInfoUser with that JWT → the user info
+// and posts the result back to the app.
 //
 // The script is injected at document start, not only after the page has loaded: the
 // logged-in portal never fires its load event (some of its portlets hang), and the
@@ -17,7 +17,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { WebView, type WebViewMessageEvent } from 'react-native-webview';
 import { ENT_CAS_LOGIN_URL } from '../lib/edt';
-import type { EntInfoUser } from '../lib/studentCard';
+import type { EntInfoUser } from '../lib/ent';
 import { allowOnly, newMessageNonce, postScript, trustedMessage } from '../lib/webview';
 import { makeStyles, useAppTheme } from '../lib/theme';
 import { t } from '../lib/i18n';
@@ -108,7 +108,7 @@ function useEntPageFallback(initialUri: string) {
   return { uri, setUri, onLoadStart, onEntMessage };
 }
 
-export function EntCardFetcher({
+export function EntInfoFetcher({
   onResult,
   onError,
 }: {
