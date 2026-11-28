@@ -5,6 +5,7 @@
 // WebView/system cookie stores.
 import { fetch } from 'expo/fetch';
 import { absorbCookies, cookieHeader, inputValue } from './http';
+import { apiUrl } from './mockApi';
 
 const CAS_LOGIN = 'https://cas.univ-avignon.fr/cas/login';
 const UA = 'Mozilla/5.0 (Beacon timetable client)';
@@ -13,7 +14,7 @@ export class InvalidCredentialsError extends Error {}
 
 /** Returns a one-time CAS ticket for `service`. Throws InvalidCredentialsError if CAS rejects them. */
 export async function casTicket(service: string, username: string, password: string): Promise<string> {
-  const url = `${CAS_LOGIN}?service=${encodeURIComponent(service)}`;
+  const url = apiUrl(`${CAS_LOGIN}?service=${encodeURIComponent(service)}`);
   const ticketFrom = (res: Response) => {
     const location = res.headers.get('location') ?? '';
     return location.startsWith(service) ? new URL(location).searchParams.get('ticket') : null;

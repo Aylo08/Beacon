@@ -9,6 +9,7 @@ import { fetch } from 'expo/fetch';
 import { casTicket } from './casLogin';
 import type { Credentials } from './credentials';
 import { absorbCookies } from './http';
+import { apiUrl } from './mockApi';
 
 const HOST = 'backend-mobile.univ-avignon.fr';
 const BACKEND = `https://${HOST}`;
@@ -42,7 +43,7 @@ async function request(url: string, init: RequestInit, step: string) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
   try {
-    const res = await fetch(url, {
+    const res = await fetch(apiUrl(url), {
       ...init,
       headers: { 'User-Agent': UA, ...(init.headers as Record<string, string>) },
       credentials: 'omit',

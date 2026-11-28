@@ -19,6 +19,7 @@ import { BusSettings } from './BusSettings';
 import { PrimaryButton, ThemePicker } from './Buttons';
 import { Icon, type IconName } from './Icon';
 import { LanguagePicker } from './LanguagePicker';
+import { MockApiControls } from './MockApi';
 
 const STEPS = 3;
 
@@ -30,7 +31,12 @@ export function WelcomeStep() {
   return (
     <Frame
       step={1}
-      footer={<PrimaryButton icon="login-box-line" label={t('onboarding.uniLogin')} onPress={() => router.push('/login')} />}
+      footer={
+        <>
+          <PrimaryButton icon="login-box-line" label={t('onboarding.uniLogin')} onPress={() => router.push('/login')} />
+          {__DEV__ && <MockApiControls />}
+        </>
+      }
     >
       <Icon name="calendar-2-line" size={48} color={colors.primary} />
       <Text style={styles.title}>{t('onboarding.welcomeTitle')}</Text>

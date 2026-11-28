@@ -6,6 +6,7 @@
 module.exports = {
   preset: 'jest-expo',
   globalSetup: '<rootDir>/jest/globalSetup.js',
+  testEnvironment: '<rootDir>/jest/environment.js',
   // Mock calls are reset and spies restored between tests.
   clearMocks: true,
   restoreMocks: true,

@@ -14,6 +14,7 @@ import { OptionSheet } from '../components/OptionSheet';
 import { UpdateSettings } from '../components/UpdateSettings';
 import { setDebugPanel, setTestAlerts, useDebug } from '../lib/debugOverride';
 import { wipeAllData } from '../debug/wipe';
+import { MockApiControls } from '../components/MockApi';
 import { useSession } from '../lib/sessionContext';
 import { BRAND, makeStyles, useAppTheme } from '../lib/theme';
 import { LANGUAGE_NAMES, setForcedLang, t, useForcedLang, type Lang } from '../lib/i18n';
@@ -168,6 +169,8 @@ export default function SettingsScreen() {
             }}
             onClose={() => setDebugLangOpen(false)}
           />
+          {/* Switching signs out: back to the onboarding, like the logout button. */}
+          <MockApiControls onSwitched={() => router.dismissAll()} />
           {updatesSupported && (
             // Debug-only label, not translated.
             <OutlineButton icon="refresh-line" label="Afficher la popup de mise à jour" onPress={debugShowUpdatePrompt} />

@@ -4,6 +4,7 @@
 import { useRef } from 'react';
 import { WebView } from 'react-native-webview';
 import { MOBILE_CAS_LOGIN_URL, extractMobileTicket } from '../lib/mobileCard';
+import { apiUrl } from '../lib/mockApi';
 import { allowOnly } from '../lib/webview';
 
 /** Pages this WebView may show (the /casauth redirect is intercepted before loading). */
@@ -23,7 +24,7 @@ export function CardLogin({ onTicket }: { onTicket: (ticket: string) => void }) 
 
   return (
     <WebView
-      source={{ uri: MOBILE_CAS_LOGIN_URL }}
+      source={{ uri: apiUrl(MOBILE_CAS_LOGIN_URL) }} // the development mock API's page when it's on
       incognito // same as the timetable login: don't keep a CAS session around
       // Block the /casauth load: the ticket is single-use and the app redeems it.
       onShouldStartLoadWithRequest={(req) => (take(req.url) ? false : allowOnly(req, HOSTS))}

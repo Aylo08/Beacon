@@ -80,8 +80,12 @@ async function readJson(res: Response, what: string) {
   }
 }
 
-/** Build a client against `base`, adding `extraHeaders` to every request. */
-export function createEdtClient(base: string, extraHeaders: Record<string, string> = {}) {
+/**
+ * Build a client against `base` (or the base a function returns at each request: the native client follows
+ * the development mock setting, see mockApi.ts), adding `extraHeaders` to every request.
+ */
+export function createEdtClient(apiBase: string | (() => string), extraHeaders: Record<string, string> = {}) {
+  const root = typeof apiBase === 'function' ? apiBase : () => apiBase;
   const headers = (more: Record<string, string>) => ({
     Accept: 'application/json, text/plain, */*',
     ...extraHeaders,
@@ -91,7 +95,7 @@ export function createEdtClient(base: string, extraHeaders: Record<string, strin
   return {
     /** Exchange a one-time CAS ticket for an API token. */
     async exchangeTicket(ticket: string): Promise<LoginResponse> {
-      const res = await fetch(`${base}/auth/login`, {
+      const res = await fetch(`${root()}/auth/login`, {
         method: 'POST',
         // The official client sends the literal token "undefined" before login.
         headers: headers({ 'Content-Type': 'application/json', token: 'undefined' }),
@@ -110,7 +114,7 @@ export function createEdtClient(base: string, extraHeaders: Record<string, strin
      */
     async isTokenValid(token: string): Promise<boolean> {
       try {
-        const res = await fetch(`${base}/users/favoris`, { headers: headers({ token }) });
+        const res = await fetch(`${root()}/users/favoris`, { headers: headers({ token }) });
         return res.status !== 401 && res.status !== 403;
       } catch {
         return true;
@@ -119,25 +123,25 @@ export function createEdtClient(base: string, extraHeaders: Record<string, strin
 
     /** All rooms, grouped by campus. */
     async getSalles(token: string): Promise<Campus[]> {
-      const res = await fetch(`${base}/salles`, { headers: headers({ token }) });
+      const res = await fetch(`${root()}/salles`, { headers: headers({ token }) });
       return (await readJson(res, 'Salles')).results;
     },
 
     /** Every event of a room for the whole period the API exposes (≈ a semester). */
     async getRoomEvents(token: string, code: string): Promise<RoomEvent[]> {
-      const res = await fetch(`${base}/events_salle/${encodeURIComponent(code)}`, { headers: headers({ token }) });
+      const res = await fetch(`${root()}/events_salle/${encodeURIComponent(code)}`, { headers: headers({ token }) });
       return (await readJson(res, `Events ${code}`)).results;
     },
 
     /** The user's saved timetables. */
     async getFavoris(token: string): Promise<Favori[]> {
-      const res = await fetch(`${base}/users/favoris`, { headers: headers({ token }) });
+      const res = await fetch(`${root()}/users/favoris`, { headers: headers({ token }) });
       return (await readJson(res, 'Favoris')).results;
     },
 
     /** Events of one saved timetable (same endpoint the official app uses for its favourites selector). */
     async getFavoriEvents(token: string, favoriId: number): Promise<RoomEvent[]> {
-      const res = await fetch(`${base}/events_favori/${favoriId}`, { headers: headers({ token }) });
+      const res = await fetch(`${root()}/events_favori/${favoriId}`, { headers: headers({ token }) });
       return (await readJson(res, `Favori ${favoriId}`)).results;
     },
 
@@ -146,7 +150,7 @@ export function createEdtClient(base: string, extraHeaders: Record<string, strin
      * have no favoris. `autre=true` returned nothing in testing, so only the default is available.
      */
     async getPersonalEvents(token: string): Promise<RoomEvent[]> {
-      const res = await fetch(`${base}/events_perso?autre=false`, { headers: headers({ token }) });
+      const res = await fetch(`${root()}/events_perso?autre=false`, { headers: headers({ token }) });
       return (await readJson(res, 'Personal events')).results;
     },
   };
