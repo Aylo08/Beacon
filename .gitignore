@@ -45,3 +45,6 @@ PRIVATE_AGENTS.md
 
 # editor swap files
 *.swp
+
+# jest
+/coverage

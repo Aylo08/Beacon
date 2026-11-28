@@ -9,3 +9,4 @@ web-build/
 .expo/
 # Legal text, kept verbatim
 LICENSE.md
+coverage/

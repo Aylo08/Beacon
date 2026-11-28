@@ -8,6 +8,11 @@ module.exports = defineConfig([
   expoConfig,
   prettierConfig,
   {
-    ignores: ['dist/*'],
+    // Tests load modules with require() inside jest.mock() factories and jest.isolateModules().
+    files: ['**/__tests__/**', 'jest/**'],
+    rules: { '@typescript-eslint/no-require-imports': 'off' },
+  },
+  {
+    ignores: ['dist/*', 'coverage/*'],
   },
 ]);

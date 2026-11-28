@@ -57,8 +57,8 @@ gitignored `PRIVATE_AGENTS.md` on the maintainer's machine. Don't recreate it or
 - **Git**: `main` = released code, `dev` = integration branch. Work on `dev` or on a feature branch
   off `dev`; pull requests target **`dev`**. Never commit to or merge into `main` unless the
   maintainer says so: **every push to `main` publishes a GitHub release** (see CI below).
-- Run `npm run check` (type check + lint + Prettier check, the same as CI) before declaring a task
-  done; `npm run format` fixes formatting. Lint includes the React Compiler rules (no ref reads during
+- Run `npm run check` (type check + lint + Prettier check + unit tests, the same as CI) before declaring a
+  task done; `npm run format` fixes formatting. Lint includes the React Compiler rules (no ref reads during
   render, no synchronous setState in effects), and warnings fail too.
 - **Never commit credentials, tokens, session tickets, personal data or signing keys** (`.env*.local`,
   `*.jks`, `*.p12`… are gitignored). Test with your own account, keep tokens in memory only.
@@ -84,8 +84,8 @@ the release keystore from repo secrets → GitHub release with `Beacon-<tag>.apk
 - Android `versionCode` = workflow run number (env `BEACON_VERSION_CODE`, read in `app.config.ts`).
 - Beacon server URL: repo variable `BEACON_API_URL` → `EXPO_PUBLIC_BEACON_API_URL` at bundle time
   (unset → no statistics, and the onboarding says Beacon has no server).
-- `.github/workflows/checks.yml` runs `npm run typecheck`, `lint` and `format:check` on every push to
-  `dev` / `main` and on pull requests to `dev`. Pushes to `dev` don't build anything.
+- `.github/workflows/checks.yml` runs `npm run typecheck`, `lint`, `format:check` and `npm test` on every
+  push to `dev` / `main` and on pull requests to `dev`. Pushes to `dev` don't build anything.
 - **Android auto-update** (`src/lib/appUpdate.ts`): once a day the app reads GitHub's latest release
   (`api.github.com/repos/GeoffreyGx/Beacon/releases/latest`), compares the `versionCode N` in the notes
   with its own, downloads the `.apk` asset, checks GitHub's SHA-256 digest and opens the Android installer
@@ -174,6 +174,24 @@ anonymous statistics and static content. The app finds it through `EXPO_PUBLIC_B
 - RN 0.88 typing: refs are `useRef<ComponentRef<typeof View>>`; `WebView` is typed as a function
   component, so use the `injectedJavaScript` prop rather than a ref.
 
+## Unit tests
+
+Jest (`jest-expo` preset) + React Native Testing Library: `npm test`, `npm run test:watch`,
+`npm run test:coverage`. Add tests for every change in `src/lib/` (and for components with behaviour).
+
+- Files: `src/**/__tests__/*.test.ts(x)`, next to the code; never in `src/app/` (every file there is a route).
+- Native wrappers get in-memory mocks (`jest.config.js` → `jest/mocks/`): keychain (`__store` from
+  `expo-secure-store`), files (`__files` / `__dirs` from `expo-file-system`), `expo/fetch` → global fetch.
+  They are reset before each test.
+- Network: `mockFetch(handler)` from `jest/helpers.ts` (never a real request: university servers included);
+  `jest/edtServer.ts` is a fake timetable API + CAS.
+- Modules that keep state (caches, "already loaded"): load a fresh copy with `freshModule(() => require(…))`
+  (option `platform: 'android'`), and call `mockFetch` after it. `flush()` lets async work run.
+- Language: `await setLang('fr')` (`jest/i18n.tsx`). Tests run in the `America/Los_Angeles` time zone, so
+  code that depends on the device's time zone instead of Paris fails.
+- `src/lib/i18n/__tests__` checks every language has the French keys and placeholders.
+- Screens (`src/app/`) aren't unit-tested: Expo recommends end-to-end tests (Maestro) for whole screens.
+
 ## Gotchas
 
 - Expo Go doesn't work (native modules like `expo-file-system`, `expo-localization`, `expo-location`):
@@ -189,5 +207,5 @@ anonymous statistics and static content. The app finds it through `EXPO_PUBLIC_B
 - `expo-location` adds "Always" permission strings by default; `app.json` disables them.
 - Bus timetable cache (`src/lib/bus.ts`): bump `CACHE_VERSION` whenever the cached shape changes.
 - Native Android builds need ~5–10 GB of free disk space.
-- No test runner: pure logic (`time.ts`, `events.ts`…) can be checked by copying it to a scratch folder and
-  running it with `node --experimental-strip-types` (stub Expo imports).
+- Testing Library 14: `render`, `renderHook`, `fireEvent`, `rerender` and `unmount` are async: always
+  `await` them (otherwise "overlapping act() calls").

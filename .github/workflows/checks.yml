@@ -1,6 +1,6 @@
-# Static checks on every push to dev / main and on pull requests to dev: type checking (tsc),
-# lint (ESLint via `expo lint`, including the React Compiler rules; warnings fail too) and formatting
-# (Prettier). Run the same locally with `npm run check`; `npm run format` fixes formatting.
+# Checks on every push to dev / main and on pull requests to dev: type checking (tsc), lint (ESLint via
+# `expo lint`, including the React Compiler rules; warnings fail too), formatting (Prettier) and the unit
+# tests (Jest). Run the same locally with `npm run check`; `npm run format` fixes formatting.
 name: Checks
 
 on:
@@ -26,7 +26,7 @@ jobs:
 
       - uses: actions/setup-node@v7
         with:
-          node-version: 24
+          node-version-file: .nvmrc
           cache: npm
 
       - name: Install dependencies
@@ -45,3 +45,7 @@ jobs:
       - name: Format
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm run format:check
+
+      - name: Unit tests
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm test -- --ci
