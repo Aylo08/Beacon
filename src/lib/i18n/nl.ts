@@ -244,9 +244,11 @@ export const nl: Record<TranslationKey, string> = {
   'settings.debugLangHint': 'Forceert de taal van de app in plaats van die van het systeem (tot herstart).',
   'settings.wipeData': 'Alle gegevens wissen',
   'settings.wipeHint': 'Wist alles op dit apparaat en op de Beacon-server en start de eerste configuratie opnieuw.',
-  'settings.wipeConfirm': 'Accounts, instellingen, caches en statistieken worden van dit apparaat en van de server gewist. Dit kan niet ongedaan worden gemaakt.',
+  'settings.wipeConfirm':
+    'Accounts, instellingen, caches en statistieken worden van dit apparaat en van de server gewist. Dit kan niet ongedaan worden gemaakt.',
   'settings.wipeAction': 'Alles wissen',
-  'settings.wipePending': 'De Beacon-server is niet bereikbaar: het wissen van de statistieken wordt bij de volgende start opnieuw geprobeerd.',
+  'settings.wipePending':
+    'De Beacon-server is niet bereikbaar: het wissen van de statistieken wordt bij de volgende start opnieuw geprobeerd.',
   'settings.languageSystem': 'Systeem',
   'theme.auto': 'Auto',
   'theme.light': 'Licht',
@@ -274,17 +276,22 @@ export const nl: Record<TranslationKey, string> = {
   'onboarding.featureRooms': 'Vrije zalen in realtime',
   'onboarding.featureBus': 'Volgende bussen en drukte in de mensa',
   'onboarding.featureIzly': 'Je Izly-saldo en betalen met QR-code',
-  'onboarding.privacy': 'Beacon verzamelt nooit je inloggegevens: je typt ze op de officiële pagina van de universiteit en daarna blijven ze in de sleutelhanger van dit apparaat. Alles blijft op je telefoon: Beacon heeft geen server en deelt niets.',
-  'onboarding.privacyAnalytics': 'Beacon verzamelt nooit je inloggegevens: je typt ze op de officiële pagina van de universiteit en daarna blijven ze in de sleutelhanger van dit apparaat. Je gegevens blijven op je telefoon: alleen anonieme statistieken (app- en systeemversie) worden verstuurd, uit te zetten in Instellingen. Beacon downloadt ook zijn mededelingen van zijn server, zonder iets over jou te versturen.',
+  'onboarding.privacy':
+    'Beacon verzamelt nooit je inloggegevens: je typt ze op de officiële pagina van de universiteit en daarna blijven ze in de sleutelhanger van dit apparaat. Alles blijft op je telefoon: Beacon heeft geen server en deelt niets.',
+  'onboarding.privacyAnalytics':
+    'Beacon verzamelt nooit je inloggegevens: je typt ze op de officiële pagina van de universiteit en daarna blijven ze in de sleutelhanger van dit apparaat. Je gegevens blijven op je telefoon: alleen anonieme statistieken (app- en systeemversie) worden verstuurd, uit te zetten in Instellingen. Beacon downloadt ook zijn mededelingen van zijn server, zonder iets over jou te versturen.',
   'onboarding.izlyTitle': 'Izly',
-  'onboarding.izlyBody': 'Koppel je Izly-account om je saldo en transacties te zien en in de mensa met een QR-code te betalen. Optioneel: je kunt dit ook later in de instellingen doen.',
-  'onboarding.izlyPrivacy': 'Je Izly-gebruikersnaam en code worden alleen naar Izly gestuurd en blijven in de sleutelhanger van dit apparaat. Beacon verzamelt ze nooit.',
+  'onboarding.izlyBody':
+    'Koppel je Izly-account om je saldo en transacties te zien en in de mensa met een QR-code te betalen. Optioneel: je kunt dit ook later in de instellingen doen.',
+  'onboarding.izlyPrivacy':
+    'Je Izly-gebruikersnaam en code worden alleen naar Izly gestuurd en blijven in de sleutelhanger van dit apparaat. Beacon verzamelt ze nooit.',
   'onboarding.continue': 'Doorgaan',
   'onboarding.skip': 'Overslaan',
   'onboarding.prefsTitle': 'Je voorkeuren',
   'onboarding.prefsBody': 'Stel Beacon naar wens in. Alles kun je later wijzigen in de instellingen.',
   'onboarding.locationTitle': 'Locatie',
-  'onboarding.locationBody': 'Alleen gebruikt wanneer je op ‘Mijn locatie’ tikt in de Bus-widget, om de dichtstbijzijnde halte te kiezen. Je locatie wordt nooit opgeslagen of verstuurd.',
+  'onboarding.locationBody':
+    'Alleen gebruikt wanneer je op ‘Mijn locatie’ tikt in de Bus-widget, om de dichtstbijzijnde halte te kiezen. Je locatie wordt nooit opgeslagen of verstuurd.',
   'onboarding.locationAllow': 'Locatie toestaan',
   'onboarding.locationGranted': 'Locatie toegestaan',
   'onboarding.locationDenied': 'Locatie geweigerd. Je kunt dit aanzetten in de instellingen van je telefoon.',
@@ -296,12 +303,15 @@ export const nl: Record<TranslationKey, string> = {
   'settings.izlyNotLinked': 'Geen Izly-account gekoppeld',
   'pay.authPrompt': 'Izly-betaal-QR-code tonen',
   'settings.payLock': 'Bevestigen voor het betalen',
-  'settings.payLockHint': 'Face ID, Touch ID, vingerafdruk of toegangscode van het apparaat voordat de betaal-QR-code wordt getoond.',
+  'settings.payLockHint':
+    'Face ID, Touch ID, vingerafdruk of toegangscode van het apparaat voordat de betaal-QR-code wordt getoond.',
   'settings.privacy': 'Privacy',
   'settings.analytics': 'Anonieme statistieken',
-  'settings.analyticsHint': 'Eén keer per dag stuurt Beacon een willekeurige ID en de app- en systeemversie, om zijn gebruikers te tellen. Verder niets: geen account, rooster of locatie. Uitzetten verwijdert deze gegevens ook van de server.',
+  'settings.analyticsHint':
+    'Eén keer per dag stuurt Beacon een willekeurige ID en de app- en systeemversie, om zijn gebruikers te tellen. Verder niets: geen account, rooster of locatie. Uitzetten verwijdert deze gegevens ook van de server.',
   'update.title': 'Update beschikbaar',
-  'update.message': 'Beacon {version} is beschikbaar. De update wordt van GitHub gedownload (ongeveer {size} MB), daarna biedt Android aan om hem te installeren.',
+  'update.message':
+    'Beacon {version} is beschikbaar. De update wordt van GitHub gedownload (ongeveer {size} MB), daarna biedt Android aan om hem te installeren.',
   'update.later': 'Later',
   'alerts.dismiss': 'Melding sluiten',
   'alerts.unverified': 'Niet-geverifieerde informatie, niet afkomstig van Avignon Université.',
@@ -311,7 +321,8 @@ export const nl: Record<TranslationKey, string> = {
   'update.failed': 'De update kon niet worden gedownload of geïnstalleerd.',
   'settings.updates': 'Updates',
   'settings.autoUpdate': 'Automatisch zoeken',
-  'settings.autoUpdateHint': 'Eén keer per dag vraagt Beacon aan GitHub wat de nieuwste gepubliceerde versie is. Verder wordt niets verstuurd.',
+  'settings.autoUpdateHint':
+    'Eén keer per dag vraagt Beacon aan GitHub wat de nieuwste gepubliceerde versie is. Verder wordt niets verstuurd.',
   'settings.currentVersion': 'Versie {version}',
   'settings.upToDate': 'up-to-date',
   'settings.updateFailed': 'controle mislukt',

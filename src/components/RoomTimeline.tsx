@@ -134,8 +134,7 @@ export function RoomTimeline({
   // Horizontal scroll offset of the grid, mirrored onto the time header.
   const [scrollX] = useState(() => new Animated.Value(0));
   const onScroll = useMemo(
-    () =>
-      Animated.event([{ nativeEvent: { contentOffset: { x: scrollX } } }], { useNativeDriver: !IS_WEB }),
+    () => Animated.event([{ nativeEvent: { contentOffset: { x: scrollX } } }], { useNativeDriver: !IS_WEB }),
     [scrollX],
   );
   // Mirror the (natively driven) offset into JS for touch → minutes conversion.

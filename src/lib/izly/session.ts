@@ -102,7 +102,12 @@ async function login({ username, password }: Credentials): Promise<CookieJar> {
       Referer: IZLY_LOGON_URL,
       Cookie: cookieHeader(jar),
     },
-    body: new URLSearchParams({ __RequestVerificationToken: token, ReturnUrl: '/', Username: username, Password: password }).toString(),
+    body: new URLSearchParams({
+      __RequestVerificationToken: token,
+      ReturnUrl: '/',
+      Username: username,
+      Password: password,
+    }).toString(),
   });
   jar = absorbCookies(jar, res);
   if (jar['.ASPXAUTH']) return jar;

@@ -191,7 +191,8 @@ export default function SettingsScreen() {
                       const pending = await wipeAllData();
                       // Fresh start: in-memory state is dropped and the onboarding shows again.
                       const reload = () => reloadAppAsync('Dev: all data erased');
-                      if (pending) Alert.alert(t('settings.wipeData'), t('settings.wipePending'), [{ text: 'OK', onPress: reload }]);
+                      if (pending)
+                        Alert.alert(t('settings.wipeData'), t('settings.wipePending'), [{ text: 'OK', onPress: reload }]);
                       else reload();
                     },
                   },

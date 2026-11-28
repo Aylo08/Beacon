@@ -63,7 +63,12 @@ function IzlyStep({ onNext }: { onNext: () => void }) {
           <PrimaryButton label={t('onboarding.continue')} onPress={onNext} />
         ) : (
           <>
-            <PrimaryButton icon="login-box-line" label={t('pay.signIn')} color={BRAND.izly} onPress={() => router.push('/izly-login')} />
+            <PrimaryButton
+              icon="login-box-line"
+              label={t('pay.signIn')}
+              color={BRAND.izly}
+              onPress={() => router.push('/izly-login')}
+            />
             <Pressable onPress={onNext} accessibilityRole="button" hitSlop={8} style={styles.skip}>
               <Text style={styles.skipText}>{t('onboarding.skip')}</Text>
             </Pressable>
@@ -148,7 +153,17 @@ function PrefsStep({ onBack }: { onBack: () => void }) {
 
 // ---- Layout pieces ---------------------------------------------------------
 
-function Frame({ step, onBack, footer, children }: { step: number; onBack?: () => void; footer: ReactNode; children: ReactNode }) {
+function Frame({
+  step,
+  onBack,
+  footer,
+  children,
+}: {
+  step: number;
+  onBack?: () => void;
+  footer: ReactNode;
+  children: ReactNode;
+}) {
   const styles = useStyles();
   const { colors } = useAppTheme();
   const insets = useSafeAreaInsets();
@@ -211,7 +226,13 @@ function Card({ title, children }: { title?: string; children: ReactNode }) {
 
 const useStyles = makeStyles((c) => ({
   flex: { flex: 1, backgroundColor: c.bg },
-  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 10 },
+  top: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+  },
   backSpacer: { width: 26 },
   dots: { flexDirection: 'row', gap: 6 },
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: c.border },

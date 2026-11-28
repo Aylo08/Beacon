@@ -82,7 +82,9 @@ export function QrPayModal({ visible, onClose }: { visible: boolean; onClose: ()
 
           {state.status === 'ready' && state.qr.validUntil != null && left != null && (
             <View style={{ alignItems: 'center', gap: 4 }} accessibilityLiveRegion="polite">
-              <Text style={{ fontSize: 17, fontWeight: '600', color: expired ? '#c0392b' : '#111', fontVariant: ['tabular-nums'] }}>
+              <Text
+                style={{ fontSize: 17, fontWeight: '600', color: expired ? '#c0392b' : '#111', fontVariant: ['tabular-nums'] }}
+              >
                 {expired ? t('qr.expired') : t('qr.expiresIn', { left: formatLeft(left) })}
               </Text>
               <Text style={{ fontSize: 13, color: '#6b7280' }}>
@@ -95,7 +97,15 @@ export function QrPayModal({ visible, onClose }: { visible: boolean; onClose: ()
             <Pressable
               onPress={renew}
               accessibilityRole="button"
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: IZLY_RED, paddingHorizontal: 18, paddingVertical: 10, borderRadius: 8 }}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 8,
+                backgroundColor: IZLY_RED,
+                paddingHorizontal: 18,
+                paddingVertical: 10,
+                borderRadius: 8,
+              }}
             >
               <Icon name="refresh-line" size={18} color="#fff" />
               <Text style={{ color: '#fff', fontSize: 16, fontWeight: '600' }}>{t('qr.new')}</Text>

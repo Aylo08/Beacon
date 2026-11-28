@@ -33,7 +33,14 @@ export async function POST(request: Request) {
   const html = await page.text();
   const input = html.match(/<input[^>]*name="execution"[^>]*>/)?.[0];
   const execution = input?.match(/value="([^"]*)"/)?.[1];
-  log('1. CAS page', page.status, '| cookies:', page.headers.getSetCookie().map((c) => c.split('=')[0]), '| execution found:', !!execution);
+  log(
+    '1. CAS page',
+    page.status,
+    '| cookies:',
+    page.headers.getSetCookie().map((c) => c.split('=')[0]),
+    '| execution found:',
+    !!execution,
+  );
   if (!execution) {
     return Response.json({ error: `Could not read CAS login form (HTTP ${page.status})` }, { status: 502 });
   }
@@ -60,7 +67,14 @@ export async function POST(request: Request) {
 
   const location = submit.headers.get('location') ?? '';
   const ticket = location.startsWith(CAS_SERVICE) ? new URL(location).searchParams.get('ticket') : null;
-  log('2. CAS submit', submit.status, '| location:', location.split('?')[0] || '(none)', '| ticket:', ticket ? `${ticket.slice(0, 3)}… (${ticket.length} chars)` : 'none');
+  log(
+    '2. CAS submit',
+    submit.status,
+    '| location:',
+    location.split('?')[0] || '(none)',
+    '| ticket:',
+    ticket ? `${ticket.slice(0, 3)}… (${ticket.length} chars)` : 'none',
+  );
   if (!ticket) {
     const status = submit.status === 401 || submit.status === 200 ? 401 : 502;
     const error = status === 401 ? 'Invalid username or password' : `Unexpected CAS response (HTTP ${submit.status})`;

@@ -245,7 +245,8 @@ export const nb: Record<TranslationKey, string> = {
   'settings.debugLangHint': 'Tvinger appens språk i stedet for systemets (til omstart).',
   'settings.wipeData': 'Slett alle data',
   'settings.wipeHint': 'Sletter alt på denne enheten og på Beacon-serveren, og starter førstegangsoppsettet på nytt.',
-  'settings.wipeConfirm': 'Kontoer, innstillinger, hurtigbuffere og statistikk slettes fra denne enheten og fra serveren. Dette kan ikke angres.',
+  'settings.wipeConfirm':
+    'Kontoer, innstillinger, hurtigbuffere og statistikk slettes fra denne enheten og fra serveren. Dette kan ikke angres.',
   'settings.wipeAction': 'Slett alt',
   'settings.wipePending': 'Beacon-serveren kan ikke nås: slettingen av statistikken prøves på nytt ved neste oppstart.',
   'settings.languageSystem': 'System',
@@ -275,17 +276,22 @@ export const nb: Record<TranslationKey, string> = {
   'onboarding.featureRooms': 'Ledige rom i sanntid',
   'onboarding.featureBus': 'Neste busser og belegg i kantinen',
   'onboarding.featureIzly': 'Izly-saldoen din og betaling med QR-kode',
-  'onboarding.privacy': 'Beacon samler aldri inn påloggingsopplysningene dine: du skriver dem på universitetets offisielle side, og så blir de værende i nøkkelringen på denne enheten. Alt blir på telefonen din: Beacon har ingen server og deler ingenting.',
-  'onboarding.privacyAnalytics': 'Beacon samler aldri inn påloggingsopplysningene dine: du skriver dem på universitetets offisielle side, og så blir de værende i nøkkelringen på denne enheten. Dataene dine blir på telefonen: bare anonym statistikk (app- og systemversjon) sendes, og du kan slå det av i Innstillinger. Beacon laster også ned kunngjøringene sine fra serveren, uten å sende noe om deg.',
+  'onboarding.privacy':
+    'Beacon samler aldri inn påloggingsopplysningene dine: du skriver dem på universitetets offisielle side, og så blir de værende i nøkkelringen på denne enheten. Alt blir på telefonen din: Beacon har ingen server og deler ingenting.',
+  'onboarding.privacyAnalytics':
+    'Beacon samler aldri inn påloggingsopplysningene dine: du skriver dem på universitetets offisielle side, og så blir de værende i nøkkelringen på denne enheten. Dataene dine blir på telefonen: bare anonym statistikk (app- og systemversjon) sendes, og du kan slå det av i Innstillinger. Beacon laster også ned kunngjøringene sine fra serveren, uten å sende noe om deg.',
   'onboarding.izlyTitle': 'Izly',
-  'onboarding.izlyBody': 'Koble til Izly-kontoen din for å se saldo og transaksjoner og betale i kantinen med QR-kode. Valgfritt: du kan også gjøre det senere i innstillingene.',
-  'onboarding.izlyPrivacy': 'Izly-brukernavnet og koden din sendes bare til Izly og blir i nøkkelringen på denne enheten. Beacon samler dem aldri inn.',
+  'onboarding.izlyBody':
+    'Koble til Izly-kontoen din for å se saldo og transaksjoner og betale i kantinen med QR-kode. Valgfritt: du kan også gjøre det senere i innstillingene.',
+  'onboarding.izlyPrivacy':
+    'Izly-brukernavnet og koden din sendes bare til Izly og blir i nøkkelringen på denne enheten. Beacon samler dem aldri inn.',
   'onboarding.continue': 'Fortsett',
   'onboarding.skip': 'Hopp over',
   'onboarding.prefsTitle': 'Innstillingene dine',
   'onboarding.prefsBody': 'Sett opp Beacon slik du vil. Alt kan endres senere i innstillingene.',
   'onboarding.locationTitle': 'Posisjon',
-  'onboarding.locationBody': 'Brukes bare når du trykker på «Finn meg» i Buss-widgeten, for å velge nærmeste holdeplass. Posisjonen din blir aldri lagret eller sendt.',
+  'onboarding.locationBody':
+    'Brukes bare når du trykker på «Finn meg» i Buss-widgeten, for å velge nærmeste holdeplass. Posisjonen din blir aldri lagret eller sendt.',
   'onboarding.locationAllow': 'Tillat posisjon',
   'onboarding.locationGranted': 'Posisjon tillatt',
   'onboarding.locationDenied': 'Posisjon avslått. Du kan slå den på i telefonens innstillinger.',
@@ -300,9 +306,11 @@ export const nb: Record<TranslationKey, string> = {
   'settings.payLockHint': 'Face ID, Touch ID, fingeravtrykk eller enhetens kode før QR-koden for betaling vises.',
   'settings.privacy': 'Personvern',
   'settings.analytics': 'Anonym statistikk',
-  'settings.analyticsHint': 'Én gang om dagen sender Beacon en tilfeldig ID samt app- og systemversjonen, for å telle brukerne sine. Ikke noe annet: ingen konto, timeplan eller posisjon. Slår du det av, slettes også disse dataene fra serveren.',
+  'settings.analyticsHint':
+    'Én gang om dagen sender Beacon en tilfeldig ID samt app- og systemversjonen, for å telle brukerne sine. Ikke noe annet: ingen konto, timeplan eller posisjon. Slår du det av, slettes også disse dataene fra serveren.',
   'update.title': 'Oppdatering tilgjengelig',
-  'update.message': 'Beacon {version} er tilgjengelig. Den lastes ned fra GitHub (omtrent {size} MB), og deretter tilbyr Android å installere den.',
+  'update.message':
+    'Beacon {version} er tilgjengelig. Den lastes ned fra GitHub (omtrent {size} MB), og deretter tilbyr Android å installere den.',
   'update.later': 'Senere',
   'alerts.dismiss': 'Lukk varselet',
   'alerts.unverified': 'Ubekreftet informasjon, ikke gitt av Avignon Université.',

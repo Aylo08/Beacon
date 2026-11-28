@@ -245,9 +245,11 @@ export const fi: Record<TranslationKey, string> = {
   'settings.debugLangHint': 'Pakottaa sovelluksen kielen järjestelmän kielen sijaan (uudelleenkäynnistykseen asti).',
   'settings.wipeData': 'Poista kaikki tiedot',
   'settings.wipeHint': 'Poistaa kaiken tältä laitteelta ja Beacon-palvelimelta ja käynnistää käyttöönoton uudelleen.',
-  'settings.wipeConfirm': 'Tilit, asetukset, välimuistit ja tilastot poistetaan tältä laitteelta ja palvelimelta. Toimintoa ei voi perua.',
+  'settings.wipeConfirm':
+    'Tilit, asetukset, välimuistit ja tilastot poistetaan tältä laitteelta ja palvelimelta. Toimintoa ei voi perua.',
   'settings.wipeAction': 'Poista kaikki',
-  'settings.wipePending': 'Beacon-palvelimeen ei saada yhteyttä: tilastojen poistoa yritetään uudelleen seuraavalla käynnistyskerralla.',
+  'settings.wipePending':
+    'Beacon-palvelimeen ei saada yhteyttä: tilastojen poistoa yritetään uudelleen seuraavalla käynnistyskerralla.',
   'settings.languageSystem': 'Järjestelmä',
   'theme.auto': 'Auto',
   'theme.light': 'Vaalea',
@@ -275,17 +277,22 @@ export const fi: Record<TranslationKey, string> = {
   'onboarding.featureRooms': 'Vapaat salit reaaliajassa',
   'onboarding.featureBus': 'Seuraavat bussit ja ravintolan käyttöaste',
   'onboarding.featureIzly': 'Izly-saldosi ja maksaminen QR-koodilla',
-  'onboarding.privacy': 'Beacon ei koskaan kerää tunnuksiasi: kirjoitat ne yliopiston viralliselle sivulle, minkä jälkeen ne pysyvät tämän laitteen avainnipussa. Kaikki pysyy puhelimessasi: Beaconilla ei ole palvelinta eikä se jaa mitään.',
-  'onboarding.privacyAnalytics': 'Beacon ei koskaan kerää tunnuksiasi: kirjoitat ne yliopiston viralliselle sivulle, minkä jälkeen ne pysyvät tämän laitteen avainnipussa. Tietosi pysyvät puhelimessasi: vain nimetöntä tilastotietoa (sovelluksen ja järjestelmän versio) lähetetään, ja sen voi poistaa käytöstä asetuksista. Beacon lataa myös tiedotteensa palvelimeltaan lähettämättä mitään sinusta.',
+  'onboarding.privacy':
+    'Beacon ei koskaan kerää tunnuksiasi: kirjoitat ne yliopiston viralliselle sivulle, minkä jälkeen ne pysyvät tämän laitteen avainnipussa. Kaikki pysyy puhelimessasi: Beaconilla ei ole palvelinta eikä se jaa mitään.',
+  'onboarding.privacyAnalytics':
+    'Beacon ei koskaan kerää tunnuksiasi: kirjoitat ne yliopiston viralliselle sivulle, minkä jälkeen ne pysyvät tämän laitteen avainnipussa. Tietosi pysyvät puhelimessasi: vain nimetöntä tilastotietoa (sovelluksen ja järjestelmän versio) lähetetään, ja sen voi poistaa käytöstä asetuksista. Beacon lataa myös tiedotteensa palvelimeltaan lähettämättä mitään sinusta.',
   'onboarding.izlyTitle': 'Izly',
-  'onboarding.izlyBody': 'Yhdistä Izly-tilisi nähdäksesi saldon ja tapahtumat sekä maksaaksesi ravintolassa QR-koodilla. Valinnainen: voit tehdä sen myöhemmin asetuksissa.',
-  'onboarding.izlyPrivacy': 'Izly-tunnuksesi ja koodisi lähetetään vain Izlylle ja ne pysyvät tämän laitteen avainnipussa. Beacon ei koskaan kerää niitä.',
+  'onboarding.izlyBody':
+    'Yhdistä Izly-tilisi nähdäksesi saldon ja tapahtumat sekä maksaaksesi ravintolassa QR-koodilla. Valinnainen: voit tehdä sen myöhemmin asetuksissa.',
+  'onboarding.izlyPrivacy':
+    'Izly-tunnuksesi ja koodisi lähetetään vain Izlylle ja ne pysyvät tämän laitteen avainnipussa. Beacon ei koskaan kerää niitä.',
   'onboarding.continue': 'Jatka',
   'onboarding.skip': 'Ohita',
   'onboarding.prefsTitle': 'Asetuksesi',
   'onboarding.prefsBody': 'Muokkaa Beacon mieleiseksesi. Kaikkea voi muuttaa myöhemmin asetuksissa.',
   'onboarding.locationTitle': 'Sijainti',
-  'onboarding.locationBody': 'Käytetään vain, kun napautat ”Paikanna minut” Bussi-widgetissä, lähimmän pysäkin valitsemiseksi. Sijaintiasi ei koskaan tallenneta eikä lähetetä.',
+  'onboarding.locationBody':
+    'Käytetään vain, kun napautat ”Paikanna minut” Bussi-widgetissä, lähimmän pysäkin valitsemiseksi. Sijaintiasi ei koskaan tallenneta eikä lähetetä.',
   'onboarding.locationAllow': 'Salli sijainti',
   'onboarding.locationGranted': 'Sijainti sallittu',
   'onboarding.locationDenied': 'Sijainti estetty. Voit sallia sen puhelimen asetuksista.',
@@ -300,9 +307,11 @@ export const fi: Record<TranslationKey, string> = {
   'settings.payLockHint': 'Face ID, Touch ID, sormenjälki tai laitteen pääsykoodi ennen maksun QR-koodin näyttämistä.',
   'settings.privacy': 'Tietosuoja',
   'settings.analytics': 'Nimetön tilastointi',
-  'settings.analyticsHint': 'Kerran päivässä Beacon lähettää satunnaisen tunnisteen sekä sovelluksen ja järjestelmän version käyttäjiensä laskemiseksi. Ei mitään muuta: ei tiliä, lukujärjestystä eikä sijaintia. Käytöstä poistaminen poistaa myös nämä tiedot palvelimelta.',
+  'settings.analyticsHint':
+    'Kerran päivässä Beacon lähettää satunnaisen tunnisteen sekä sovelluksen ja järjestelmän version käyttäjiensä laskemiseksi. Ei mitään muuta: ei tiliä, lukujärjestystä eikä sijaintia. Käytöstä poistaminen poistaa myös nämä tiedot palvelimelta.',
   'update.title': 'Päivitys saatavilla',
-  'update.message': 'Beacon {version} on saatavilla. Se ladataan GitHubista (noin {size} Mt), minkä jälkeen Android tarjoutuu asentamaan sen.',
+  'update.message':
+    'Beacon {version} on saatavilla. Se ladataan GitHubista (noin {size} Mt), minkä jälkeen Android tarjoutuu asentamaan sen.',
   'update.later': 'Myöhemmin',
   'alerts.dismiss': 'Sulje ilmoitus',
   'alerts.unverified': 'Vahvistamaton tieto, ei Avignon Universitén antama.',

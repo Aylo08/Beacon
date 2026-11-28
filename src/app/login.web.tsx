@@ -59,10 +59,12 @@ export default function Login() {
         onSubmitEditing={submit}
       />
       {error && <Text style={styles.error}>{error}</Text>}
-      {busy ? <ActivityIndicator /> : <Button title={t('common.signIn')} color={colors.moved} onPress={submit} disabled={!username || !password} />}
-      <Text style={styles.note}>
-        {t('login.webNote')}
-      </Text>
+      {busy ? (
+        <ActivityIndicator />
+      ) : (
+        <Button title={t('common.signIn')} color={colors.moved} onPress={submit} disabled={!username || !password} />
+      )}
+      <Text style={styles.note}>{t('login.webNote')}</Text>
     </View>
   );
 }

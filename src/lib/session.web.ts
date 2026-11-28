@@ -2,7 +2,7 @@
 // httpOnly cookie set by the server route for production.
 const KEY = 'edt_token';
 
-const safe = <T,>(fn: () => T, fallback: T): T => {
+const safe = <T>(fn: () => T, fallback: T): T => {
   try {
     return fn();
   } catch {

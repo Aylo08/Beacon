@@ -71,10 +71,7 @@ const entFetchScript = (nonce: string) => `(function () {
 true;`;
 
 export type EntMessage =
-  | { type: 'card'; info: EntInfoUser }
-  | { type: 'started' }
-  | { type: 'notSignedIn' }
-  | { type: 'error'; message: string };
+  { type: 'card'; info: EntInfoUser } | { type: 'started' } | { type: 'notSignedIn' } | { type: 'error'; message: string };
 
 export const isEnt = (url: string) => {
   try {
@@ -93,9 +90,12 @@ function useEntPageFallback(initialUri: string) {
   const [uri, setUri] = useState(initialUri);
   const heard = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(() => () => {
-    if (timer.current) clearTimeout(timer.current);
-  }, []);
+  useEffect(
+    () => () => {
+      if (timer.current) clearTimeout(timer.current);
+    },
+    [],
+  );
   const onLoadStart = (url: string) => {
     if (!isEnt(url) || heard.current || timer.current) return;
     timer.current = setTimeout(() => {

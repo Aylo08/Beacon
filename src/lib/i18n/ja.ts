@@ -274,17 +274,22 @@ export const ja: Record<TranslationKey, string> = {
   'onboarding.featureRooms': '空き教室をリアルタイムで',
   'onboarding.featureBus': '次のバスと学食の混雑状況',
   'onboarding.featureIzly': 'Izly 残高と QR コード決済',
-  'onboarding.privacy': 'Beacon がログイン情報を収集することはありません。大学の公式ページで入力した情報は、このデバイスのキーチェーンに保存されます。すべてはあなたのスマートフォンの中だけ。Beacon にはサーバーがなく、何も共有しません。',
-  'onboarding.privacyAnalytics': 'Beacon がログイン情報を収集することはありません。大学の公式ページで入力した情報は、このデバイスのキーチェーンに保存されます。データはスマートフォンの中に残ります。送信されるのは匿名の統計（アプリとシステムのバージョン）だけで、設定でオフにできます。Beacon はサーバーからお知らせもダウンロードしますが、あなたに関する情報は何も送信しません。',
+  'onboarding.privacy':
+    'Beacon がログイン情報を収集することはありません。大学の公式ページで入力した情報は、このデバイスのキーチェーンに保存されます。すべてはあなたのスマートフォンの中だけ。Beacon にはサーバーがなく、何も共有しません。',
+  'onboarding.privacyAnalytics':
+    'Beacon がログイン情報を収集することはありません。大学の公式ページで入力した情報は、このデバイスのキーチェーンに保存されます。データはスマートフォンの中に残ります。送信されるのは匿名の統計（アプリとシステムのバージョン）だけで、設定でオフにできます。Beacon はサーバーからお知らせもダウンロードしますが、あなたに関する情報は何も送信しません。',
   'onboarding.izlyTitle': 'Izly',
-  'onboarding.izlyBody': 'Izly アカウントを連携すると、残高と取引履歴の確認や、学食での QR コード決済ができます。任意です。あとから設定で連携することもできます。',
-  'onboarding.izlyPrivacy': 'Izly の ID と暗証番号は Izly にのみ送信され、このデバイスのキーチェーンに保存されます。Beacon が収集することはありません。',
+  'onboarding.izlyBody':
+    'Izly アカウントを連携すると、残高と取引履歴の確認や、学食での QR コード決済ができます。任意です。あとから設定で連携することもできます。',
+  'onboarding.izlyPrivacy':
+    'Izly の ID と暗証番号は Izly にのみ送信され、このデバイスのキーチェーンに保存されます。Beacon が収集することはありません。',
   'onboarding.continue': '続ける',
   'onboarding.skip': 'スキップ',
   'onboarding.prefsTitle': 'あなたの設定',
   'onboarding.prefsBody': 'お好みに合わせて Beacon を設定しましょう。あとから設定ですべて変更できます。',
   'onboarding.locationTitle': '位置情報',
-  'onboarding.locationBody': 'バスウィジェットで「現在地」をタップしたときだけ、最寄りのバス停を選ぶために使います。位置情報が保存・送信されることはありません。',
+  'onboarding.locationBody':
+    'バスウィジェットで「現在地」をタップしたときだけ、最寄りのバス停を選ぶために使います。位置情報が保存・送信されることはありません。',
   'onboarding.locationAllow': '位置情報を許可',
   'onboarding.locationGranted': '位置情報は許可されています',
   'onboarding.locationDenied': '位置情報が拒否されました。スマートフォンの設定で許可できます。',
@@ -299,9 +304,11 @@ export const ja: Record<TranslationKey, string> = {
   'settings.payLockHint': '支払い用 QR コードを表示する前に Face ID、Touch ID、指紋、または端末のパスコードで確認します。',
   'settings.privacy': 'プライバシー',
   'settings.analytics': '匿名の統計',
-  'settings.analyticsHint': 'Beacon は 1 日 1 回、ランダムな識別子とアプリ・システムのバージョンを送信し、利用者数を数えます。それ以外（アカウント、時間割、位置情報）は送りません。オフにすると、これらのデータはサーバーからも削除されます。',
+  'settings.analyticsHint':
+    'Beacon は 1 日 1 回、ランダムな識別子とアプリ・システムのバージョンを送信し、利用者数を数えます。それ以外（アカウント、時間割、位置情報）は送りません。オフにすると、これらのデータはサーバーからも削除されます。',
   'update.title': 'アップデートがあります',
-  'update.message': 'Beacon {version} が利用できます。GitHub からダウンロード（約 {size} MB）した後、Android がインストールを案内します。',
+  'update.message':
+    'Beacon {version} が利用できます。GitHub からダウンロード（約 {size} MB）した後、Android がインストールを案内します。',
   'update.later': '後で',
   'alerts.dismiss': 'お知らせを閉じる',
   'alerts.unverified': '未確認の情報です。Avignon Université が提供したものではありません。',
