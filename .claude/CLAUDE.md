@@ -1,56 +1,29 @@
-This is an Expo/React Native mobile application. Prioritize mobile-first patterns, performance, and cross-platform compatibility.
-
-## Expo has changed — do not trust your training data
-
-Expo ships breaking changes every SDK release. APIs you remember are likely renamed, moved, or removed. Before writing any code that touches an Expo, EAS, or React Native API:
-
-1. Read the major version of the `expo` package in `package.json`.
-2. Fetch the matching versioned docs: `https://docs.expo.dev/versions/v<major>.0.0/`
-3. For anything else, fetch https://docs.expo.dev/llms.txt — an index of all Expo docs with corrections to common LLM misconceptions. Follow its links to the specific page you need; never answer from memory.
-
-## Commands
-
-Use `bunx` instead of `npx` if the project uses bun (`bun.lock` present).
-
-```bash
-npx expo install <package>  # ALWAYS use instead of npm/yarn/pnpm/bun add — resolves SDK-compatible versions
-npx expo start              # start the dev server
-npx expo lint               # lint
-npx tsc --noEmit            # typecheck
-npx expo-doctor             # diagnose dependency and config issues
-npx expo install --fix      # fix incompatible package versions
-```
-
-Run lint and typecheck before declaring any task done.
-
-## Navigation & Routing
-
-- Use **Expo Router** for all navigation. Routes live in `src/app/` — every file there is a screen, `_layout.tsx` files define navigators. Keep non-route code (components, hooks, utils) outside `src/app/`.
-- Import `Link`, `router`, and `useLocalSearchParams` from `expo-router`.
-- Docs: https://docs.expo.dev/router/introduction.md
-
-## Building with EAS
-
-Use EAS to build, sign, and submit the app in the cloud (`eas build`, `eas submit`) and to ship over-the-air updates (`eas update`) — no local Xcode or Android Studio required. Run EAS CLI as `bunx eas-cli <command>` in Bun projects, or `npx eas-cli@latest <command>` otherwise; substitute that for bare `eas` in docs examples.
-Docs: https://docs.expo.dev/eas/index.md
-
-## Rules
-
-- If `ios/` and `android/` directories do not exist, they are generated (Continuous Native Generation). Never create or edit them by hand — configure native behavior in `app.json` and config plugins.
-- Expo Go only includes its bundled native modules. After adding a library with native code, the app needs a development build: `npx expo run:ios|android` locally, or `eas build --profile development`.
-- Prefer recommended Expo modules over third-party libraries, and check your available skills before adding dependencies. Docs: https://docs.expo.dev/versions/latest/index.md
-
----
-
 # Beacon — project guide
 
 Beacon is a student app for **Université d'Avignon**: personal timetable, free rooms, buses, Crous
 restaurant attendance, digital student card and Izly payments. **Expo SDK 58 / React Native 0.88 /
-Expo Router**, iOS and Android (a web build is still configured but paused: new features are native-only).
-The project uses **npm** (`package-lock.json`), so use `npx`.
+Expo Router**, iOS and Android only (no web build). The project uses **npm** (`package-lock.json`), so use `npx`.
 
 Private maintainer notes (how the university services were integrated, personal setup) live in a
-gitignored `PRIVATE_AGENTS.md` on the maintainer's machine. Don't recreate it or commit it.
+gitignored `.claude/PRIVATE_CLAUDE.md` on the maintainer's machine. Don't recreate it or commit it.
+
+## Expo has changed: don't trust your training data
+
+Expo ships breaking changes every SDK release. Before writing code that touches an Expo, EAS or React Native
+API, read the docs for SDK 58 (`https://docs.expo.dev/versions/v58.0.0/`), or start from
+https://docs.expo.dev/llms.txt (index of all Expo docs, with corrections to common LLM misconceptions).
+Never answer from memory.
+
+- Add packages with `npx expo install <package>` (SDK-compatible versions), never `npm install`.
+  `npx expo install --fix` and `npx expo-doctor` diagnose version / config issues.
+- Navigation: **Expo Router**. Routes live in `src/app/` (every file there is a screen, `_layout.tsx` files
+  define navigators); keep components, hooks and utils outside it. Import `Link`, `router` and
+  `useLocalSearchParams` from `expo-router`.
+- `ios/` and `android/` are generated (Continuous Native Generation, gitignored): never edit them by hand,
+  configure native behaviour in `app.json` / `app.config.ts` and config plugins.
+- Prefer Expo modules over third-party libraries, and check your available skills before adding a dependency.
+- Releases are built by GitHub Actions (see CI below), not EAS Build; `eas.json` exists for development builds
+  (`npx eas-cli@latest build --profile development`).
 
 ## Working rules
 
@@ -111,17 +84,18 @@ login → preferences.
 ```
 src/app/                 routes only (Expo Router). _layout.tsx: I18nProvider > AppThemeProvider > SessionProvider > Stack
 src/app/(tabs)/          tab screens; (tabs)/_layout.tsx gates on login + onboarding
-src/app/api/             web-only API routes (paused web build)
 src/components/          UI components (AgendaGrid, DayPager, RoomTimeline, NowBar, sheets, pickers, Buttons…)
 src/components/izly/     Payer tab components
 src/widgets/             home widgets + registry.ts
 src/debug/DebugPanel.tsx dev-only now-bar scenarios (fake clock / events)
 src/lib/                 logic: storage (keychain), store (createStore), prefs, session, edt*, events, time,
                          theme, i18n/, izly/, bus + gtfsRt (buses), crous, studentCard + mobileCard (card images from
-                         backend-mobile), ent (ENT user info, unused for now), webview, http,
+                         backend-mobile), webview, http,
                          beaconApi + analytics + content (Beacon server, see below), appUpdate (Android)
+tests/                   Jest setup, native mocks, helpers, fake EDT server: see tests/README.md
+tests/mock-api/          Mockoon mock API (generated), see "Mock API" below
 scripts/gen-icons.py     regenerates src/components/Icon.tsx
-scripts/gen-mock-api.mjs generates mock-api/ (Mockoon environment + OpenAPI), see "Mock API" below
+scripts/gen-mock-api.mjs generates tests/mock-api/ (Mockoon environment + OpenAPI)
 assets/icon-src/         app icon generator (Pillow)
 app.json / app.config.ts config; BEACON_PERSONAL_BUILD=1 → iOS bundle id with `.dev` suffix
 ```
@@ -175,36 +149,17 @@ anonymous statistics and static content. The app finds it through `EXPO_PUBLIC_B
 - RN 0.88 typing: refs are `useRef<ComponentRef<typeof View>>`; `WebView` is typed as a function
   component, so use the `injectedJavaScript` prop rather than a ref.
 
-## Mock API (development)
+## Mock API and unit tests
 
-`mock-api/` is a Mockoon environment + OpenAPI document mocking the university (CAS, edt-api,
-backend-mobile) and Izly, generated by `scripts/gen-mock-api.mjs` (`npm run mock:build`; never edit the
-generated files). `npm run mock:api` serves it on port 3001; dev builds switch to it from the onboarding
-("Utiliser une API mock") or Réglages → Développement. See `mock-api/README.md`.
+Details in **`tests/README.md`** (read it before writing tests or touching a university / Izly endpoint). The
+rules that matter most:
 
-- `src/lib/mockApi.ts`: `apiUrl(url)` rewrites the mocked hosts to `<mock>/<prefix>/<path>`. **Every request or
-  WebView to those hosts must go through `apiUrl()`** (WebView guards accept the mock's pages). Release builds:
-  `__DEV__` is false, it returns the URL unchanged.
-- A new endpoint of those services → add it to the generator (Mockoon route + OpenAPI) and to the endpoint list in
-  `src/lib/__tests__/mockApi.test.ts`; `npm run test:mock-api` checks the app against the running mock.
-
-## Unit tests
-
-Jest (`jest-expo` preset) + React Native Testing Library: `npm test`, `npm run test:watch`,
-`npm run test:coverage`. Add tests for every change in `src/lib/` (and for components with behaviour).
-
-- Files: `src/**/__tests__/*.test.ts(x)`, next to the code; never in `src/app/` (every file there is a route).
-- Native wrappers get in-memory mocks (`jest.config.js` → `jest/mocks/`): keychain (`__store` from
-  `expo-secure-store`), files (`__files` / `__dirs` from `expo-file-system`), `expo/fetch` → global fetch.
-  They are reset before each test.
-- Network: `mockFetch(handler)` from `jest/helpers.ts` (never a real request: university servers included);
-  `jest/edtServer.ts` is a fake timetable API + CAS.
-- Modules that keep state (caches, "already loaded"): load a fresh copy with `freshModule(() => require(…))`
-  (option `platform: 'android'`), and call `mockFetch` after it. `flush()` lets async work run.
-- Language: `await setLang('fr')` (`jest/i18n.tsx`). Tests run in the `America/Los_Angeles` time zone, so
-  code that depends on the device's time zone instead of Paris fails.
-- `src/lib/i18n/__tests__` checks every language has the French keys and placeholders.
-- Screens (`src/app/`) aren't unit-tested: Expo recommends end-to-end tests (Maestro) for whole screens.
+- **Every request or WebView to the university / Izly hosts goes through `apiUrl()`** (`src/lib/mockApi.ts`), so
+  dev builds can use the Mockoon mock (`npm run mock:api`). A new endpoint → add it to `scripts/gen-mock-api.mjs`
+  and to the list in `src/lib/__tests__/mockApi.test.ts`; never edit the generated files in `tests/mock-api/`.
+- Add tests for every change in `src/lib/` (and for components with behaviour), in `src/**/__tests__/`, never in
+  `src/app/`. Never make real network requests: `mockFetch()` from `tests/helpers.ts`.
+- Tests run in `America/Los_Angeles`: code that uses the device's time zone instead of Paris fails.
 
 ## Gotchas
 
@@ -217,9 +172,6 @@ Jest (`jest-expo` preset) + React Native Testing Library: `npm test`, `npm run t
 - iOS stack headers are translucent: ScrollViews in stack screens need
   `contentInsetAdjustmentBehavior="automatic"`. Header height: `useHeaderHeight` from `expo-router/react-navigation`.
 - iOS sticky ScrollView headers: RN replaces the sticky child's style, so wrap the header row in an extra `<View>`.
-- `react-native-svg`: don't put `accessible` on `<Svg>` (breaks on web).
 - `expo-location` adds "Always" permission strings by default; `app.json` disables them.
 - Bus timetable cache (`src/lib/bus.ts`): bump `CACHE_VERSION` whenever the cached shape changes.
 - Native Android builds need ~5–10 GB of free disk space.
-- Testing Library 14: `render`, `renderHook`, `fireEvent`, `rerender` and `unmount` are async: always
-  `await` them (otherwise "overlapping act() calls").
