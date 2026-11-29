@@ -46,8 +46,9 @@ Never answer from memory.
 
 ## CI / releases
 
-`.github/workflows/android-release.yml` runs on every push to `main` (and manually): the checks of
-`checks.yml` first (any failure → no build, no release, no Discord post), then `npm ci` →
+`.github/workflows/android-release.yml` runs on every push to `main` (and manually): a `checks` job
+(`checks.yml`) next to the build; the `release` job needs both, so failing checks → the APK is still built
+(run artifact `apk`) but there's no release and no Discord post. Build: `npm ci` →
 `expo prebuild -p android --clean` → `./gradlew assembleRelease` (arm64-v8a + armeabi-v7a) → signed with
 the release keystore from repo secrets → GitHub release with `Beacon-<tag>.apk`.
 
