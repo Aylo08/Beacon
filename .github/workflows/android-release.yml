@@ -1,5 +1,7 @@
 # Builds a release APK on every push to main and publishes it as a GitHub release.
 #
+# - Runs checks.yml first (type check, lint, format, unit tests): if any fails, nothing is built or released
+#   (and discord-release.yml doesn't announce anything, since this workflow fails).
 # - Tag: v<expo.version from app.json>. If that tag already exists (several merges without a
 #   version bump), the tag becomes v<version>-build.<run number>.
 # - Changelog: commit subjects since the previous release tag (whole history for the first one).
@@ -25,7 +27,11 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  checks:
+    uses: ./.github/workflows/checks.yml
+
   build:
+    needs: checks
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
