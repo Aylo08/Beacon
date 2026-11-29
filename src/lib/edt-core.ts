@@ -1,5 +1,5 @@
 // Platform-independent client for the Université d'Avignon timetable API.
-// No react-native imports: this module is also used by the server routes.
+// No react-native imports (edt.ts adds the app's fetch and the mock API).
 
 export const CAS_SERVICE = 'https://edt.univ-avignon.fr/login';
 export const CAS_LOGIN_URL = `https://cas.univ-avignon.fr/cas/login?service=${encodeURIComponent(CAS_SERVICE)}`;
@@ -10,8 +10,7 @@ const API_SERVICE = 'https://edt.univ-avignon.fr';
 
 /**
  * edt-api rejects tokens (401) unless the request comes from the official
- * origin. Browsers can't set these headers, so web calls go through our proxy
- * (src/app/api/edt/[...path]+api.ts). Native and server code set them directly.
+ * origin. Browsers can't set these headers, but iOS and Android requests can.
  */
 export const OFFICIAL_ORIGIN_HEADERS = {
   Origin: 'https://edt.univ-avignon.fr',

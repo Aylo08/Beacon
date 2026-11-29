@@ -1,5 +1,4 @@
-// Headless CAS login on the device (same steps as the web route
-// src/app/api/cas-login+api.ts): load the login form, post the credentials and
+// Headless CAS login on the device: load the login form, post the credentials and
 // read the service ticket from the redirect without following it.
 // Cookies are handled by hand (credentials: 'omit') so this never touches the
 // WebView/system cookie stores.

@@ -123,7 +123,7 @@ async function sendPing() {
         id: await installId(),
         version,
         build,
-        platform: Platform.OS === 'ios' || Platform.OS === 'android' || Platform.OS === 'web' ? Platform.OS : 'other',
+        platform: Platform.OS === 'ios' || Platform.OS === 'android' ? Platform.OS : 'other',
         os: String(Platform.Version),
       }),
     });

@@ -5,7 +5,6 @@ package-lock.json
 ios/
 android/
 dist/
-web-build/
 .expo/
 # Legal text, kept verbatim
 LICENSE.md

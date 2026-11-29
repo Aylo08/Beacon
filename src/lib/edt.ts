@@ -1,4 +1,4 @@
-// Native: call edt-api directly. Unlike browsers, iOS/Android let us set Origin.
+// Calls edt-api directly. Unlike browsers, iOS/Android let us set Origin.
 import { API_BASE, createEdtClient, OFFICIAL_ORIGIN_HEADERS } from './edt-core';
 import { apiUrl } from './mockApi';
 

@@ -1,6 +1,5 @@
 // Small helpers for the sites we talk to without an API (CAS, Izly): cookies
-// handled by hand and values read from server-rendered HTML.
-// No react-native imports: also usable by the web server routes.
+// handled by hand and values read from server-rendered HTML. No react-native imports.
 
 /** Cookie name → value. */
 export type CookieJar = Record<string, string>;
