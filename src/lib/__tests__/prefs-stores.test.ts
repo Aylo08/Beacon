@@ -1,7 +1,7 @@
 // The small preference stores: pinned rooms, bus stops, onboarding, credentials, token.
 import { act, renderHook } from '@testing-library/react-native';
 import { __store as keychain } from 'expo-secure-store';
-import { flush, freshModule } from '../../../jest/helpers';
+import { flush, freshModule } from '../../../tests/helpers';
 
 const fresh = <T>(path: string) => freshModule(() => require(path) as T);
 

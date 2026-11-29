@@ -1,5 +1,5 @@
 // Development builds only: "Use mock API" (onboarding, Réglages → Développement). Asks for the address
-// of the mock server (mock-api/, Mockoon), checks it answers, signs out and switches (lib/mockApi.ts).
+// of the mock server (tests/mock-api/, Mockoon), checks it answers, signs out and switches (lib/mockApi.ts).
 // Development-only labels, not translated.
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native';
@@ -110,8 +110,8 @@ function MockApiForm({ onClose, onApply }: { onClose: () => void; onApply: (url:
     <View style={styles.form}>
       <Text style={styles.title}>API mock</Text>
       <Text style={styles.hint}>
-        Adresse du serveur mock (Mockoon, dossier mock-api/ du dépôt). Les requêtes vers l’université et Izly y sont envoyées à la
-        place des vrais services. Changer d’API vous déconnecte.
+        Adresse du serveur mock (Mockoon, dossier tests/mock-api/ du dépôt). Les requêtes vers l’université et Izly y sont
+        envoyées à la place des vrais services. Changer d’API vous déconnecte.
       </Text>
       <TextInput
         style={styles.input}

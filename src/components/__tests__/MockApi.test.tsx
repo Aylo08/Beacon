@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { __store as keychain } from 'expo-secure-store';
-import { flush, json, mockFetch } from '../../../jest/helpers';
+import { flush, json, mockFetch } from '../../../tests/helpers';
 import { mockApiUrl, setMockApi } from '../../lib/mockApi';
 import { SessionProvider } from '../../lib/sessionContext';
 import { MockApiControls } from '../MockApi';

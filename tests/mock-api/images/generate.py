@@ -1,7 +1,7 @@
-"""Images served by the mock API (mock-api/): a fake student card, its barcode and an Izly payment QR code.
+"""Images served by the mock API (tests/mock-api/): a fake student card, its barcode and an Izly payment QR code.
 
 All three are clearly marked as mock data: no university or Izly branding, nothing that could pass for a real
-card. Run `python3 mock-api/images/generate.py` (Pillow) after changing them, then `npm run mock:build`.
+card. Run `python3 tests/mock-api/images/generate.py` (Pillow) after changing them, then `npm run mock:build`.
 """
 import random
 from pathlib import Path
@@ -38,7 +38,7 @@ def card():
     d.text((330, 270), "Beacon mock API", font=font(36), fill="#334155")
     d.text((330, 320), "Not a real card", font=font(36), fill="#334155")
     d.text((330, 400), "N° MOCK-0000000", font=font(34, True), fill="#0f172a")
-    d.text((40, 560), "Test data from mock-api/ — no university data", font=font(28), fill="#64748b")
+    d.text((40, 560), "Test data from tests/mock-api/ — no university data", font=font(28), fill="#64748b")
     img.save(HERE / "card.png", optimize=True)
 
 

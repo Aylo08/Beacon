@@ -1,4 +1,4 @@
-import { base64, headersOf, json, mockFetch, utf8 } from '../../../jest/helpers';
+import { base64, headersOf, json, mockFetch, utf8 } from '../../../tests/helpers';
 import { extractMobileTicket, fetchMobileCard, fetchMobileCardWithTicket, MOBILE_SERVICE } from '../mobileCard';
 
 const b64 = (bytes: number[]) => base64(bytes);

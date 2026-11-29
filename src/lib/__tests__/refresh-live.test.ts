@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react-native';
 import { AppState, type AppStateStatus } from 'react-native';
-import { flush, json, mockFetch } from '../../../jest/helpers';
+import { flush, json, mockFetch } from '../../../tests/helpers';
 import { refreshAll, useOnRefresh } from '../refresh';
 import { createStore } from '../store';
 import { useAttendance, useNow } from '../useLive';

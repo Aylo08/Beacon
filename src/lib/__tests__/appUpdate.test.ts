@@ -2,7 +2,7 @@ import { AppState, type AppStateStatus } from 'react-native';
 import { act, renderHook } from '@testing-library/react-native';
 import { File } from 'expo-file-system';
 import { __store as keychain } from 'expo-secure-store';
-import { flush, freshModule, json, mockFetch, sha256Hex } from '../../../jest/helpers';
+import { flush, freshModule, json, mockFetch, sha256Hex } from '../../../tests/helpers';
 
 const config = { version: '1.1.2', android: { versionCode: 40 as number | undefined } };
 jest.mock('expo-constants', () => ({

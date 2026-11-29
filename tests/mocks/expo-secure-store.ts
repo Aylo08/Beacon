@@ -1,5 +1,5 @@
 // In-memory keychain (see jest.config.js). `__store` is the backing map: tests can inspect or seed it,
-// and it is cleared before each test (jest/setup.ts).
+// and it is cleared before each test (tests/setup.ts).
 // On globalThis so that modules loaded with jest.isolateModules() share the same keychain.
 const g = globalThis as { __mockKeychain?: Map<string, string> };
 export const __store = (g.__mockKeychain ??= new Map<string, string>());

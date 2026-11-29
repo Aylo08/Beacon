@@ -1,7 +1,7 @@
 import { AppState, type AppStateStatus } from 'react-native';
 import { renderHook } from '@testing-library/react-native';
 import { __store as keychain } from 'expo-secure-store';
-import { flush, freshModule } from '../../../jest/helpers';
+import { flush, freshModule } from '../../../tests/helpers';
 
 // The app config (version / build) and the Beacon server client are mocked; `config` is read when
 // the module loads, so each test loads a fresh copy of analytics.ts after setting it.

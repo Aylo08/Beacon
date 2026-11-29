@@ -1,5 +1,5 @@
 // In-memory expo-file-system (the `File` / `Directory` / `Paths` API the app uses), see jest.config.js.
-// `__files` maps a file URI to its bytes; it is cleared before each test (jest/setup.ts).
+// `__files` maps a file URI to its bytes; it is cleared before each test (tests/setup.ts).
 import { sha256Hex } from '../helpers';
 
 // On globalThis so that modules loaded with jest.isolateModules() share the same disk.

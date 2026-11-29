@@ -1,6 +1,6 @@
 import { __files as disk } from 'expo-file-system';
 import { __store as keychain } from 'expo-secure-store';
-import { flush, freshModule } from '../../../jest/helpers';
+import { flush, freshModule } from '../../../tests/helpers';
 
 jest.mock('../mobileCard', () => ({ fetchMobileCard: jest.fn(), fetchMobileCardWithTicket: jest.fn() }));
 

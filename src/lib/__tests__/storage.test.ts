@@ -1,5 +1,5 @@
 import { __store as keychain } from 'expo-secure-store';
-import { flush, freshModule } from '../../../jest/helpers';
+import { flush, freshModule } from '../../../tests/helpers';
 
 // A fresh copy each time (the key index is cached in memory), with the keychain mock it uses.
 const load = () =>

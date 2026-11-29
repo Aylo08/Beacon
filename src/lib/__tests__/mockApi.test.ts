@@ -1,8 +1,8 @@
 import { Linking } from 'react-native';
 import type { ShouldStartLoadRequest, WebViewMessageEvent } from 'react-native-webview/lib/WebViewTypes';
 import { __store as keychain } from 'expo-secure-store';
-import mockoon from '../../../mock-api/beacon.mockoon.json';
-import { headersOf, json, mockFetch } from '../../../jest/helpers';
+import mockoon from '../../../tests/mock-api/beacon.mockoon.json';
+import { headersOf, json, mockFetch } from '../../../tests/helpers';
 import { casTicket } from '../casLogin';
 import { CAS_LOGIN_URL, edt } from '../edt';
 import { fetchMobileCardWithTicket } from '../mobileCard';

@@ -1,4 +1,4 @@
-import { headersOf, mockFetch } from '../../../jest/helpers';
+import { headersOf, mockFetch } from '../../../tests/helpers';
 import { casTicket, InvalidCredentialsError } from '../casLogin';
 
 const SERVICE = 'https://backend-mobile.univ-avignon.fr/casauth';

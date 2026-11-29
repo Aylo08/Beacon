@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react-native';
 import { __store as keychain } from 'expo-secure-store';
-import { setLang } from '../../../jest/i18n';
-import { flush } from '../../../jest/helpers';
+import { setLang } from '../../../tests/i18n';
+import { flush } from '../../../tests/helpers';
 import { DEFAULT_WIDGETS, WIDGETS, widgetById } from '../registry';
 import { useWidgetLayout } from '../useWidgetLayout';
 

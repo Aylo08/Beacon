@@ -1,6 +1,6 @@
 import { File, Paths } from 'expo-file-system';
 import { strToU8, zipSync } from 'fflate';
-import { freshModule, mockFetch } from '../../../jest/helpers';
+import { freshModule, mockFetch } from '../../../tests/helpers';
 import {
   busStops,
   campusChangeStop,

@@ -1,8 +1,8 @@
-// Generates the mock API (mock-api/): a Mockoon environment that stands in for the university and Izly
+// Generates the mock API (tests/mock-api/): a Mockoon environment that stands in for the university and Izly
 // services in development builds, and its OpenAPI description. Run `npm run mock:build` after editing.
 //
-//   mock-api/beacon.mockoon.json   → open in Mockoon (desktop) or `npm run mock:api` (Mockoon CLI)
-//   mock-api/openapi.yaml          → the same endpoints as an OpenAPI 3.1 document
+//   tests/mock-api/beacon.mockoon.json   → open in Mockoon (desktop) or `npm run mock:api` (Mockoon CLI)
+//   tests/mock-api/openapi.yaml          → the same endpoints as an OpenAPI 3.1 document
 //
 // Each real host is served under its own prefix, the path being kept as is (src/lib/mockApi.ts does the
 // same mapping in the app):
@@ -21,7 +21,7 @@ import mockoon from '@mockoon/commons';
 import YAML from 'yaml';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const OUT = join(ROOT, 'mock-api');
+const OUT = join(ROOT, 'tests', 'mock-api');
 const PORT = 3001;
 
 /** Host → mock prefix. Keep in sync with MOCK_PREFIXES in src/lib/mockApi.ts (checked by its tests). */

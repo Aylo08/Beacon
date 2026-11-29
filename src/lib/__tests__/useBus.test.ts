@@ -1,5 +1,5 @@
 import { act, renderHook } from '@testing-library/react-native';
-import { flush, freshModule, mockFetch } from '../../../jest/helpers';
+import { flush, freshModule, mockFetch } from '../../../tests/helpers';
 
 jest.mock('../bus', () => ({ loadTimetable: jest.fn() }));
 jest.mock('../gtfsRt', () => ({ fetchRealtime: jest.fn() }));

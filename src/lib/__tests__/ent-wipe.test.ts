@@ -1,6 +1,6 @@
 import { __dirs as dirs, __files as disk } from 'expo-file-system';
 import { __store as keychain } from 'expo-secure-store';
-import { base64, headersOf, mockFetch } from '../../../jest/helpers';
+import { base64, headersOf, mockFetch } from '../../../tests/helpers';
 import { ENT_SERVICE, fetchEntInfo } from '../ent';
 
 jest.mock('../beaconApi', () => ({ beaconApiAvailable: true, beaconRequest: jest.fn(async () => 0) }));

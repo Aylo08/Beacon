@@ -1,4 +1,4 @@
-// End-to-end check of the mock API (mock-api/) with the app's own clients and real HTTP requests:
+// End-to-end check of the mock API (tests/mock-api/) with the app's own clients and real HTTP requests:
 //   npm run mock:api          (in another terminal)
 //   npm run test:mock-api     (MOCK_API_URL=http://localhost:3001 by default)
 // Skipped in the normal test run (no MOCK_API_URL).
@@ -14,7 +14,7 @@ const ACCOUNT = { username: 'etudiant.mock', password: 'motdepasse' };
 
 describeLive(`mock API at ${URL}`, () => {
   beforeEach(async () => {
-    // Real requests: Node's fetch (from jest/environment.js), not Expo's native stub.
+    // Real requests: Node's fetch (from tests/environment.js), not Expo's native stub.
     globalThis.fetch = (globalThis as { __nodeFetch?: typeof fetch }).__nodeFetch!;
     await setMockApi(URL!);
   });

@@ -1,4 +1,4 @@
-import { json, mockFetch } from '../../../jest/helpers';
+import { json, mockFetch } from '../../../tests/helpers';
 import {
   attendancePercent,
   campusOfRoom,

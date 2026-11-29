@@ -1,6 +1,6 @@
 import { renderHook } from '@testing-library/react-native';
 import { __files as disk, File, Paths } from 'expo-file-system';
-import { flush, freshModule, sha256Hex, utf8 } from '../../../jest/helpers';
+import { flush, freshModule, sha256Hex, utf8 } from '../../../tests/helpers';
 
 jest.mock('../beaconApi', () => ({ beaconApiAvailable: true, beaconRequest: jest.fn() }));
 

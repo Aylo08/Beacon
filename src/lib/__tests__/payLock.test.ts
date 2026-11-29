@@ -1,4 +1,4 @@
-import { flush, freshModule } from '../../../jest/helpers';
+import { flush, freshModule } from '../../../tests/helpers';
 
 jest.mock('expo-local-authentication', () => ({
   SecurityLevel: { NONE: 0, SECRET: 1, BIOMETRIC_WEAK: 2, BIOMETRIC_STRONG: 3 },

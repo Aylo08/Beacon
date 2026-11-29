@@ -1,7 +1,7 @@
 import { renderHook } from '@testing-library/react-native';
 import { __store as keychain } from 'expo-secure-store';
-import { setLang } from '../../../jest/i18n';
-import { flush, freshModule } from '../../../jest/helpers';
+import { setLang } from '../../../tests/i18n';
+import { flush, freshModule } from '../../../tests/helpers';
 import { localized } from '../alerts';
 
 jest.mock('../beaconApi', () => ({ beaconApiAvailable: true, beaconRequest: jest.fn() }));

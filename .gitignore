@@ -49,5 +49,5 @@ PRIVATE_AGENTS.md
 # jest
 /coverage
 
-# personal copies of the mock API (mock-api/README.md)
-mock-api/local*.mockoon.json
+# personal copies of the mock API (tests/mock-api/README.md)
+tests/mock-api/local*.mockoon.json

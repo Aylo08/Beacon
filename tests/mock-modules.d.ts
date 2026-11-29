@@ -1,4 +1,4 @@
-// Types of the test-only exports of the in-memory mocks (jest/mocks/), which jest.config.js maps onto
+// Types of the test-only exports of the in-memory mocks (tests/mocks/), which jest.config.js maps onto
 // these packages. They only exist under Jest: app code must never use them.
 import 'expo-file-system';
 import 'expo-secure-store';

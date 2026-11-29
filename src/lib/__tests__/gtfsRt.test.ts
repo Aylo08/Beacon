@@ -1,4 +1,4 @@
-import { mockFetch } from '../../../jest/helpers';
+import { mockFetch } from '../../../tests/helpers';
 import { decodeFeed, fetchRealtime } from '../gtfsRt';
 
 // ---- A tiny protobuf encoder, to build feeds in the GTFS-Realtime wire format ----

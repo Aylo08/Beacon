@@ -9,7 +9,7 @@ module.exports = defineConfig([
   prettierConfig,
   {
     // Tests load modules with require() inside jest.mock() factories and jest.isolateModules().
-    files: ['**/__tests__/**', 'jest/**'],
+    files: ['**/__tests__/**', 'tests/**'],
     rules: { '@typescript-eslint/no-require-imports': 'off' },
   },
   {

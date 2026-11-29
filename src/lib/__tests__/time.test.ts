@@ -1,4 +1,4 @@
-import { setLang } from '../../../jest/i18n';
+import { setLang } from '../../../tests/i18n';
 import {
   addDays,
   addMonths,

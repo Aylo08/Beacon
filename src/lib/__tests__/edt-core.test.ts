@@ -1,4 +1,4 @@
-import { headersOf, json, mockFetch } from '../../../jest/helpers';
+import { headersOf, json, mockFetch } from '../../../tests/helpers';
 import { CAS_SERVICE, createEdtClient, extractTicket, UnauthorizedError } from '../edt-core';
 
 const BASE = 'https://api.test';

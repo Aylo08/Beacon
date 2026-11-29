@@ -1,8 +1,8 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { Appearance, Text } from 'react-native';
 import { __store as keychain } from 'expo-secure-store';
-import { setLang } from '../../../jest/i18n';
-import { flush } from '../../../jest/helpers';
+import { setLang } from '../../../tests/i18n';
+import { flush } from '../../../tests/helpers';
 import { t } from '../../lib/i18n';
 import { AppThemeProvider, useAppTheme } from '../../lib/theme';
 import { OutlineButton, PrimaryButton, Segmented, ThemePicker } from '../Buttons';

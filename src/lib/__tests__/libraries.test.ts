@@ -1,5 +1,5 @@
-import { setLang } from '../../../jest/i18n';
-import { headersOf, json, mockFetch } from '../../../jest/helpers';
+import { setLang } from '../../../tests/i18n';
+import { headersOf, json, mockFetch } from '../../../tests/helpers';
 import { t } from '../i18n';
 import { fetchLibrary, hoursLabel, type LibraryStatus } from '../libraries';
 import { shortDayLabel } from '../time';

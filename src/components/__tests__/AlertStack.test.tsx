@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import { setLang } from '../../../jest/i18n';
+import { setLang } from '../../../tests/i18n';
 import type { Alert } from '../../lib/alerts';
 import type { Release, UpdateStatus } from '../../lib/appUpdate';
 import { t } from '../../lib/i18n';

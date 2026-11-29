@@ -1,4 +1,4 @@
-// Development builds only: send the university and Izly requests to a mock server (mock-api/, Mockoon)
+// Development builds only: send the university and Izly requests to a mock server (tests/mock-api/, Mockoon)
 // instead of the real services, to test without an account or without touching the real servers.
 // Turned on from the onboarding ("Use mock API") or Réglages → Développement; switching signs out.
 //
@@ -16,7 +16,7 @@ import { hostOf } from './http';
 import { getPref, setPref } from './prefs';
 import { createStore } from './store';
 
-/** Real host → path prefix on the mock. Same table as scripts/gen-mock-api.mjs (see mock-api/). */
+/** Real host → path prefix on the mock. Same table as scripts/gen-mock-api.mjs (see tests/mock-api/). */
 export const MOCK_PREFIXES: Readonly<Record<string, string>> = {
   'edt-api.univ-avignon.fr': 'edt-api',
   'cas.univ-avignon.fr': 'cas',
@@ -24,7 +24,7 @@ export const MOCK_PREFIXES: Readonly<Record<string, string>> = {
   'mon-espace.izly.fr': 'izly',
 };
 
-/** Port of the Mockoon environment (mock-api/beacon.mockoon.json). */
+/** Port of the Mockoon environment (tests/mock-api/beacon.mockoon.json). */
 export const MOCK_PORT = 3001;
 
 const PREF_KEY = 'mock_api_url';

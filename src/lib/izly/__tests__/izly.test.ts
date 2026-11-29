@@ -1,7 +1,7 @@
 import { renderHook } from '@testing-library/react-native';
 import { __files as disk } from 'expo-file-system';
 import { __store as keychain } from 'expo-secure-store';
-import { flush, freshModule, headersOf, mockFetch } from '../../../../jest/helpers';
+import { flush, freshModule, headersOf, mockFetch } from '../../../../tests/helpers';
 
 const ORIGIN = 'https://mon-espace.izly.fr';
 const CREDS = { username: 'jdupont@etu.fr', password: '123456' };

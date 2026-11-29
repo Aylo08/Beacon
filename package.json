@@ -56,7 +56,7 @@
     "test:watch": "jest --watch",
     "test:coverage": "jest --coverage",
     "mock:build": "node scripts/gen-mock-api.mjs",
-    "mock:api": "TZ=Europe/Paris npx -y @mockoon/cli@9 start --data mock-api/beacon.mockoon.json",
+    "mock:api": "TZ=Europe/Paris npx -y @mockoon/cli@9 start --data tests/mock-api/beacon.mockoon.json",
     "test:mock-api": "MOCK_API_URL=${MOCK_API_URL:-http://localhost:3001} jest --testPathPatterns mockApi.live"
   },
   "private": true

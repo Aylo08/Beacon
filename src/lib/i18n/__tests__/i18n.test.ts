@@ -1,4 +1,4 @@
-import { setLang } from '../../../../jest/i18n';
+import { setLang } from '../../../../tests/i18n';
 import { ar } from '../ar';
 import { de } from '../de';
 import { el } from '../el';
