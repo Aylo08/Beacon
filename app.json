@@ -14,6 +14,7 @@
         "tinted": "./assets/ios-tinted.png"
       },
       "bundleIdentifier": "com.geoffreygx.beacon-au",
+      "appleTeamId": "25657V5Y6U",
       "buildNumber": "2",
       "config": {
         "usesNonExemptEncryption": false

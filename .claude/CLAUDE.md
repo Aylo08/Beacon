@@ -20,9 +20,10 @@ Never answer from memory.
   define navigators); keep components, hooks and utils outside it. Import `Link`, `router` and
   `useLocalSearchParams` from `expo-router`.
 - `ios/` and `android/` are generated (Continuous Native Generation, gitignored): never edit them by hand,
-  configure native behaviour in `app.json` / `app.config.ts` and config plugins.
+  configure native behaviour in `app.json` / `app.config.ts` and config plugins. Only exception: `ios/ci_scripts/`
+  (Xcode Cloud scripts, committed; see CI below).
 - Prefer Expo modules over third-party libraries, and check your available skills before adding a dependency.
-- Releases are built by GitHub Actions (see CI below), not EAS Build; `eas.json` exists for development builds
+- Releases are built by GitHub Actions (Android) and Xcode Cloud (iOS, see CI below), not EAS Build; `eas.json` exists for development builds
   (`npx eas-cli@latest build --profile development`).
 
 ## Working rules
@@ -62,6 +63,14 @@ the release keystore from repo secrets → GitHub release with `Beacon-<tag>.apk
 - Android `versionCode` = workflow run number (env `BEACON_VERSION_CODE`, read in `app.config.ts`).
 - Beacon server URL: repo variable `BEACON_API_URL` → `EXPO_PUBLIC_BEACON_API_URL` at bundle time
   (unset → no statistics, and the onboarding says Beacon has no server).
+- **iOS / TestFlight (Xcode Cloud)**: the workflow (set up in App Store Connect, not in the repo) archives
+  `ios/Beacon.xcworkspace` and ships to internal + external TestFlight whenever a tag `v*` appears, i.e. when the
+  `release` job above has passed (`-build.N` re-release tags too). `ios/ci_scripts/ci_post_clone.sh` installs Node 24 and
+  CocoaPods, writes `.env.production.local` from the workflow variable `EXPO_PUBLIC_BEACON_API_URL` (or
+  `BEACON_API_URL`; the build fails without it), runs `npm ci`, `expo prebuild -p ios` and `pod install`.
+  `ci_post_xcodebuild.sh` writes the TestFlight "What to Test" notes from the commit subjects since the previous
+  `v*` tag. Build number = Xcode Cloud's `CI_BUILD_NUMBER` (read in `app.config.ts`); team = `ios.appleTeamId`.
+  To skip a version on iOS, cancel its Xcode Cloud build.
 - `.github/workflows/checks.yml` runs `npm run typecheck`, `lint`, `format:check` and `npm test` on every
   push to `dev` and on pull requests to `dev`; on `main` the release workflow calls it (`workflow_call`).
   Pushes to `dev` don't build anything.
@@ -192,5 +201,7 @@ rules that matter most:
 - `expo-location` adds "Always" permission strings by default; `app.json` disables them.
 - Bus timetable cache (`src/lib/bus.ts`): bump `CACHE_VERSION` whenever the cached shape changes.
 - Native Android builds need ~5–10 GB of free disk space.
+- `npx expo prebuild --clean` deletes the committed `ios/ci_scripts/` with the rest of `ios/`: restore it with
+  `git checkout -- ios/ci_scripts`.
 - Server URL per build type: `.env.local` (development) is overridden in release bundles by
   `.env.production.local` (both gitignored; Expo reads `.env.production.local` first when `NODE_ENV=production`).
