@@ -1,45 +1,29 @@
-// "Your timetable changed since your last visit": the home alert (TimetableChangesBanner) lists the
-// differences between the timetable the user last saw (the "seen" snapshot, edtWatch.ts) and the one
-// just loaded. PersonalDataProvider reports each load of the selected favori (timetableLoaded) and
-// marks it seen when the app goes to the background (markTimetableSeen), so each opening shows what
-// changed since the previous one. Works without notifications: it only needs the foreground fetch.
-import type { RoomEvent } from './edt-core';
-import { diffEvents, type TimetableChange } from './edtDiff';
-import { readSnapshot, writeSnapshot } from './edtWatch';
-import { createStore } from './store';
+// Foreground side of the change detection: every load of the watched timetable (PersonalDataProvider)
+// is compared with the "notified" snapshot (edtWatch.ts); the differences go to the change history
+// (edtHistory.ts), which the home alert and the "Changements" screen show. Works in every notification
+// mode, "off" included: it only needs the foreground fetch. Each load also offers its export link
+// (`hashUrl`) for the background check.
+import type { Timetable } from './edt-core';
+import { diffEvents } from './edtDiff';
+import { addChanges } from './edtHistory';
+import { offerWatchLink, readSnapshot, writeSnapshot } from './edtWatch';
 
-const store = createStore<{ changes: TimetableChange[] }>({ changes: [] });
+/** The latest load being processed: an older one finishing later is ignored. */
+let current: object | null = null;
 
-/** The timetable currently shown (null until loaded). */
-let current: { favoriKey: number; events: RoomEvent[] } | null = null;
-
-/** Called with the selected favori's events every time they are fetched in the foreground. */
-export async function timetableLoaded(favoriKey: number, events: RoomEvent[]) {
-  const load = (current = { favoriKey, events });
-  // The user sees this version now: the background check must not notify about it again.
-  await writeSnapshot('notified', favoriKey, events);
-  const seen = await readSnapshot('seen');
+/** Called with the watched timetable every time it is fetched in the foreground. */
+export async function timetableLoaded(favoriKey: number, timetable: Timetable) {
+  const load = (current = {});
+  await offerWatchLink(favoriKey, timetable.hashUrl).catch(() => false);
+  const before = await readSnapshot();
   if (current !== load) return; // a newer load arrived meanwhile
-  if (!seen || seen.favoriKey !== favoriKey) {
-    // First launch or another favori: nothing to compare with yet.
-    await writeSnapshot('seen', favoriKey, events);
-    store.set({ changes: [] });
-    return;
-  }
-  store.set({ changes: diffEvents(seen.events, seen.savedAt, events) });
+  // First load, or another timetable: nothing to compare with yet.
+  const changes = before && before.favoriKey === favoriKey ? diffEvents(before.events, before.savedAt, timetable.events) : [];
+  await writeSnapshot(favoriKey, timetable.events);
+  await addChanges(changes);
 }
 
-/** The user has seen the current timetable (app sent to the background, alert dismissed). */
-export async function markTimetableSeen() {
-  if (!current) return;
-  if (store.get().changes.length) store.set({ changes: [] });
-  await writeSnapshot('seen', current.favoriKey, current.events);
-}
-
-/** Forget everything (sign-out). */
+/** Forget the load in progress (sign-out). */
 export function resetTimetableChanges() {
   current = null;
-  store.set({ changes: [] });
 }
-
-export const useTimetableChanges = () => store.use().changes;

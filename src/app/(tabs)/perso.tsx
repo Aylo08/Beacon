@@ -1,7 +1,9 @@
 // "Mon EDT": the user's default timetable (events_perso). Phones: one day,
-// swipe left/right to change day. Wide screens: Monday–Friday week.
+// swipe left/right to change day. Wide screens: Monday–Friday week. The bottom bar's history button opens
+// the timetable changes (/changes), with a dot while some are unread.
 import { useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AgendaGrid } from '../../components/AgendaGrid';
 import { DateBar } from '../../components/DateBar';
@@ -10,6 +12,7 @@ import { EventSheet } from '../../components/EventSheet';
 import { Icon } from '../../components/Icon';
 import { OptionSheet } from '../../components/OptionSheet';
 import type { RoomEvent } from '../../lib/edt';
+import { useChangeHistory } from '../../lib/edtHistory';
 import { eventDay } from '../../lib/events';
 import { usePersonalData } from '../../lib/personalData';
 import { makeStyles, useAppTheme } from '../../lib/theme';
@@ -26,6 +29,7 @@ export default function PersonalScreen() {
   const { colors } = useAppTheme();
   const { favoris, selected: favori, selectFavori, events, error, reload } = usePersonalData();
   const [pickerOpen, setPickerOpen] = useState(false);
+  const { unread } = useChangeHistory();
 
   const [day, setDay] = useState(todayKey);
   const [recenter, setRecenter] = useState(0);
@@ -102,9 +106,21 @@ export default function PersonalScreen() {
           </Text>
           {favoris && favoris.length > 1 && <Icon name="arrow-down-s-line" size={16} color={colors.textMuted} />}
         </Pressable>
-        <Text style={styles.muted} numberOfLines={1}>
-          {events ? t(wide ? 'perso.countWeek' : 'perso.countDay', { count }) : t('perso.loading')}
-        </Text>
+        <View style={styles.statusRight}>
+          <Text style={styles.muted} numberOfLines={1}>
+            {events ? t(wide ? 'perso.countWeek' : 'perso.countDay', { count }) : t('perso.loading')}
+          </Text>
+          <Pressable
+            onPress={() => router.push('/changes')}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel={unread ? t('perso.changesUnread') : t('nav.changes')}
+            style={({ pressed }) => [styles.changesButton, pressed && styles.pressed]}
+          >
+            <Icon name="history-line" size={16} color={colors.textSecondary} />
+            {unread && <View style={[styles.dot, { backgroundColor: colors.primary }]} />}
+          </Pressable>
+        </View>
       </View>
 
       <OptionSheet
@@ -152,7 +168,11 @@ const useStyles = makeStyles((c) => ({
     borderTopWidth: StyleSheet.hairlineWidth,
     borderColor: c.border,
   },
-  muted: { color: c.textMuted, fontSize: 12 },
+  muted: { color: c.textMuted, fontSize: 12, flexShrink: 1 },
+  statusRight: { flexDirection: 'row', alignItems: 'center', gap: 10, flexShrink: 1 },
+  changesButton: { padding: 4, marginRight: -4, borderRadius: 999 },
+  dot: { position: 'absolute', top: 2, right: 2, width: 7, height: 7, borderRadius: 4 },
+  pressed: { opacity: 0.6 },
   favoriButton: {
     flexDirection: 'row',
     alignItems: 'center',

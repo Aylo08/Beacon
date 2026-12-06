@@ -1,13 +1,16 @@
 // The user's personal timetables, shared by "Mon EDT" and the home widgets.
 // The user picks one of their favoris (saved per device; default = the
 // favori marked `defaut`); events are loaded per favori and cached.
-// Each load of the selected favori is reported to edtChanges.ts (home "changes since your last visit"
-// alert, notification snapshot); it is fetched again when the app comes back after a while.
+// Each load of the watched timetable (edtWatch.ts: the one picked in Réglages → Notifications, else the one
+// shown) is reported to edtChanges.ts (change history, home alert, export link for the background check). The
+// watched timetable is fetched too when it isn't the one shown. Both are fetched again when the app comes back
+// after a while.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
-import { edt, UnauthorizedError, type Favori, type RoomEvent } from './edt';
-import { markTimetableSeen, timetableLoaded } from './edtChanges';
-import { NO_FAVORI } from './edtWatch';
+import { edt, UnauthorizedError, type Favori, type RoomEvent, type Timetable } from './edt';
+import { timetableLoaded } from './edtChanges';
+import { reloadChangeHistory } from './edtHistory';
+import { loadWatchPref, NO_FAVORI, publishFavoris, resolveWatchKey, useWatchState } from './edtWatch';
 import { isHoliday, isTravelTime } from './events';
 import { getPref, setPref } from './prefs';
 import { useOnRefresh } from './refresh';
@@ -39,6 +42,9 @@ const RESUME_REFRESH_MS = 5 * 60_000;
 /** The default favori (the one marked `defaut`, else the first). */
 export const defaultFavori = (favoris: Favori[] | null) => favoris?.find((f) => f.defaut) ?? favoris?.[0];
 
+const fetchTimetable = (token: string, key: number): Promise<Timetable> =>
+  key === NO_FAVORI ? edt.getPersonalEvents(token) : edt.getFavoriEvents(token, key);
+
 export function PersonalDataProvider({ children }: { children: ReactNode }) {
   const { token, expire } = useSession();
   const [favoris, setFavoris] = useState<Favori[] | null>(null);
@@ -60,7 +66,14 @@ export function PersonalDataProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     getPref(PREF_KEY).then((v) => setStoredId(v && /^\d+$/.test(v) ? Number(v) : null));
+    loadWatchPref();
   }, []);
+  const { pref: watchPref } = useWatchState();
+
+  // Réglages (outside the tabs) lists them to pick the watched timetable.
+  useEffect(() => {
+    publishFavoris(favoris);
+  }, [favoris]);
 
   useEffect(() => {
     if (!token) return;
@@ -81,15 +94,21 @@ export function PersonalDataProvider({ children }: { children: ReactNode }) {
     [favoris, storedId],
   );
   const key = favoris === null || storedId === undefined ? null : (selected?.id ?? NO_FAVORI);
+  const watchKey = resolveWatchKey(watchPref, favoris, key);
+  // Read in the effects below without making them run again on every change of the choice.
+  const watchKeyRef = useRef(watchKey);
+  useEffect(() => {
+    watchKeyRef.current = watchKey;
+  });
 
   useEffect(() => {
     if (!token || key === null || cache[key]) return;
     let cancelled = false;
-    (key === NO_FAVORI ? edt.getPersonalEvents(token) : edt.getFavoriEvents(token, key))
-      .then((ev) => {
+    fetchTimetable(token, key)
+      .then((tt) => {
         if (cancelled) return;
-        setCache((c) => ({ ...c, [key]: ev }));
-        timetableLoaded(key, ev);
+        setCache((c) => ({ ...c, [key]: tt.events }));
+        if (key === watchKeyRef.current) timetableLoaded(key, tt);
       })
       .catch((e) => {
         if (!cancelled) fail(e);
@@ -98,6 +117,29 @@ export function PersonalDataProvider({ children }: { children: ReactNode }) {
       cancelled = true;
     };
   }, [token, key, cache, fail]);
+
+  // The watched timetable when it isn't the one shown (or right after the user picked it): fetched for the
+  // change detection only.
+  const loadWatched = useCallback(
+    async (evenIfShown = false) => {
+      const w = watchKeyRef.current;
+      if (!token || w === null || (w === key && !evenIfShown)) return;
+      try {
+        timetableLoaded(w, await fetchTimetable(token, w));
+      } catch (e) {
+        if (__DEV__) console.warn('[personalData] could not load the watched timetable:', e);
+      }
+    },
+    [token, key],
+  );
+  // A new choice in Réglages: load it even if it's the one shown (already cached, so not fetched again), to
+  // start its snapshot and link at once. A change of the shown timetable is handled by its own load.
+  const previousPref = useRef(watchPref);
+  useEffect(() => {
+    const picked = previousPref.current !== undefined && previousPref.current !== watchPref;
+    previousPref.current = watchPref;
+    if (watchKey !== null && (watchKey !== key || picked)) loadWatched(picked);
+  }, [watchPref, watchKey, key, loadWatched, reloads]);
 
   const selectFavori = useCallback((id: number) => {
     setStoredId(id);
@@ -109,22 +151,19 @@ export function PersonalDataProvider({ children }: { children: ReactNode }) {
   const refresh = async () => {
     if (!token || key === null) return;
     try {
-      const [f, ev] = await Promise.all([
-        edt.getFavoris(token),
-        key === NO_FAVORI ? edt.getPersonalEvents(token) : edt.getFavoriEvents(token, key),
-      ]);
+      const [f, tt] = await Promise.all([edt.getFavoris(token), fetchTimetable(token, key), loadWatched()]);
       setFavoris(f);
-      setCache({ [key]: ev });
+      setCache({ [key]: tt.events });
       setError(null);
-      timetableLoaded(key, ev);
+      if (key === watchKeyRef.current) timetableLoaded(key, tt);
     } catch (e) {
       await fail(e);
     }
   };
   useOnRefresh(refresh);
 
-  // Leaving the app = the user has seen this timetable. Coming back after a while: fetch it again,
-  // so the home alert shows what changed meanwhile.
+  // Coming back: the background check may have recorded changes meanwhile; after a while, fetch the
+  // timetable again so the changes made meanwhile are detected.
   const latestRefresh = useRef(refresh);
   useEffect(() => {
     latestRefresh.current = refresh;
@@ -132,10 +171,9 @@ export function PersonalDataProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let leftAt: number | null = null;
     const sub = AppState.addEventListener('change', (state) => {
-      if (state === 'background') {
-        leftAt = Date.now();
-        markTimetableSeen();
-      } else if (state === 'active' && leftAt !== null) {
+      if (state === 'background') leftAt = Date.now();
+      else if (state === 'active' && leftAt !== null) {
+        reloadChangeHistory();
         if (Date.now() - leftAt > RESUME_REFRESH_MS) latestRefresh.current();
         leftAt = null;
       }

@@ -25,13 +25,8 @@ import { analyticsAvailable, setAnalyticsEnabled, useAnalyticsEnabled } from '..
 import { debugShowUpdatePrompt, updatesSupported } from '../lib/appUpdate';
 import { privacyPolicyAvailable } from '../lib/legal';
 import { isDemoToken } from '../lib/demo';
-import {
-  checkTimetable,
-  debugSimulateChange,
-  debugTriggerTask,
-  setEdtNotifications,
-  useEdtNotifications,
-} from '../lib/edtBackground';
+import { EdtNotifySettings } from '../components/EdtNotifySettings';
+import { checkTimetable, debugSimulateChange, debugTriggerTask, useEdtNotifyMode } from '../lib/edtBackground';
 
 export default function SettingsScreen() {
   const styles = useStyles();
@@ -43,8 +38,7 @@ export default function SettingsScreen() {
   const izlyLinked = useIzlyLinked();
   const payLock = usePayLockEnabled();
   const analyticsEnabled = useAnalyticsEnabled();
-  const edtNotify = useEdtNotifications();
-  const [edtNotifyDenied, setEdtNotifyDenied] = useState(false);
+  const { mode: edtNotifyMode } = useEdtNotifyMode();
   const [debugLangOpen, setDebugLangOpen] = useState(false);
   const [wiping, setWiping] = useState(false);
 
@@ -65,28 +59,9 @@ export default function SettingsScreen() {
         <BusSettings />
       </Section>
 
-      {Platform.OS !== 'web' && (
-        <Section title={t('settings.notifications')}>
-          <View style={styles.row}>
-            <Icon name="calendar-2-line" size={18} color={colors.primary} />
-            <View style={styles.flex1}>
-              <Text style={styles.label}>{t('settings.edtNotify')}</Text>
-              <Text style={styles.hint}>{t('settings.edtNotifyHint')}</Text>
-            </View>
-            <Switch
-              value={edtNotify.enabled ?? false}
-              disabled={edtNotify.enabled === undefined}
-              onValueChange={async (on) => {
-                const ok = await setEdtNotifications(on).catch(() => false);
-                setEdtNotifyDenied(on && !ok);
-              }}
-              accessibilityLabel={t('settings.edtNotify')}
-            />
-          </View>
-          {edtNotifyDenied && <Text style={styles.hint}>{t('settings.edtNotifyDenied')}</Text>}
-          {edtNotify.enabled && edtNotify.restricted && <Text style={styles.hint}>{t('settings.edtNotifyRestricted')}</Text>}
-        </Section>
-      )}
+      <Section title={t('settings.notifications')}>
+        <EdtNotifySettings />
+      </Section>
 
       <Section title={t('settings.izly')}>
         <View style={styles.row}>
@@ -233,7 +208,7 @@ export default function SettingsScreen() {
               Alert.alert(
                 'EDT',
                 (await debugSimulateChange())
-                  ? 'Le prochain cours est maintenant en salle « TEST » dans les copies enregistrées. Lancez la vérification ou tirez pour actualiser l’accueil.'
+                  ? 'Le prochain cours est maintenant en salle « TEST » dans la copie enregistrée. Lancez la vérification ou tirez pour actualiser l’accueil.'
                   : 'Aucune copie enregistrée avec un cours à venir : ouvrez d’abord l’accueil.',
               )
             }
@@ -246,7 +221,7 @@ export default function SettingsScreen() {
               Alert.alert('EDT', typeof changes === 'string' ? changes : `${changes.length} changement(s) trouvé(s).`);
             }}
           />
-          {edtNotify.enabled && (
+          {edtNotifyMode === 'periodic' && (
             <OutlineButton
               icon="time-line"
               label="Lancer la tâche de fond (système)"

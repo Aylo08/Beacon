@@ -1,5 +1,5 @@
-// Top of the home screen: the server alerts (`src/lib/alerts.ts`), the timetable changes since the last
-// visit (`TimetableChangesBanner`) and the app update banner, sorted most important first: major,
+// Top of the home screen: the server alerts (`src/lib/alerts.ts`), the unread timetable changes
+// (`TimetableChangesBanner`) and the app update banner, sorted most important first: major,
 // blockade, maintenance, timetable changes, app update, normal, test. Several of them are
 // stacked: the first one is shown with the next ones peeking out below it and a "+N" badge; tapping
 // it expands the whole list ("Réduire" folds it back). Renders nothing when there is nothing to show.
@@ -11,7 +11,7 @@ import { TimetableChangesBanner } from './TimetableChangesBanner';
 import { UpdateBanner } from './UpdateBanner';
 import { dismissAlert, localized, refreshAlerts, useVisibleAlerts, type Alert, type AlertStyle } from '../lib/alerts';
 import { refreshUpdate, useUpdateBanner } from '../lib/appUpdate';
-import { useTimetableChanges } from '../lib/edtChanges';
+import { useChangeHistory } from '../lib/edtHistory';
 import { t } from '../lib/i18n';
 import { useOnRefresh } from '../lib/refresh';
 import { makeStyles, useAppTheme } from '../lib/theme';
@@ -50,7 +50,7 @@ export function AlertStack() {
   const { colors } = useAppTheme();
   const alerts = useVisibleAlerts();
   const update = useUpdateBanner();
-  const edtChanges = useTimetableChanges();
+  const edtChanges = useChangeHistory();
   const [expanded, setExpanded] = useState(false);
   useOnRefresh(() => Promise.all([refreshAlerts(), refreshUpdate()]));
 
@@ -64,7 +64,7 @@ export function AlertStack() {
   const info = { bg: colors.infoBg, border: colors.infoBorder, text: colors.infoText };
   const items: Item[] = [
     ...urgent.map(serverItem),
-    ...(edtChanges.length
+    ...(edtChanges.unread
       ? [
           {
             key: 'edt-changes',

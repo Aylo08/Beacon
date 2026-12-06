@@ -8,7 +8,7 @@ import * as SecureStore from 'expo-secure-store';
 const OPTIONS: SecureStore.SecureStoreOptions = { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY };
 /**
  * Readable after the first unlock since boot (iOS), for the few items background tasks need while the
- * phone is locked (the timetable token, see edtBackground.ts). Still never synced or restored elsewhere.
+ * phone is locked (the watched timetable's export link, see edtWatch.ts). Still never synced or restored elsewhere.
  * Overwriting an item with this option changes its accessibility; reads don't depend on it.
  */
 const BACKGROUND_OPTIONS: SecureStore.SecureStoreOptions = {

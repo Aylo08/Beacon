@@ -82,14 +82,14 @@ the release keystore from repo secrets → GitHub release with `Beacon-<tag>.apk
 
 ## Features
 
-| Tab / screen   | Route                      |                                                                                                                                                                                                                                                 |
-| -------------- | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Accueil        | `src/app/(tabs)/index.tsx` | Contextual "now bar" header (class in progress, next class, lunch, bus home…), alerts (server alerts, timetable changes since the last visit, app update), student card button, editable widgets (Aujourd'hui, Resto U, Bus, Salles favorites). |
-| Mon EDT        | `(tabs)/perso.tsx`         | Timetable of the selected favourite: one day with swipe on phones, week grid on wide screens.                                                                                                                                                   |
-| Salles         | `(tabs)/salles.tsx`        | Room availability grid (rooms × 30-min slots) with a draggable time cursor, search, campus filter, pinned rooms.                                                                                                                                |
-| Payer          | `(tabs)/pay.tsx`           | Izly balance, QR payment, history. Tab hidden unless an Izly account is linked.                                                                                                                                                                 |
-| Carte étudiant | `src/app/card.tsx`         | Digital student card with barcode (cached offline).                                                                                                                                                                                             |
-| Réglages       | `src/app/settings.tsx`     | Theme, language, bus stops, timetable notifications, Izly, logout; "Développement" section in dev builds only.                                                                                                                                  |
+| Tab / screen   | Route                      |                                                                                                                                                                                                                                   |
+| -------------- | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Accueil        | `src/app/(tabs)/index.tsx` | Contextual "now bar" header (class in progress, next class, lunch, bus home…), alerts (server alerts, unread timetable changes, app update), student card button, editable widgets (Aujourd'hui, Resto U, Bus, Salles favorites). |
+| Mon EDT        | `(tabs)/perso.tsx`         | Timetable of the selected favourite: one day with swipe on phones, week grid on wide screens; history button → `changes.tsx`.                                                                                                     |
+| Salles         | `(tabs)/salles.tsx`        | Room availability grid (rooms × 30-min slots) with a draggable time cursor, search, campus filter, pinned rooms.                                                                                                                  |
+| Payer          | `(tabs)/pay.tsx`           | Izly balance, QR payment, history. Tab hidden unless an Izly account is linked.                                                                                                                                                   |
+| Carte étudiant | `src/app/card.tsx`         | Digital student card with barcode (cached offline).                                                                                                                                                                               |
+| Réglages       | `src/app/settings.tsx`     | Theme, language, bus stops, timetable notifications, Izly, logout; "Développement" section in dev builds only.                                                                                                                    |
 
 First launch shows the onboarding (`src/components/Onboarding.tsx`): university login → optional Izly
 login → preferences.
@@ -102,24 +102,34 @@ Izly (`izly/session.ts` refuses the demo account). Buses, Crous, libraries and t
 banner (`DemoBanner`) says so; Réglages → Quitter la démo signs out. A new university / Izly call → answer it in
 demo mode too.
 
-## Timetable changes (alert + notifications)
+## Timetable changes (history, alert, notifications)
 
-- `src/lib/edtDiff.ts`: pure diff of two versions of a timetable (added / cancelled / removed / moved,
-  classes in the next 14 days that haven't started) + the texts. Unit-tested like the rest of `src/lib/`.
-- `src/lib/edtWatch.ts`: two snapshot files in `Paths.document` — `edt-snapshot.json` ("notified":
-  last version known, written by every fetch, so a change is notified once) and `edt-seen.json`
-  (last version the user saw). Bump `VERSION` there when their shape changes.
-- `src/lib/edtChanges.ts`: home alert "your timetable changed" (`TimetableChangesBanner` in the
-  `AlertStack`) = diff(seen, current). `personalData.tsx` reports each load, marks it seen when the
-  app goes to the background and refetches when it comes back after 5 min.
-- `src/lib/edtBackground.ts`: opt-in (Réglages → Notifications) `expo-background-task` task
-  `beacon-edt-check`, every ≥ 60 min (the OS decides, never after a force-quit), one edt-api request,
-  diff with the notified snapshot, local notification (`expo-notifications`, Android channel
-  `timetable`, icon `assets/notification-icon.png` from the icon generator). No push, nothing sent to
-  the Beacon server. It must work on a locked iPhone: the EDT token is stored
-  `AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY` (`session.ts`) and the favori + language come from the snapshot
-  (prefs and CAS credentials stay "when unlocked", so an expired token is only renewed when unlocked).
+One **watched** timetable (Réglages → Notifications, pref `edt_watch`; unset = the one shown in Mon EDT) is compared
+over the next 4 weeks; what changes goes to a history shown by `src/app/changes.tsx` (home alert "your timetable has
+changed", Mon EDT's history button, notification taps).
+
+- `src/lib/ics.ts`: parser of the ICS export `edt-api/api/exportAgenda/tdoption/<hashUrl>` (no token; `hashUrl` comes
+  with every `events_perso` / `events_favori` response, a new one each time, the old ones keep working). Its
+  `DESCRIPTION` is the JSON `title`; cancelled classes are absent, holidays are all-day `Férié` events, validity in
+  `X-CALSTART` / `X-CALEND`. `toIcs` writes one (demo mode, tests).
+- `src/lib/edtDiff.ts`: `normalizeForWatch` (drops cancelled classes, travel slots, holidays) makes the JSON and the
+  ICS of one timetable identical, so a cancellation shows as "cancelled or removed". `diffEvents` (added / removed /
+  moved, `WATCH_DAYS` = 28, classes not started yet) + the texts.
+- `src/lib/edtWatch.ts`: the "notified" snapshot (`Paths.document/edt-snapshot.json`, normalized window, written by
+  every fetch so a change is reported once; bump `VERSION` when its shape changes), the export link (keychain
+  `edt_watch_link`, readable after first unlock; replaced only when it's for another timetable, refused, past
+  `X-CALEND` or 30 days old), the watched-timetable choice.
+- `src/lib/edtChanges.ts`: foreground loads of the watched timetable (`personalData.tsx`, which also fetches it when
+  it isn't the one shown) → diff with the snapshot → `src/lib/edtHistory.ts` (`Paths.document/edt-changes.json`, 50
+  entries / 90 days, unread = newer than the last opening of the screen).
+- `src/lib/edtBackground.ts`: notification mode `edt_notify_mode` (`off` | `periodic`). Periodic =
+  `expo-background-task` task `beacon-edt-check`, every ≥ 120 min (the OS decides; iOS rarely, never after a
+  force-quit), one request to the ICS export (no token, no CAS login, works on a locked iPhone), diff, history,
+  **generic** local notification (`expo-notifications`, Android channel `timetable`, icon
+  `assets/notification-icon.png` from the icon generator) opening `/changes`. Nothing sent to the Beacon server.
   Dev tools in Réglages → Développement (simulate a change, run the check, trigger the OS task).
+- Planned "instant" mode (push from the Beacon server, APNs / FCM): see the `notify` module of BeaconServer. It will
+  send the export link to the server: update the privacy texts, policy and labels with it.
 
 ## Code map
 

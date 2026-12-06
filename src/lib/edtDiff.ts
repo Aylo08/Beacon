@@ -1,14 +1,19 @@
 // Timetable change detection: compares two versions of the same timetable and lists what changed
-// (classes added, cancelled, removed, moved to another time or room). Used by the background check
-// (notifications, src/lib/edtBackground.ts) and the home "changes since your last visit" alert
-// (src/lib/edtChanges.ts). Pure logic, no storage.
+// (classes added, removed or cancelled, moved to another time or room). Used by the foreground loads
+// (src/lib/edtChanges.ts) and the background check (src/lib/edtBackground.ts); the results go to the change
+// history (src/lib/edtHistory.ts). Pure logic, no storage.
+//
+// The two versions may come from different sources: the JSON API (foreground) and the ICS export
+// (background, ics.ts). Both go through `normalizeForWatch` first: the ICS has no cancelled classes (they
+// disappear), so they are dropped from the JSON too and a cancellation shows up as a removal; travel slots and
+// holidays are dropped from both. The diff never sees the 'cancelled' kind from normalized data; it stays for older history entries.
 import type { RoomEvent } from './edt-core';
 import { eventDay, isHoliday, isTravelTime, titleField } from './events';
 import { formatMinutes, parisParts, shortDayLabel } from './time';
 import { t, tn } from './i18n';
 
 /** How far ahead changes are watched. */
-export const WATCH_DAYS = 14;
+export const WATCH_DAYS = 28;
 const WINDOW_MS = WATCH_DAYS * 86_400_000;
 /** A class reappearing further away than this is a removal plus an addition, not a move. */
 const MAX_MOVE_MS = 7 * 86_400_000;
@@ -28,23 +33,35 @@ const isCancelled = (e: RoomEvent) => e.type === 'Annulation' || /annul/i.test(e
 const sameEvent = (a: RoomEvent, b: RoomEvent) =>
   ms(a.start) === ms(b.start) && ms(a.end) === ms(b.end) && a.title === b.title && a.type === b.type && a.code === b.code;
 
-/** The events worth watching: classes starting in [from, from + WATCH_DAYS). */
+/**
+ * The same event whatever its source (JSON API or ICS export): cancelled classes, travel slots and
+ * public holidays removed; `type` read from the title, `code` / `memo` / `favori` cleared (the ICS doesn't
+ * have them). Only the start, end and title are compared.
+ */
+export function normalizeForWatch(events: RoomEvent[]): RoomEvent[] {
+  return events
+    .filter((e) => !isCancelled(e) && !isTravelTime(e) && !isHoliday(e))
+    .map((e) => ({ ...e, type: titleField(e.title, 'Type') ?? '', code: null, memo: null, favori: '' }));
+}
+
+/** The events worth watching, normalized: classes starting in [from, from + WATCH_DAYS). */
 export function watchWindow(events: RoomEvent[], from = Date.now()): RoomEvent[] {
-  return events.filter((e) => {
+  return normalizeForWatch(events).filter((e) => {
     const s = ms(e.start);
-    return s >= from && s < from + WINDOW_MS && !isTravelTime(e) && !isHoliday(e);
+    return s >= from && s < from + WINDOW_MS;
   });
 }
 
 /**
- * Changes from `before` (saved at `beforeAt`) to `after` (fetched now). Only classes that haven't
- * started yet and were inside both windows are compared, so the window sliding forward isn't a change.
+ * Changes from `before` (saved at `beforeAt`) to `after` (fetched now), both normalized first (either
+ * source works). Only classes that haven't started yet and were inside both windows are compared, so the
+ * window sliding forward isn't a change.
  */
 export function diffEvents(before: RoomEvent[], beforeAt: number, after: RoomEvent[], now = Date.now()): TimetableChange[] {
   const end = Math.min(beforeAt, now) + WINDOW_MS;
   const inRange = (e: RoomEvent) => ms(e.start) >= now && ms(e.start) < end;
-  let old = before.filter(inRange);
-  let next = after.filter(inRange);
+  let old = normalizeForWatch(before).filter(inRange);
+  let next = normalizeForWatch(after).filter(inRange);
 
   // 1. Unchanged events.
   const unchanged = new Set<RoomEvent>();
