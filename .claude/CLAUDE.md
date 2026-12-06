@@ -61,6 +61,8 @@ the release keystore from repo secrets → GitHub release with `Beacon-<tag>.apk
 - Changelog = commit subjects since the previous `v*` tag → write clear, imperative commit subjects
   (`feat: …`, `fix: …`, `ci: …`).
 - Android `versionCode` = workflow run number (env `BEACON_VERSION_CODE`, read in `app.config.ts`).
+- Firebase (Android push): repo secret `GOOGLE_SERVICES_JSON` → `google-services.json` (gitignored) before prebuild;
+  `app.config.ts` sets `android.googleServicesFile` only when that file exists (local builds without it skip FCM).
 - Beacon server URL: repo variable `BEACON_API_URL` → `EXPO_PUBLIC_BEACON_API_URL` at bundle time
   (unset → no statistics, and the onboarding says Beacon has no server).
 - **iOS / TestFlight (Xcode Cloud)**: the workflow (set up in App Store Connect, not in the repo) archives

@@ -3,7 +3,14 @@
 // a bundle ID can only be registered to one team, so personal builds use a
 // separate ".dev" ID (installable side by side with the TestFlight app).
 // BEACON_VERSION_CODE (CI) sets the Android versionCode, CI_BUILD_NUMBER (Xcode Cloud) the iOS build number.
+// google-services.json (Firebase, for Android push notifications) is used when it exists: gitignored, written
+// by the Android release workflow from the GOOGLE_SERVICES_JSON secret; builds without it work, without FCM.
 import type { ConfigContext, ExpoConfig } from 'expo/config';
+
+// The app's tsconfig has no Node types: type the one fs function used here (this file runs in Node).
+const { existsSync } = require('fs') as { existsSync: (path: string) => boolean };
+
+const GOOGLE_SERVICES = './google-services.json';
 
 export default ({ config }: ConfigContext): ExpoConfig => {
   const personal = process.env.BEACON_PERSONAL_BUILD === '1';
@@ -25,6 +32,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       ...config.android,
       // Set by the GitHub release workflow (run number) so each APK can update the previous one.
       ...(process.env.BEACON_VERSION_CODE && { versionCode: Number(process.env.BEACON_VERSION_CODE) }),
+      ...(existsSync(GOOGLE_SERVICES) && { googleServicesFile: GOOGLE_SERVICES }),
     },
   };
 };
