@@ -52,3 +52,7 @@ yarn-error.*
 
 # personal copies of the mock API (tests/mock-api/README.md)
 tests/mock-api/local*.mockoon.json
+
+# Firebase config (Android push): kept out of git, written by CI from a secret
+google-services.json
+GoogleService-Info.plist
