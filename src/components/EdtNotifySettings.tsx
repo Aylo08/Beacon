@@ -8,7 +8,7 @@ import { Alert, Platform, Pressable, Text } from 'react-native';
 import { Icon } from './Icon';
 import { OptionSheet } from './OptionSheet';
 import { setEdtNotifyModeDetailed, useEdtNotifyMode, type NotifyMode } from '../lib/edtBackground';
-import { pushAvailable, type PushFailure } from '../lib/edtPush';
+import { usePushAvailable, type PushFailure } from '../lib/edtPush';
 import { setWatchedTimetable, useWatchState } from '../lib/edtWatch';
 import { isDemoToken } from '../lib/demo';
 import { useSession } from '../lib/sessionContext';
@@ -50,6 +50,7 @@ export function EdtNotifySettings() {
   const { token } = useSession();
   const [failure, setFailure] = useState<{ reason: PushFailure; detail: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const pushAvailable = usePushAvailable();
   // Instant mode stays listed while it is on (so it can be seen and turned off), whatever happens.
   const modes: NotifyMode[] =
     (pushAvailable && !isDemoToken(token)) || mode === 'instant' ? ['off', 'periodic', 'instant'] : ['off', 'periodic'];

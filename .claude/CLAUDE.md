@@ -146,7 +146,8 @@ changed", Mon EDT's history button, notification taps).
   each class's subject, room and group encrypted for that; generic text if it lacks anything) (`type` `edt-change` /
   `edt-refresh` at the APNs payload root / in FCM `data`): a tap
   opens `/changes`, and an `edt-change` push (tapped or received in the foreground) runs
-  `checkTimetable({ notify: false })` so the history has the details. Not offered in demo mode or without a server.
+  `checkTimetable({ notify: false })` so the history has the details. Not offered in demo mode, without a server, or when the server's `GET /v1/notify` doesn't list the platform
+  (`NOTIFY_ENABLED=0`, missing push keys, server older than 1.2.1): `usePushAvailable` asks once per launch.
   Needs `enableRemoteNotifications` (expo-notifications plugin, `aps-environment` entitlement) and, on Android,
   `google-services.json` (see CI). Dev builds show the push token in Réglages → Développement (tap to copy) for
   Apple's Push Notifications Console. Changing what is sent means changing `settings.edtInstantConsent`,

@@ -18,6 +18,7 @@
 //   PUT    /v1/notify/subscriptions/:id  (Bearer secret; changed fields, {} = heartbeat) → 200 { status }
 //   DELETE /v1/notify/subscriptions/:id  (Bearer secret) → 204
 //   status 'refresh' = the server can't use the link any more: the next foreground load brings a new one.
+import { useEffect } from 'react';
 import { Platform } from 'react-native';
 import Constants from 'expo-constants';
 import * as Notifications from 'expo-notifications';
@@ -28,6 +29,7 @@ import { getWatchLink, updateWatchLink } from './edtWatch';
 import { getLang, intlLocale, t } from './i18n';
 import { classicalShortNames } from './time';
 import { getJson, removeItem, setJson } from './storage';
+import { createStore } from './store';
 
 const SUB_KEY = 'edt_push_sub';
 const PENDING_DELETE_KEY = 'edt_push_pending_delete';
@@ -60,9 +62,6 @@ async function quietSubscribe() {
 
 /** Dev builds are signed for the APNs sandbox, release builds (TestFlight, App Store) for production. */
 const APNS_ENV = __DEV__ ? 'sandbox' : 'production';
-
-/** Whether this build can offer instant notifications (it needs the Beacon server). */
-export const pushAvailable = beaconApiAvailable;
 
 type Fields = {
   platform: 'ios' | 'android';
@@ -164,6 +163,40 @@ const request = (path: string, init: RequestInit, timeoutMs?: number): Promise<A
     timeoutMs,
     read: async (res) => ({ status: res.status, body: ((await res.json().catch(() => null)) ?? {}) as Answer['body'] }),
   });
+
+// ---- Availability -------------------------------------------------------------------------
+
+/** Whether the server can push to this device: undefined until it answered (GET /v1/notify). */
+const availability = createStore<{ offered: boolean | undefined }>({ offered: beaconApiAvailable ? undefined : false });
+let askingAvailability: Promise<void> | null = null;
+
+/**
+ * Asks the server, once per launch, whether instant mode can be offered here (NOTIFY_ENABLED and this
+ * platform's push keys). A server without the route (older than 1.2.1) means no. Offline: asked again next
+ * time. Never throws.
+ */
+export function checkPushAvailability(): Promise<void> {
+  if (!beaconApiAvailable) return Promise.resolve();
+  return (askingAvailability ??= request('/v1/notify', {})
+    .then(({ status, body }) => {
+      const platforms = (body as { platforms?: unknown }).platforms;
+      availability.set({ offered: status === 200 && Array.isArray(platforms) && platforms.includes(Platform.OS) });
+    })
+    .catch(() => {
+      askingAvailability = null;
+    }));
+}
+
+/** Whether to offer instant notifications (false until the server said yes). */
+export const isPushAvailable = () => availability.get().offered === true;
+
+/** Same, as a hook that asks the server the first time. */
+export function usePushAvailable(): boolean {
+  useEffect(() => {
+    checkPushAvailability();
+  }, []);
+  return availability.use().offered === true;
+}
 
 const describe = ({ status, body }: Answer) =>
   `HTTP ${status}${body.error ? ` ${body.error}` : ''}${(body as { field?: string }).field ? ` ${(body as { field?: string }).field}` : ''}`;

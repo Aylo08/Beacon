@@ -51,6 +51,39 @@ async function subscribed(m: ReturnType<typeof load>) {
   await m.push.subscribePush();
 }
 
+describe('checkPushAvailability', () => {
+  const offered = async (answer: Response | Error) => {
+    const m = load();
+    const fetch = mockFetch(() => {
+      if (answer instanceof Error) throw answer;
+      return answer.clone();
+    });
+    await m.push.checkPushAvailability();
+    return { value: m.push.isPushAvailable(), fetch, m };
+  };
+
+  it('offers instant mode only when the server lists this platform', async () => {
+    expect((await offered(json({ enabled: true, platforms: ['ios', 'android'] }))).value).toBe(true);
+    expect((await offered(json({ enabled: true, platforms: ['android'] }))).value).toBe(false);
+    expect((await offered(json({ enabled: false, platforms: [] }))).value).toBe(false);
+  });
+
+  it('a server without the route (before 1.2.1) means no; asked once per launch', async () => {
+    const { value, fetch, m } = await offered(json({ error: 'Not found' }, { status: 404 }));
+    expect(value).toBe(false);
+    expect(fetch.mock.calls[0][0]).toBe(`${BEACON}/v1/notify`);
+    await m.push.checkPushAvailability();
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('offline: not offered, asked again next time', async () => {
+    const { value, fetch, m } = await offered(new Error('offline'));
+    expect(value).toBe(false);
+    await m.push.checkPushAvailability();
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+});
+
 describe('subscribePush', () => {
   it('sends the export link, the push token and the translated texts, then keeps the credentials', async () => {
     const m = load();
