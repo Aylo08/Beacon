@@ -273,13 +273,17 @@ export const sv: Record<TranslationKey, string> = {
   'onboarding.welcomeTitle': 'Välkommen till Beacon',
   'onboarding.welcomeBody': 'Ditt studentliv vid Avignon Université, i en app.',
   'onboarding.featureTimetable': 'Ditt schema, alltid uppdaterat',
+  'onboarding.featureNotify': 'En avisering när ditt schema ändras',
+  'onboarding.notifyTitle': 'Schemaändringar',
+  'onboarding.notifyBody':
+    'Beacon kan meddela dig när en lektion de kommande 4 veckorna läggs till, ställs in eller flyttas. Avstängt som standard, kan ändras i Inställningar.',
   'onboarding.featureRooms': 'Lediga salar i realtid',
   'onboarding.featureBus': 'Nästa bussar och beläggning i restaurangen',
   'onboarding.featureIzly': 'Ditt Izly-saldo och betalning med QR-kod',
   'onboarding.privacy':
     'Beacon samlar aldrig in dina inloggningsuppgifter: du skriver dem på universitetets officiella sida, sedan stannar de i den här enhetens nyckelring. Allt stannar på din telefon: Beacon har ingen server och delar ingenting.',
   'onboarding.privacyAnalytics':
-    'Beacon samlar aldrig in dina inloggningsuppgifter: du skriver dem på universitetets officiella sida, sedan stannar de i den här enhetens nyckelring. Dina data stannar på telefonen: bara anonym statistik (app- och systemversion) skickas, och du kan stänga av den i Inställningar. Beacon laddar också ned sina meddelanden från sin server, utan att skicka något om dig.',
+    'Beacon samlar aldrig in dina inloggningsuppgifter: du skriver dem på universitetets officiella sida, sedan stannar de i den här enhetens nyckelring. Dina data stannar på telefonen: bara användningsstatistik (ett slumpmässigt id som förnyas var 13:e månad, app- och systemversion) skickas, och du kan stänga av den i Inställningar. Beacon laddar också ned sina meddelanden från sin server, utan att skicka något om dig.',
   'app.unofficial': 'Beacon är en oberoende, inofficiell app. Den är inte knuten till Avignon Université, Crous eller Izly.',
   'onboarding.demo': 'Prova demon utan konto',
   'demo.bannerTitle': 'Demoläge',
@@ -314,9 +318,9 @@ export const sv: Record<TranslationKey, string> = {
   'privacy.offlineCopy': 'Offline: senast hämtade version.',
   'settings.exitDemo': 'Lämna demon',
   'settings.privacy': 'Integritet',
-  'settings.analytics': 'Anonym statistik',
+  'settings.analytics': 'Användningsstatistik',
   'settings.analyticsHint':
-    'En gång om dagen skickar Beacon ett slumpmässigt id samt app- och systemversionen, för att räkna sina användare. Inget annat: inget konto, schema eller plats. Stänger du av det raderas även dessa data från servern.',
+    'En gång om dagen skickar Beacon ett slumpmässigt id (förnyas var 13:e månad) samt app- och systemversionen, för att räkna sina användare. Inget annat: inget konto, schema eller plats. Stänger du av det raderas även dessa data från servern.',
   'update.title': 'Uppdatering tillgänglig',
   'update.message':
     'Beacon {version} är tillgänglig. Den laddas ner från GitHub (cirka {size} MB) och sedan erbjuder Android att installera den.',

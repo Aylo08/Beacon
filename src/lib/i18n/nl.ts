@@ -274,13 +274,17 @@ export const nl: Record<TranslationKey, string> = {
   'onboarding.welcomeTitle': 'Welkom bij Beacon',
   'onboarding.welcomeBody': 'Je studentenleven aan Avignon Université, in één app.',
   'onboarding.featureTimetable': 'Je rooster, altijd actueel',
+  'onboarding.featureNotify': 'Een melding als je rooster verandert',
+  'onboarding.notifyTitle': 'Roosterwijzigingen',
+  'onboarding.notifyBody':
+    'Beacon kan je laten weten wanneer een les in de komende 4 weken wordt toegevoegd, geannuleerd of verplaatst. Standaard uit, te wijzigen in Instellingen.',
   'onboarding.featureRooms': 'Vrije zalen in realtime',
   'onboarding.featureBus': 'Volgende bussen en drukte in de mensa',
   'onboarding.featureIzly': 'Je Izly-saldo en betalen met QR-code',
   'onboarding.privacy':
     'Beacon verzamelt nooit je inloggegevens: je typt ze op de officiële pagina van de universiteit en daarna blijven ze in de sleutelhanger van dit apparaat. Alles blijft op je telefoon: Beacon heeft geen server en deelt niets.',
   'onboarding.privacyAnalytics':
-    'Beacon verzamelt nooit je inloggegevens: je typt ze op de officiële pagina van de universiteit en daarna blijven ze in de sleutelhanger van dit apparaat. Je gegevens blijven op je telefoon: alleen anonieme statistieken (app- en systeemversie) worden verstuurd, uit te zetten in Instellingen. Beacon downloadt ook zijn mededelingen van zijn server, zonder iets over jou te versturen.',
+    'Beacon verzamelt nooit je inloggegevens: je typt ze op de officiële pagina van de universiteit en daarna blijven ze in de sleutelhanger van dit apparaat. Je gegevens blijven op je telefoon: alleen gebruiksstatistieken (een willekeurige ID die elke 13 maanden wordt vernieuwd, de app- en systeemversie) worden verstuurd, uit te zetten in Instellingen. Beacon downloadt ook zijn mededelingen van zijn server, zonder iets over jou te versturen.',
   'app.unofficial':
     'Beacon is een onafhankelijke, niet-officiële app en is niet verbonden aan Avignon Université, de Crous of Izly.',
   'onboarding.demo': 'Probeer de demo, zonder account',
@@ -317,9 +321,9 @@ export const nl: Record<TranslationKey, string> = {
   'privacy.offlineCopy': 'Offline: laatst gedownloade versie.',
   'settings.exitDemo': 'Demo verlaten',
   'settings.privacy': 'Privacy',
-  'settings.analytics': 'Anonieme statistieken',
+  'settings.analytics': 'Gebruiksstatistieken',
   'settings.analyticsHint':
-    'Eén keer per dag stuurt Beacon een willekeurige ID en de app- en systeemversie, om zijn gebruikers te tellen. Verder niets: geen account, rooster of locatie. Uitzetten verwijdert deze gegevens ook van de server.',
+    'Eén keer per dag stuurt Beacon een willekeurige ID (elke 13 maanden vernieuwd) en de app- en systeemversie, om zijn gebruikers te tellen. Verder niets: geen account, rooster of locatie. Uitzetten verwijdert deze gegevens ook van de server.',
   'update.title': 'Update beschikbaar',
   'update.message':
     'Beacon {version} is beschikbaar. De update wordt van GitHub gedownload (ongeveer {size} MB), daarna biedt Android aan om hem te installeren.',

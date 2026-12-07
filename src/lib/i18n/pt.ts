@@ -274,13 +274,17 @@ export const pt: Record<TranslationKey, string> = {
   'onboarding.welcomeTitle': 'Bem-vindo ao Beacon',
   'onboarding.welcomeBody': 'A tua vida de estudante na Avignon Université, numa só app.',
   'onboarding.featureTimetable': 'O teu horário, sempre atualizado',
+  'onboarding.featureNotify': 'Um aviso quando o teu horário muda',
+  'onboarding.notifyTitle': 'Alterações do horário',
+  'onboarding.notifyBody':
+    'O Beacon pode avisar-te quando uma aula das próximas 4 semanas é adicionada, cancelada ou mudada. Desativado por predefinição, podes alterar nas Definições.',
   'onboarding.featureRooms': 'Salas livres em tempo real',
   'onboarding.featureBus': 'Próximos autocarros e afluência da cantina',
   'onboarding.featureIzly': 'O teu saldo Izly e o pagamento por código QR',
   'onboarding.privacy':
     'O Beacon nunca recolhe as tuas credenciais: introduzes-as na página oficial da universidade e depois ficam no porta-chaves deste dispositivo. Tudo fica no teu telemóvel: o Beacon não tem servidor e não partilha nada.',
   'onboarding.privacyAnalytics':
-    'O Beacon nunca recolhe as tuas credenciais: introduzes-as na página oficial da universidade e depois ficam no porta-chaves deste dispositivo. Os teus dados ficam no telemóvel: só são enviadas estatísticas anónimas (versão da app e do sistema), que podes desativar nas Definições. O Beacon também descarrega os seus avisos do próprio servidor, sem enviar nada sobre ti.',
+    'O Beacon nunca recolhe as tuas credenciais: introduzes-as na página oficial da universidade e depois ficam no porta-chaves deste dispositivo. Os teus dados ficam no telemóvel: só são enviadas estatísticas de utilização (um identificador aleatório renovado a cada 13 meses, a versão da app e do sistema), que podes desativar nas Definições. O Beacon também descarrega os seus avisos do próprio servidor, sem enviar nada sobre ti.',
   'app.unofficial':
     'O Beacon é uma aplicação independente e não oficial. Não está afiliado à Avignon Université, ao Crous nem à Izly.',
   'onboarding.demo': 'Experimentar a demo, sem conta',
@@ -317,9 +321,9 @@ export const pt: Record<TranslationKey, string> = {
   'privacy.offlineCopy': 'Sem ligação: última versão transferida.',
   'settings.exitDemo': 'Sair da demo',
   'settings.privacy': 'Privacidade',
-  'settings.analytics': 'Estatísticas anónimas',
+  'settings.analytics': 'Estatísticas de utilização',
   'settings.analyticsHint':
-    'Uma vez por dia, o Beacon envia um identificador aleatório, a versão da app e a do sistema, para contar os seus utilizadores. Mais nada: nem conta, nem horário, nem localização. Ao desativar, estes dados também são apagados do servidor.',
+    'Uma vez por dia, o Beacon envia um identificador aleatório (renovado a cada 13 meses), a versão da app e a do sistema, para contar os seus utilizadores. Mais nada: nem conta, nem horário, nem localização. Ao desativar, estes dados também são apagados do servidor.',
   'update.title': 'Atualização disponível',
   'update.message':
     'O Beacon {version} está disponível. Será transferido do GitHub (cerca de {size} MB) e depois o Android irá propor a instalação.',

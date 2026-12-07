@@ -274,13 +274,17 @@ export const nb: Record<TranslationKey, string> = {
   'onboarding.welcomeTitle': 'Velkommen til Beacon',
   'onboarding.welcomeBody': 'Studentlivet ditt ved Avignon Université, i én app.',
   'onboarding.featureTimetable': 'Timeplanen din, alltid oppdatert',
+  'onboarding.featureNotify': 'Et varsel når timeplanen din endres',
+  'onboarding.notifyTitle': 'Timeplanendringer',
+  'onboarding.notifyBody':
+    'Beacon kan varsle deg når en time de neste 4 ukene legges til, avlyses eller flyttes. Av som standard, kan endres i Innstillinger.',
   'onboarding.featureRooms': 'Ledige rom i sanntid',
   'onboarding.featureBus': 'Neste busser og belegg i kantinen',
   'onboarding.featureIzly': 'Izly-saldoen din og betaling med QR-kode',
   'onboarding.privacy':
     'Beacon samler aldri inn påloggingsopplysningene dine: du skriver dem på universitetets offisielle side, og så blir de værende i nøkkelringen på denne enheten. Alt blir på telefonen din: Beacon har ingen server og deler ingenting.',
   'onboarding.privacyAnalytics':
-    'Beacon samler aldri inn påloggingsopplysningene dine: du skriver dem på universitetets offisielle side, og så blir de værende i nøkkelringen på denne enheten. Dataene dine blir på telefonen: bare anonym statistikk (app- og systemversjon) sendes, og du kan slå det av i Innstillinger. Beacon laster også ned kunngjøringene sine fra serveren, uten å sende noe om deg.',
+    'Beacon samler aldri inn påloggingsopplysningene dine: du skriver dem på universitetets offisielle side, og så blir de værende i nøkkelringen på denne enheten. Dataene dine blir på telefonen: bare bruksstatistikk (en tilfeldig ID som fornyes hver 13. måned, app- og systemversjon) sendes, og du kan slå det av i Innstillinger. Beacon laster også ned kunngjøringene sine fra serveren, uten å sende noe om deg.',
   'app.unofficial': 'Beacon er en uavhengig, uoffisiell app. Den er ikke tilknyttet Avignon Université, Crous eller Izly.',
   'onboarding.demo': 'Prøv demoen uten konto',
   'demo.bannerTitle': 'Demomodus',
@@ -315,9 +319,9 @@ export const nb: Record<TranslationKey, string> = {
   'privacy.offlineCopy': 'Frakoblet: sist nedlastede versjon.',
   'settings.exitDemo': 'Avslutt demoen',
   'settings.privacy': 'Personvern',
-  'settings.analytics': 'Anonym statistikk',
+  'settings.analytics': 'Bruksstatistikk',
   'settings.analyticsHint':
-    'Én gang om dagen sender Beacon en tilfeldig ID samt app- og systemversjonen, for å telle brukerne sine. Ikke noe annet: ingen konto, timeplan eller posisjon. Slår du det av, slettes også disse dataene fra serveren.',
+    'Én gang om dagen sender Beacon en tilfeldig ID (fornyes hver 13. måned) samt app- og systemversjonen, for å telle brukerne sine. Ikke noe annet: ingen konto, timeplan eller posisjon. Slår du det av, slettes også disse dataene fra serveren.',
   'update.title': 'Oppdatering tilgjengelig',
   'update.message':
     'Beacon {version} er tilgjengelig. Den lastes ned fra GitHub (omtrent {size} MB), og deretter tilbyr Android å installere den.',

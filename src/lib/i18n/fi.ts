@@ -275,13 +275,17 @@ export const fi: Record<TranslationKey, string> = {
   'onboarding.welcomeTitle': 'Tervetuloa Beaconiin',
   'onboarding.welcomeBody': 'Opiskelijaelämäsi Avignon Universitéssa yhdessä sovelluksessa.',
   'onboarding.featureTimetable': 'Lukujärjestyksesi aina ajan tasalla',
+  'onboarding.featureNotify': 'Ilmoitus, kun lukujärjestyksesi muuttuu',
+  'onboarding.notifyTitle': 'Lukujärjestyksen muutokset',
+  'onboarding.notifyBody':
+    'Beacon voi ilmoittaa, kun seuraavien 4 viikon tunti lisätään, perutaan tai siirretään. Oletuksena pois päältä, muutettavissa asetuksista.',
   'onboarding.featureRooms': 'Vapaat salit reaaliajassa',
   'onboarding.featureBus': 'Seuraavat bussit ja ravintolan käyttöaste',
   'onboarding.featureIzly': 'Izly-saldosi ja maksaminen QR-koodilla',
   'onboarding.privacy':
     'Beacon ei koskaan kerää tunnuksiasi: kirjoitat ne yliopiston viralliselle sivulle, minkä jälkeen ne pysyvät tämän laitteen avainnipussa. Kaikki pysyy puhelimessasi: Beaconilla ei ole palvelinta eikä se jaa mitään.',
   'onboarding.privacyAnalytics':
-    'Beacon ei koskaan kerää tunnuksiasi: kirjoitat ne yliopiston viralliselle sivulle, minkä jälkeen ne pysyvät tämän laitteen avainnipussa. Tietosi pysyvät puhelimessasi: vain nimetöntä tilastotietoa (sovelluksen ja järjestelmän versio) lähetetään, ja sen voi poistaa käytöstä asetuksista. Beacon lataa myös tiedotteensa palvelimeltaan lähettämättä mitään sinusta.',
+    'Beacon ei koskaan kerää tunnuksiasi: kirjoitat ne yliopiston viralliselle sivulle, minkä jälkeen ne pysyvät tämän laitteen avainnipussa. Tietosi pysyvät puhelimessasi: vain käyttötilastoja (satunnainen tunniste, joka uusitaan 13 kuukauden välein, sovelluksen ja järjestelmän versio) lähetetään, ja sen voi poistaa käytöstä asetuksista. Beacon lataa myös tiedotteensa palvelimeltaan lähettämättä mitään sinusta.',
   'app.unofficial':
     'Beacon on itsenäinen, epävirallinen sovellus. Se ei liity Avignon Université -yliopistoon, Crousiin eikä Izlyyn.',
   'onboarding.demo': 'Kokeile demoa ilman tiliä',
@@ -317,9 +321,9 @@ export const fi: Record<TranslationKey, string> = {
   'privacy.offlineCopy': 'Ei yhteyttä: viimeksi ladattu versio.',
   'settings.exitDemo': 'Poistu demosta',
   'settings.privacy': 'Tietosuoja',
-  'settings.analytics': 'Nimetön tilastointi',
+  'settings.analytics': 'Käyttötilastot',
   'settings.analyticsHint':
-    'Kerran päivässä Beacon lähettää satunnaisen tunnisteen sekä sovelluksen ja järjestelmän version käyttäjiensä laskemiseksi. Ei mitään muuta: ei tiliä, lukujärjestystä eikä sijaintia. Käytöstä poistaminen poistaa myös nämä tiedot palvelimelta.',
+    'Kerran päivässä Beacon lähettää satunnaisen tunnisteen (uusitaan 13 kuukauden välein) sekä sovelluksen ja järjestelmän version käyttäjiensä laskemiseksi. Ei mitään muuta: ei tiliä, lukujärjestystä eikä sijaintia. Käytöstä poistaminen poistaa myös nämä tiedot palvelimelta.',
   'update.title': 'Päivitys saatavilla',
   'update.message':
     'Beacon {version} on saatavilla. Se ladataan GitHubista (noin {size} Mt), minkä jälkeen Android tarjoutuu asentamaan sen.',

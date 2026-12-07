@@ -275,13 +275,17 @@ export const la: Record<TranslationKey, string> = {
   'onboarding.welcomeTitle': 'Salve in Beacon',
   'onboarding.welcomeBody': 'Vita tua studiosa in Avignon Université, una applicatione.',
   'onboarding.featureTimetable': 'Ordo lectionum tuus, semper recens',
+  'onboarding.featureNotify': 'Monitio, cum ordo tuus mutatur',
+  'onboarding.notifyTitle': 'Mutationes ordinis',
+  'onboarding.notifyBody':
+    'Beacon te monere potest, cum lectio quattuor proximarum hebdomadarum additur, tollitur vel movetur. Inactivum ex praefinito, in Optionibus mutari potest.',
   'onboarding.featureRooms': 'Auditoria vacua tempore vero',
   'onboarding.featureBus': 'Proxima laophora et frequentia refectorii',
   'onboarding.featureIzly': 'Summa Izly et solutio signo QR',
   'onboarding.privacy':
     'Beacon notas tuas numquam colligit: eas in pagina publica universitatis scribis, deinde in arcula clavium huius instrumenti manent. Omnia in telephono tuo manent: Beacon nullum ministratorem habet nec quicquam communicat.',
   'onboarding.privacyAnalytics':
-    'Beacon notas tuas numquam colligit: eas in pagina publica universitatis scribis, deinde in arcula clavium huius instrumenti manent. Data tua in telephono tuo manent: tantum statistica anonyma (versio applicationis et systematis) mittuntur, quae in Optionibus exstingui possunt. Beacon etiam nuntia sua e servitore suo accipit, nihil de te mittens.',
+    'Beacon notas tuas numquam colligit: eas in pagina publica universitatis scribis, deinde in arcula clavium huius instrumenti manent. Data tua in telephono tuo manent: tantum statistica usus (signum fortuitum singulis tredecim mensibus renovatum, versio applicationis et systematis) mittuntur, quae in Optionibus exstingui possunt. Beacon etiam nuntia sua e servitore suo accipit, nihil de te mittens.',
   'app.unofficial':
     'Beacon applicatio sui iuris est, non officialis: neque cum Avignon Université neque cum Crous neque cum Izly coniuncta est.',
   'onboarding.demo': 'Demonstrationem sine ratione experire',
@@ -318,9 +322,9 @@ export const la: Record<TranslationKey, string> = {
   'privacy.offlineCopy': 'Sine conexione: ultima versio deducta.',
   'settings.exitDemo': 'Demonstrationem relinque',
   'settings.privacy': 'Secretum',
-  'settings.analytics': 'Statistica anonyma',
+  'settings.analytics': 'Statistica usus',
   'settings.analyticsHint':
-    'Semel in die Beacon signum fortuitum et versionem applicationis systematisque mittit, ut utentes numeret. Nihil aliud: nec ratio, nec horarium, nec locus. Si exstinguis, haec data etiam e ministratore delentur.',
+    'Semel in die Beacon signum fortuitum (singulis tredecim mensibus renovatum) et versionem applicationis systematisque mittit, ut utentes numeret. Nihil aliud: nec ratio, nec horarium, nec locus. Si exstinguis, haec data etiam e ministratore delentur.',
   'update.title': 'Nova versio praesto est',
   'update.message':
     'Beacon {version} praesto est. E GitHub demittetur (circiter {size} MB), deinde Android eam instituere proponet.',

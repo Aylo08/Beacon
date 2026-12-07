@@ -276,13 +276,17 @@ export const pl: Record<TranslationKey, string> = {
   'onboarding.welcomeTitle': 'Witaj w Beacon',
   'onboarding.welcomeBody': 'Twoje studia na Avignon Université w jednej aplikacji.',
   'onboarding.featureTimetable': 'Twój plan zajęć, zawsze aktualny',
+  'onboarding.featureNotify': 'Powiadomienie, gdy zmieni się Twój plan zajęć',
+  'onboarding.notifyTitle': 'Zmiany w planie zajęć',
+  'onboarding.notifyBody':
+    'Beacon może Cię powiadomić, gdy zajęcia z najbliższych 4 tygodni zostaną dodane, odwołane lub przeniesione. Domyślnie wyłączone, można to zmienić w Ustawieniach.',
   'onboarding.featureRooms': 'Wolne sale w czasie rzeczywistym',
   'onboarding.featureBus': 'Najbliższe autobusy i obłożenie stołówki',
   'onboarding.featureIzly': 'Saldo Izly i płatność kodem QR',
   'onboarding.privacy':
     'Beacon nigdy nie zbiera Twoich danych logowania: wpisujesz je na oficjalnej stronie uczelni, a potem zostają w pęku kluczy tego urządzenia. Wszystko zostaje na telefonie: Beacon nie ma serwera i niczego nie udostępnia.',
   'onboarding.privacyAnalytics':
-    'Beacon nigdy nie zbiera Twoich danych logowania: wpisujesz je na oficjalnej stronie uczelni, a potem zostają w pęku kluczy tego urządzenia. Twoje dane zostają na telefonie: wysyłane są tylko anonimowe statystyki (wersja aplikacji i systemu), które można wyłączyć w Ustawieniach. Beacon pobiera też ogłoszenia ze swojego serwera, nie wysyłając niczego o Tobie.',
+    'Beacon nigdy nie zbiera Twoich danych logowania: wpisujesz je na oficjalnej stronie uczelni, a potem zostają w pęku kluczy tego urządzenia. Twoje dane zostają na telefonie: wysyłane są tylko statystyki użytkowania (losowy identyfikator odnawiany co 13 miesięcy, wersja aplikacji i systemu), które można wyłączyć w Ustawieniach. Beacon pobiera też ogłoszenia ze swojego serwera, nie wysyłając niczego o Tobie.',
   'app.unofficial': 'Beacon to niezależna, nieoficjalna aplikacja. Nie jest powiązana z Avignon Université, Crous ani Izly.',
   'onboarding.demo': 'Wypróbuj demo bez konta',
   'demo.bannerTitle': 'Tryb demo',
@@ -317,9 +321,9 @@ export const pl: Record<TranslationKey, string> = {
   'privacy.offlineCopy': 'Offline: ostatnio pobrana wersja.',
   'settings.exitDemo': 'Zakończ demo',
   'settings.privacy': 'Prywatność',
-  'settings.analytics': 'Anonimowe statystyki',
+  'settings.analytics': 'Statystyki użytkowania',
   'settings.analyticsHint':
-    'Raz dziennie Beacon wysyła losowy identyfikator oraz wersję aplikacji i systemu, aby policzyć użytkowników. Nic więcej: żadnego konta, planu zajęć ani lokalizacji. Wyłączenie usuwa też te dane z serwera.',
+    'Raz dziennie Beacon wysyła losowy identyfikator (odnawiany co 13 miesięcy) oraz wersję aplikacji i systemu, aby policzyć użytkowników. Nic więcej: żadnego konta, planu zajęć ani lokalizacji. Wyłączenie usuwa też te dane z serwera.',
   'update.title': 'Dostępna aktualizacja',
   'update.message':
     'Beacon {version} jest dostępny. Zostanie pobrany z GitHuba (ok. {size} MB), a następnie Android zaproponuje instalację.',

@@ -95,7 +95,8 @@ the release keystore from repo secrets → GitHub release with `Beacon-<tag>.apk
 | Réglages       | `src/app/settings.tsx`     | Theme, language, bus stops, timetable notifications, Izly, logout; "Développement" section in dev builds only.                                                                                                                    |
 
 First launch shows the onboarding (`src/components/Onboarding.tsx`): university login → optional Izly
-login → preferences.
+login → preferences (theme, language, bus stops, timetable change notifications, location). The timetable
+(`PersonalDataProvider`) already loads during these steps, so the notification choice there works like in Réglages.
 
 **Demo mode** (`src/lib/demo/`, for App Review and curious users): "Essayer la démo" in the onboarding signs in
 with `DEMO_TOKEN` and links the fictional Izly account `DEMO_IZLY`. The timetable client (`withDemo` in `edt.ts`),
@@ -181,7 +182,10 @@ anonymous statistics, static content and timetable change pushes (`edtPush.ts` a
 - `src/lib/beaconApi.ts`: base URL + `beaconRequest()` (timeout).
 - `src/lib/analytics.ts`: one ping a day (`POST /v1/analytics/ping`: random install ID, app
   version/build, platform, OS version); opt-out in Réglages → Confidentialité calls
-  `DELETE /v1/analytics/installs/:id`. Changing the payload means changing `onboarding.privacyAnalytics`
+  `DELETE /v1/analytics/installs/:id`. Kept within the CNIL's audience measurement exempt from consent:
+  nothing before the onboarding is finished, the ID is replaced every 13 months, and the server deletes
+  installs unused for 400 days or 25 months old; no other use, no third party. Breaking one of these means
+  asking for consent instead. Changing the payload means changing `onboarding.privacyAnalytics`
   and `settings.analyticsHint` in every language.
 - `src/lib/content.ts`: manifest + file cache (`/v1/content/manifest.json`), synced by `alerts.ts`.
   The onboarding privacy text says Beacon downloads announcements and sends nothing about the user:

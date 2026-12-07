@@ -272,13 +272,17 @@ export const ja: Record<TranslationKey, string> = {
   'onboarding.welcomeTitle': 'Beacon へようこそ',
   'onboarding.welcomeBody': 'アヴィニョン大学での学生生活を、ひとつのアプリに。',
   'onboarding.featureTimetable': 'いつも最新の時間割',
+  'onboarding.featureNotify': '時間割が変わったらお知らせ',
+  'onboarding.notifyTitle': '時間割の変更',
+  'onboarding.notifyBody':
+    '今後 4 週間の授業が追加・休講・変更されたときに Beacon がお知らせします。初期設定はオフで、設定から変更できます。',
   'onboarding.featureRooms': '空き教室をリアルタイムで',
   'onboarding.featureBus': '次のバスと学食の混雑状況',
   'onboarding.featureIzly': 'Izly 残高と QR コード決済',
   'onboarding.privacy':
     'Beacon がログイン情報を収集することはありません。大学の公式ページで入力した情報は、このデバイスのキーチェーンに保存されます。すべてはあなたのスマートフォンの中だけ。Beacon にはサーバーがなく、何も共有しません。',
   'onboarding.privacyAnalytics':
-    'Beacon がログイン情報を収集することはありません。大学の公式ページで入力した情報は、このデバイスのキーチェーンに保存されます。データはスマートフォンの中に残ります。送信されるのは匿名の統計（アプリとシステムのバージョン）だけで、設定でオフにできます。Beacon はサーバーからお知らせもダウンロードしますが、あなたに関する情報は何も送信しません。',
+    'Beacon がログイン情報を収集することはありません。大学の公式ページで入力した情報は、このデバイスのキーチェーンに保存されます。データはスマートフォンの中に残ります。送信されるのは利用統計（13 か月ごとに更新されるランダムな識別子、アプリとシステムのバージョン）だけで、設定でオフにできます。Beacon はサーバーからお知らせもダウンロードしますが、あなたに関する情報は何も送信しません。',
   'app.unofficial': 'Beacon は独立した非公式アプリです。Avignon Université、Crous、Izly とは提携していません。',
   'onboarding.demo': 'アカウントなしでデモを試す',
   'demo.bannerTitle': 'デモモード',
@@ -313,9 +317,9 @@ export const ja: Record<TranslationKey, string> = {
   'privacy.offlineCopy': 'オフライン：最後にダウンロードした版です。',
   'settings.exitDemo': 'デモを終了',
   'settings.privacy': 'プライバシー',
-  'settings.analytics': '匿名の統計',
+  'settings.analytics': '利用統計',
   'settings.analyticsHint':
-    'Beacon は 1 日 1 回、ランダムな識別子とアプリ・システムのバージョンを送信し、利用者数を数えます。それ以外（アカウント、時間割、位置情報）は送りません。オフにすると、これらのデータはサーバーからも削除されます。',
+    'Beacon は 1 日 1 回、ランダムな識別子（13 か月ごとに更新）とアプリ・システムのバージョンを送信し、利用者数を数えます。それ以外（アカウント、時間割、位置情報）は送りません。オフにすると、これらのデータはサーバーからも削除されます。',
   'update.title': 'アップデートがあります',
   'update.message':
     'Beacon {version} が利用できます。GitHub からダウンロード（約 {size} MB）した後、Android がインストールを案内します。',

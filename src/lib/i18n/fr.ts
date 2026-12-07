@@ -303,13 +303,17 @@ export const fr = {
   'onboarding.welcomeTitle': 'Bienvenue sur Beacon',
   'onboarding.welcomeBody': 'Votre vie étudiante à Avignon Université, réunie dans une seule app.',
   'onboarding.featureTimetable': 'Votre emploi du temps, toujours à jour',
+  'onboarding.featureNotify': 'Une alerte quand votre emploi du temps change',
+  'onboarding.notifyTitle': 'Changements d’emploi du temps',
+  'onboarding.notifyBody':
+    'Beacon peut vous prévenir quand un cours des 4 prochaines semaines est ajouté, annulé ou déplacé. Désactivé par défaut, modifiable dans les réglages.',
   'onboarding.featureRooms': 'Les salles libres en temps réel',
   'onboarding.featureBus': 'Les prochains bus et l’affluence du resto U',
   'onboarding.featureIzly': 'Votre solde Izly et le paiement par QR code',
   'onboarding.privacy':
     'Beacon ne collecte jamais vos identifiants : vous les saisissez sur la page officielle de l’université, puis ils restent dans le trousseau de cet appareil. Tout reste sur votre téléphone : Beacon n’a aucun serveur et ne partage rien.',
   'onboarding.privacyAnalytics':
-    'Beacon ne collecte jamais vos identifiants : vous les saisissez sur la page officielle de l’université, puis ils restent dans le trousseau de cet appareil. Vos données restent sur votre téléphone : seules des statistiques anonymes (version de l’app et du système) sont envoyées, désactivables dans les Réglages. Beacon télécharge aussi ses annonces depuis son serveur, sans rien envoyer vous concernant.',
+    'Beacon ne collecte jamais vos identifiants : vous les saisissez sur la page officielle de l’université, puis ils restent dans le trousseau de cet appareil. Vos données restent sur votre téléphone : seules des statistiques d’utilisation (un identifiant aléatoire renouvelé tous les 13 mois, la version de l’app et du système) sont envoyées, désactivables dans les Réglages. Beacon télécharge aussi ses annonces depuis son serveur, sans rien envoyer vous concernant.',
   'app.unofficial':
     'Beacon est une application indépendante et non officielle : elle n’est affiliée ni à Avignon Université, ni au Crous, ni à Izly.',
   'onboarding.demo': 'Essayer la démo, sans compte',
@@ -345,9 +349,9 @@ export const fr = {
   'privacy.offlineCopy': 'Hors ligne : dernière version téléchargée.',
   'settings.exitDemo': 'Quitter la démo',
   'settings.privacy': 'Confidentialité',
-  'settings.analytics': 'Statistiques anonymes',
+  'settings.analytics': 'Statistiques d’utilisation',
   'settings.analyticsHint':
-    'Une fois par jour, Beacon envoie un identifiant aléatoire, la version de l’app et celle du système, pour compter ses utilisateurs. Rien d’autre : ni compte, ni emploi du temps, ni position. Désactiver efface aussi ces données du serveur.',
+    'Une fois par jour, Beacon envoie un identifiant aléatoire (renouvelé tous les 13 mois), la version de l’app et celle du système, pour compter ses utilisateurs. Rien d’autre : ni compte, ni emploi du temps, ni position. Désactiver efface aussi ces données du serveur.',
   'update.title': 'Mise à jour disponible',
   'update.message':
     'Beacon {version} est disponible. Elle sera téléchargée depuis GitHub (environ {size} Mo), puis Android vous proposera de l’installer.',
