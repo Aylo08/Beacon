@@ -152,7 +152,7 @@ export function useNotificationTaps() {
         return;
       }
       const url = notification.request.content.data?.url;
-      if (typeof url === 'string' && url.startsWith('/')) router.push(url as Href);
+      if (typeof url === 'string' && /^\/(?!\/)/.test(url)) router.push(url as Href); // in-app routes only
     };
     Notifications.getLastNotificationResponseAsync()
       .then((r) => {

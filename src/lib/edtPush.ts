@@ -39,6 +39,24 @@ const PATH = '/v1/notify/subscriptions';
 const SLOW_TIMEOUT_MS = 30_000;
 /** The server deletes a subscription after 60 days without news: one heartbeat a day is plenty. */
 const HEARTBEAT_MS = 86_400_000;
+/**
+ * After a quiet sign-up failed (server down, link refused, rate limit), wait this long before trying again
+ * on its own: every launch / return to the foreground would otherwise send a new request, and the server
+ * allows few sign-ups per hour per IP (campus Wi-Fi users share one). Réglages still tries right away.
+ */
+const RESUBSCRIBE_BACKOFF_MS = 3_600_000;
+let resubscribeAfter = 0;
+
+/** Sign-up from syncPush: at most once per RESUBSCRIBE_BACKOFF_MS after a failure. Never throws. */
+async function quietSubscribe() {
+  if (Date.now() < resubscribeAfter) return;
+  try {
+    await subscribe();
+    resubscribeAfter = 0;
+  } catch {
+    resubscribeAfter = Date.now() + RESUBSCRIBE_BACKOFF_MS;
+  }
+}
 
 /** Dev builds are signed for the APNs sandbox, release builds (TestFlight, App Store) for production. */
 const APNS_ENV = __DEV__ ? 'sandbox' : 'production';
@@ -248,7 +266,11 @@ async function subscribe(): Promise<void> {
 }
 
 /** Turns instant notifications on for this device (Réglages). Throws a PushError when it can't. */
-export const subscribePush = () => serial(subscribe);
+export const subscribePush = () =>
+  serial(async () => {
+    await subscribe();
+    resubscribeAfter = 0;
+  });
 
 /** Turns them off: deleted on the server now, or at a later launch if it can't be reached. Never throws. */
 export const unsubscribePush = () =>
@@ -278,7 +300,7 @@ export const syncPush = (enabled: boolean) =>
     const sub = await readSub();
     if (!sub) {
       // Deleted by the server (dead token, 60 days without news…): sign up again, quietly.
-      await subscribe().catch(() => {});
+      await quietSubscribe();
       return;
     }
 
@@ -302,7 +324,7 @@ export const syncPush = (enabled: boolean) =>
     if (!res) return; // offline: next time
     if (res.status === 401 || res.status === 404) {
       await removeItem(SUB_KEY);
-      await subscribe().catch(() => {});
+      await quietSubscribe();
       return;
     }
     if (res.status !== 200) return;

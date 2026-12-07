@@ -197,6 +197,34 @@ describe('syncPush', () => {
     expect(await m.push.hasPushSubscription()).toBe(true);
   });
 
+  it('after a failed quiet sign-up, waits an hour before trying again on its own', async () => {
+    const m = load();
+    await subscribed(m);
+    await m.storage.removeItem('edt_push_sub'); // forgotten (e.g. the server deleted it)
+    const { calls } = server((method) => (method === 'POST' ? json({ error: 'busy' }, { status: 429 }) : undefined));
+    await m.push.syncPush(true);
+    await m.push.syncPush(true);
+    expect(calls).toEqual([`POST ${SUBS}`]);
+
+    const now = Date.now();
+    jest.spyOn(Date, 'now').mockReturnValue(now + 3_600_001);
+    try {
+      await m.push.syncPush(true);
+      expect(calls).toEqual([`POST ${SUBS}`, `POST ${SUBS}`]);
+    } finally {
+      jest.restoreAllMocks();
+    }
+  });
+
+  it('a sign-up from Réglages is never held back', async () => {
+    const m = load();
+    await m.watch.offerWatchLink(-1, HASH);
+    const { calls } = server((method) => (method === 'POST' ? json({ error: 'busy' }, { status: 429 }) : undefined));
+    await m.push.syncPush(true);
+    await expect(m.push.subscribePush()).rejects.toThrow();
+    expect(calls).toEqual([`POST ${SUBS}`, `POST ${SUBS}`]);
+  });
+
   it('deletes a subscription left over once instant mode is off', async () => {
     const m = load();
     await subscribed(m);
