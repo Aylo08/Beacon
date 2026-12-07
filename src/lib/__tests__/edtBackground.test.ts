@@ -1,9 +1,9 @@
 import type { RoomEvent } from '../edt-core';
 import { toIcs } from '../ics';
-import { flush, freshModule, mockFetch } from '../../../tests/helpers';
+import { flush, freshModule, json, mockFetch } from '../../../tests/helpers';
 
 const DAY = 86_400_000;
-const HASH = 'def50200aaaaaaaaaaaaaaaaaaaaaaaa';
+const HASH = `def50200${'a'.repeat(64)}`;
 const EXPORT_URL = `https://edt-api.univ-avignon.fr/api/exportAgenda/tdoption/${HASH}`;
 
 /** One base time for every event (whole minutes, like the exports). */
@@ -48,12 +48,21 @@ function load() {
       getStatusAsync: async () => 2,
       triggerTaskWorkerForTestingAsync: jest.fn(),
     }));
+    // Beacon server at https://beacon.test (instant mode), through the global fetch.
+    jest.doMock('../beaconApi', () => ({
+      beaconApiAvailable: true,
+      beaconRequest: async (path: string, init: RequestInit, o: { read?: (r: Response) => Promise<unknown> } = {}) => {
+        const res = await fetch(`https://beacon.test${path}`, init);
+        return o.read ? o.read(res) : res;
+      },
+    }));
     return {
       tasks,
       bg: require('../edtBackground') as typeof import('../edtBackground'),
       changes: require('../edtChanges') as typeof import('../edtChanges'),
       history: require('../edtHistory') as typeof import('../edtHistory'),
       watch: require('../edtWatch') as typeof import('../edtWatch'),
+      push: require('../edtPush') as typeof import('../edtPush'),
       notifications: require('expo-notifications') as typeof import('../../../tests/mocks/expo-notifications'),
     };
   });
@@ -67,7 +76,7 @@ describe('checkTimetable (periodic mode)', () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
-  it('downloads the export (no token), records the changes and sends a generic notification', async () => {
+  it('downloads the export (no token), records the changes and sends a notification listing them', async () => {
     const m = load();
     await m.changes.timetableLoaded(1, { events: V1, hashUrl: HASH });
     const fetch = mockFetch(() => new Response(ics(V2), { headers: { 'Content-Type': 'text/plain;charset=UTF-8' } }));
@@ -81,7 +90,7 @@ describe('checkTimetable (periodic mode)', () => {
     // In the language saved with the snapshot (English in this fresh module copy): the prefs may be locked.
     expect(m.notifications.scheduled).toEqual([
       {
-        content: { title: 'Timetable changed', body: 'Tap to see the changes.', data: { url: '/changes' } },
+        content: { title: 'Timetable changed', body: '🔁 Wed 9 Dec · Réseaux: S1 → S5', data: { url: '/changes' } },
         trigger: null,
       },
     ]);
@@ -131,23 +140,82 @@ describe('checkTimetable (periodic mode)', () => {
 describe('notification mode', () => {
   it('periodic registers the task (2 h) after the permission, off unregisters it', async () => {
     const m = load();
-    expect(await m.bg.setEdtNotifyMode('periodic')).toBe(true);
+    expect(await m.bg.setEdtNotifyMode('periodic')).toBeNull();
     expect(m.tasks.register).toHaveBeenCalledWith('beacon-edt-check', { minimumInterval: 120 });
-    expect(await m.bg.setEdtNotifyMode('off')).toBe(true);
+    expect(await m.bg.setEdtNotifyMode('off')).toBeNull();
     expect(m.tasks.unregister).toHaveBeenCalledWith('beacon-edt-check');
   });
 
   it('stays off when notifications are refused', async () => {
     const m = load();
     m.notifications.getPermissionsAsync.mockResolvedValueOnce({ granted: false, canAskAgain: false, status: 'denied' } as never);
-    expect(await m.bg.setEdtNotifyMode('periodic')).toBe(false);
+    expect(await m.bg.setEdtNotifyMode('periodic')).toBe('denied');
     expect(m.tasks.register).not.toHaveBeenCalled();
   });
 
-  it('sign-out stops the task and forgets the link, the snapshot and the history', async () => {
+  it('instant subscribes on the Beacon server and stops the periodic task; off deletes the subscription', async () => {
     const m = load();
     await m.bg.setEdtNotifyMode('periodic');
     await m.changes.timetableLoaded(1, { events: V1, hashUrl: HASH });
+    const calls: string[] = [];
+    mockFetch((url, init) => {
+      calls.push(`${init.method} ${url}`);
+      return init.method === 'POST'
+        ? json({ id: '0f8fad5b-d9cb-469f-a165-70867728950e', secret: 's'.repeat(43), status: 'active' }, { status: 201 })
+        : new Response(null, { status: 204 });
+    });
+
+    expect(await m.bg.setEdtNotifyMode('instant')).toBeNull();
+    expect(m.tasks.registered).toBe(false);
+    expect(await m.push.hasPushSubscription()).toBe(true);
+    expect(await m.bg.setEdtNotifyMode('off')).toBeNull();
+    expect(await m.push.hasPushSubscription()).toBe(false);
+    expect(calls).toEqual([
+      'POST https://beacon.test/v1/notify/subscriptions',
+      'DELETE https://beacon.test/v1/notify/subscriptions/0f8fad5b-d9cb-469f-a165-70867728950e',
+    ]);
+  });
+
+  it('keeps the previous mode when the server refuses instant mode', async () => {
+    const m = load();
+    await m.bg.setEdtNotifyMode('periodic');
+    await m.changes.timetableLoaded(1, { events: V1, hashUrl: HASH });
+    mockFetch(() => json({ error: 'disabled' }, { status: 503 }));
+    expect(await m.bg.setEdtNotifyMode('instant')).toBe('unavailable');
+    expect(m.tasks.registered).toBe(true);
+  });
+
+  it('recognises the server’s pushes (APNs payload, FCM data) and nothing else', () => {
+    const { bg } = load();
+    const notification = (content: object, trigger: object | null) =>
+      ({ request: { content: { data: {}, ...content }, trigger } }) as never;
+    expect(bg.pushType(notification({}, { type: 'push', payload: { type: 'edt-change', aps: {} } }))).toBe('edt-change');
+    expect(bg.pushType(notification({}, { type: 'push', remoteMessage: { data: { type: 'edt-refresh' } } }))).toBe('edt-refresh');
+    expect(bg.pushType(notification({ data: { type: 'edt-change' } }, null))).toBe('edt-change');
+    expect(bg.pushType(notification({ data: { url: '/changes' } }, null))).toBeNull();
+    expect(bg.pushType(notification({}, { type: 'push', payload: { type: 'other' } }))).toBeNull();
+  });
+
+  it('a change push checks the timetable without a second notification', async () => {
+    const m = load();
+    await m.changes.timetableLoaded(1, { events: V1, hashUrl: HASH });
+    mockFetch(() => new Response(ics(V2)));
+    const changes = await m.bg.checkTimetable({ notify: false });
+    expect(changes.map((c) => c.kind)).toEqual(['moved']);
+    expect(m.notifications.scheduled).toEqual([]);
+  });
+
+  it('sign-out stops the task, deletes the subscription and forgets the link, the snapshot and the history', async () => {
+    const m = load();
+    await m.changes.timetableLoaded(1, { events: V1, hashUrl: HASH });
+    mockFetch((_url, init) =>
+      init.method === 'POST'
+        ? json({ id: '0f8fad5b-d9cb-469f-a165-70867728950e', secret: 's'.repeat(43), status: 'active' }, { status: 201 })
+        : new Response(null, { status: 204 }),
+    );
+    await m.bg.setEdtNotifyMode('instant');
+    await m.bg.setEdtNotifyMode('periodic');
+    await m.bg.setEdtNotifyMode('instant');
     await m.history.addChanges([{ kind: 'added', event: V1[0] }]);
     await m.bg.clearEdtWatch();
     await flush();

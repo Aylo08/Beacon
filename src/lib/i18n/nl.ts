@@ -362,6 +362,7 @@ export const nl: Record<TranslationKey, string> = {
   'edtChanges.open': 'Wijzigingen bekijken',
   'edtChanges.body': 'Er zijn lessen in de komende 4 weken gewijzigd.',
   'edtNotif.body': 'Tik om de wijzigingen te zien.',
+  'edtNotif.more': '+{count} andere wijzigingen',
   'nav.changes': 'Roosterwijzigingen',
   'changes.empty': 'Geen recente wijzigingen',
   'changes.emptyHint':
@@ -380,6 +381,23 @@ export const nl: Record<TranslationKey, string> = {
     'Af en toe (iOS bepaalt wanneer, en nooit als de app geforceerd is gesloten) controleert je iPhone het gevolgde rooster bij de universiteit en laat je weten als het in de komende 4 weken verandert. Er wordt niets naar de Beacon-server gestuurd.',
   'settings.edtWatch': 'Gevolgd rooster',
   'settings.edtWatchShown': 'Het rooster in {tab}',
+  'edtNotif.refreshTitle': 'Roostermeldingen gepauzeerd',
+  'edtNotif.refreshBody': 'Open Beacon om meldingen over roosterwijzigingen te blijven krijgen.',
+  'settings.edtNotifyMode.instant': 'Direct',
+  'settings.edtNotifyHint.instant':
+    'De Beacon-server controleert het gevolgde rooster meerdere keren per uur en laat je meteen weten als het in de komende 4 weken verandert. Daarvoor ontvangt hij de exportlink van het rooster en een meldingstoken van dit apparaat. De meldingen sommen de gewijzigde lessen op.',
+  'settings.edtInstantConsentTitle': 'Directe meldingen',
+  'settings.edtInstantConsent':
+    'Om je te waarschuwen ontvangt de Beacon-server de exportlink van het gevolgde rooster (daarmee kan dat rooster worden gelezen, zonder je inloggegevens), een meldingstoken van dit apparaat en de taal van de app. Om de wijzigingen te beschrijven bewaart hij ook het vak, het lokaal en de groep van de lessen (versleuteld), en de meldingen, die de gewijzigde lessen opsommen, gaan via Apple of Google. Alles wordt verwijderd wanneer je van modus wisselt of uitlogt.',
+  'settings.edtInstantAccept': 'Inschakelen',
+  'settings.edtInstantError.noLink': 'Open eerst het gevolgde rooster in {tab} en probeer het opnieuw.',
+  'settings.edtInstantError.device': 'Directe meldingen zijn nog niet beschikbaar op dit apparaat.',
+  'settings.edtInstantError.unavailable': 'Directe meldingen zijn op dit moment niet beschikbaar. Probeer het later opnieuw.',
+  'settings.edtInstantError.timetable': 'De Beacon-server kon dit rooster niet lezen. Probeer het later opnieuw.',
+  'settings.edtInstantError.later': 'Kan de Beacon-server niet bereiken. Probeer het later opnieuw.',
+  'onboarding.privacyPush':
+    'Als je directe meldingen inschakelt, worden ook de exportlink van het gevolgde rooster en een meldingstoken naar de Beacon-server gestuurd, die het vak, het lokaal en de groep van de lessen (versleuteld) bewaart; de meldingen, die de gewijzigde lessen opsommen, gaan via Apple of Google.',
+  'settings.edtInstantError.invalid': 'De Beacon-server heeft het verzoek geweigerd. Werk Beacon bij en probeer het opnieuw.',
   'settings.edtNotifyDenied': 'Meldingen geblokkeerd: sta ze toe voor Beacon in de telefooninstellingen.',
   'settings.edtNotifyRestricted': 'Vernieuwen op de achtergrond staat uit voor Beacon: zet het aan in de telefooninstellingen.',
 };

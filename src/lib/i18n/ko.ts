@@ -357,6 +357,7 @@ export const ko: Record<TranslationKey, string> = {
   'edtChanges.open': '변경 사항 보기',
   'edtChanges.body': '앞으로 4주 동안의 수업이 변경되었습니다.',
   'edtNotif.body': '탭하여 변경 사항을 확인하세요.',
+  'edtNotif.more': '그 밖의 변경 {count}건',
   'nav.changes': '시간표 변경',
   'changes.empty': '최근 변경 사항 없음',
   'changes.emptyHint': 'Beacon은 불러올 때마다 지켜보는 시간표를 비교하고 앞으로 4주 동안의 변경 사항을 여기에 기록합니다.',
@@ -374,6 +375,23 @@ export const ko: Record<TranslationKey, string> = {
     '가끔씩(시점은 iOS가 정하며, 앱을 강제 종료한 경우에는 실행되지 않음) iPhone이 대학교에서 지켜보는 시간표를 확인하고 앞으로 4주 안에 변경되면 알려 드립니다. Beacon 서버로는 아무것도 보내지 않습니다.',
   'settings.edtWatch': '지켜보는 시간표',
   'settings.edtWatchShown': '{tab}에 표시된 시간표',
+  'edtNotif.refreshTitle': '시간표 알림 일시 중지됨',
+  'edtNotif.refreshBody': '시간표 변경 알림을 계속 받으려면 Beacon을 여세요.',
+  'settings.edtNotifyMode.instant': '즉시',
+  'settings.edtNotifyHint.instant':
+    'Beacon 서버가 지켜보는 시간표를 1시간에 여러 번 확인하고, 앞으로 4주 안에 변경되면 바로 알려 드립니다. 이를 위해 시간표의 내보내기 링크와 이 기기의 알림 토큰을 받습니다. 알림에는 변경된 수업이 나열됩니다.',
+  'settings.edtInstantConsentTitle': '즉시 알림',
+  'settings.edtInstantConsent':
+    '알림을 보내기 위해 Beacon 서버는 지켜보는 시간표의 내보내기 링크(로그인 정보 없이 이 시간표를 읽을 수 있음), 이 기기의 알림 토큰, 앱 언어를 받습니다. 변경 내용을 알려 드리기 위해 수업의 과목, 강의실, 그룹도 (암호화하여) 보관하며, 변경된 수업을 나열하는 알림은 Apple 또는 Google을 거칩니다. 모드를 바꾸거나 로그아웃하면 모두 삭제됩니다.',
+  'settings.edtInstantAccept': '켜기',
+  'settings.edtInstantError.noLink': '먼저 {tab}에서 지켜보는 시간표를 연 다음 다시 시도하세요.',
+  'settings.edtInstantError.device': '이 기기에서는 아직 즉시 알림을 사용할 수 없습니다.',
+  'settings.edtInstantError.unavailable': '지금은 즉시 알림을 사용할 수 없습니다. 나중에 다시 시도하세요.',
+  'settings.edtInstantError.timetable': 'Beacon 서버가 이 시간표를 읽지 못했습니다. 나중에 다시 시도하세요.',
+  'settings.edtInstantError.later': 'Beacon 서버에 연결할 수 없습니다. 나중에 다시 시도하세요.',
+  'onboarding.privacyPush':
+    '즉시 알림을 켜면 지켜보는 시간표의 내보내기 링크와 알림 토큰도 Beacon 서버로 전송되며, 서버는 수업의 과목, 강의실, 그룹을 (암호화하여) 보관합니다. 변경된 수업을 나열하는 알림은 Apple 또는 Google을 거칩니다.',
+  'settings.edtInstantError.invalid': 'Beacon 서버가 요청을 거부했습니다. Beacon을 업데이트한 후 다시 시도하세요.',
   'settings.edtNotifyDenied': '알림이 차단되었습니다: 휴대폰 설정에서 Beacon의 알림을 허용하세요.',
   'settings.edtNotifyRestricted': 'Beacon의 백그라운드 새로 고침이 꺼져 있습니다: 휴대폰 설정에서 켜세요.',
 };

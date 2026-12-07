@@ -362,6 +362,7 @@ export const pt: Record<TranslationKey, string> = {
   'edtChanges.open': 'Ver as alterações',
   'edtChanges.body': 'Algumas aulas das próximas 4 semanas foram alteradas.',
   'edtNotif.body': 'Toque para ver as alterações.',
+  'edtNotif.more': '+{count} outras alterações',
   'nav.changes': 'Alterações ao horário',
   'changes.empty': 'Sem alterações recentes',
   'changes.emptyHint':
@@ -380,6 +381,23 @@ export const pt: Record<TranslationKey, string> = {
     'De vez em quando (o iOS decide quando, e nunca se a app tiver sido fechada à força), o seu iPhone verifica o horário vigiado junto da universidade e avisa-o se mudar nas próximas 4 semanas. Nada é enviado para o servidor do Beacon.',
   'settings.edtWatch': 'Horário vigiado',
   'settings.edtWatchShown': 'O que aparece em {tab}',
+  'edtNotif.refreshTitle': 'Notificações do horário em pausa',
+  'edtNotif.refreshBody': 'Abra o Beacon para continuar a ser avisado das alterações de horário.',
+  'settings.edtNotifyMode.instant': 'Instantâneas',
+  'settings.edtNotifyHint.instant':
+    'O servidor do Beacon verifica o horário vigiado várias vezes por hora e avisa-o assim que mudar nas próximas 4 semanas. Para isso, recebe a ligação de exportação do horário e um token de notificações deste dispositivo. As notificações listam as aulas alteradas.',
+  'settings.edtInstantConsentTitle': 'Notificações instantâneas',
+  'settings.edtInstantConsent':
+    'Para o avisar, o servidor do Beacon receberá a ligação de exportação do horário vigiado (permite ler esse horário, sem as suas credenciais), um token de notificações deste dispositivo e o idioma da app. Para descrever as alterações, também guarda a disciplina, a sala e o grupo das aulas (cifrados), e as notificações, que listam as aulas alteradas, passam pela Apple ou pela Google. Tudo é eliminado quando mudar de modo ou terminar a sessão.',
+  'settings.edtInstantAccept': 'Ativar',
+  'settings.edtInstantError.noLink': 'Abra primeiro o horário vigiado em {tab} e tente novamente.',
+  'settings.edtInstantError.device': 'As notificações instantâneas ainda não estão disponíveis neste dispositivo.',
+  'settings.edtInstantError.unavailable': 'As notificações instantâneas estão indisponíveis de momento. Tente mais tarde.',
+  'settings.edtInstantError.timetable': 'O servidor do Beacon não conseguiu ler este horário. Tente mais tarde.',
+  'settings.edtInstantError.later': 'Não é possível contactar o servidor do Beacon. Tente mais tarde.',
+  'onboarding.privacyPush':
+    'Se ativar as notificações instantâneas, a ligação de exportação do horário vigiado e um token de notificações também são enviados para o servidor do Beacon, que guarda a disciplina, a sala e o grupo das aulas (cifrados); as notificações, que listam as aulas alteradas, passam pela Apple ou pela Google.',
+  'settings.edtInstantError.invalid': 'O servidor do Beacon recusou o pedido. Atualize o Beacon e tente novamente.',
   'settings.edtNotifyDenied': 'Notificações bloqueadas: permita-as para o Beacon nas definições do telefone.',
   'settings.edtNotifyRestricted':
     'A atualização em segundo plano está desativada para o Beacon: ative-a nas definições do telefone.',

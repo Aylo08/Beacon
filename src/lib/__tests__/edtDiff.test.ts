@@ -1,5 +1,13 @@
 import type { RoomEvent } from '../edt-core';
-import { describeChange, diffEvents, normalizeForWatch, summarizeChanges, watchWindow, WATCH_DAYS } from '../edtDiff';
+import {
+  describeChange,
+  diffEvents,
+  normalizeForWatch,
+  notificationBody,
+  summarizeChanges,
+  watchWindow,
+  WATCH_DAYS,
+} from '../edtDiff';
 import { parseIcs, toIcs } from '../ics';
 import { setLang } from '../../../tests/i18n';
 
@@ -88,5 +96,28 @@ describe('diffEvents', () => {
     // Saved a week ago: classes beyond its window (day 21 to 28 from now) weren't in it.
     const savedAt = NOW - 7 * DAY;
     expect(diffEvents(before, savedAt, [...before, event(25, 9, 'Nouveau au bout')], NOW)).toEqual([]);
+  });
+});
+
+describe('notificationBody', () => {
+  it('one line per change with an emoji and the day', () => {
+    const before = [event(1, 8, 'Maths'), event(2, 9, 'Réseaux', 'S2')];
+    const after = [event(1, 10, 'Maths'), event(3, 14, 'Projet')];
+    expect(notificationBody(diffEvents(before, NOW, after, NOW))).toBe(
+      [
+        '🔁 Mar. 8 déc. · Maths : 09:00 → 11:00',
+        '❌ Mer. 9 déc. · Annulé ou retiré : Réseaux, 10:00',
+        '➕ Jeu. 10 déc. · Nouveau : Projet, 15:00, S1',
+      ].join('\n'),
+    );
+  });
+
+  it('5 lines at most: 4 and a count beyond', () => {
+    const added = (n: number) => Array.from({ length: n }, (_, i) => event(1 + i, 8, `Cours ${i + 1}`));
+    expect(notificationBody(diffEvents([], NOW, added(5), NOW)).split('\n')).toHaveLength(5);
+    const lines = notificationBody(diffEvents([], NOW, added(7), NOW)).split('\n');
+    expect(lines).toHaveLength(5);
+    expect(lines[3]).toBe('➕ Ven. 11 déc. · Nouveau : Cours 4, 09:00, S1');
+    expect(lines[4]).toBe('+3 autres changements');
   });
 });

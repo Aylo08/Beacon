@@ -357,6 +357,7 @@ export const ja: Record<TranslationKey, string> = {
   'edtChanges.open': '変更を見る',
   'edtChanges.body': '今後4週間の授業に変更がありました。',
   'edtNotif.body': 'タップして変更を確認できます。',
+  'edtNotif.more': 'ほか {count} 件の変更',
   'nav.changes': '時間割の変更',
   'changes.empty': '最近の変更はありません',
   'changes.emptyHint': 'Beacon は読み込むたびに監視中の時間割を比較し、今後4週間の変更をここに記録します。',
@@ -374,6 +375,24 @@ export const ja: Record<TranslationKey, string> = {
     'ときどき（タイミングは iOS が決定し、アプリを強制終了した場合は行われません）、iPhone が大学で監視中の時間割を確認し、今後4週間に変更があればお知らせします。Beacon のサーバーには何も送信されません。',
   'settings.edtWatch': '監視中の時間割',
   'settings.edtWatchShown': '{tab}に表示中の時間割',
+  'edtNotif.refreshTitle': '時間割の通知を一時停止中',
+  'edtNotif.refreshBody': '時間割の変更通知を引き続き受け取るには、Beacon を開いてください。',
+  'settings.edtNotifyMode.instant': '即時',
+  'settings.edtNotifyHint.instant':
+    'Beacon のサーバーが監視中の時間割を1時間に数回確認し、今後4週間に変更があればすぐにお知らせします。そのため、時間割のエクスポートリンクとこのデバイスの通知トークンを受け取ります。通知には変更された授業が一覧で表示されます。',
+  'settings.edtInstantConsentTitle': '即時通知',
+  'settings.edtInstantConsent':
+    'お知らせのため、Beacon のサーバーは監視中の時間割のエクスポートリンク（ログイン情報なしでこの時間割を閲覧できます）、このデバイスの通知トークン、アプリの言語を受け取ります。変更内容を伝えるため、授業の科目・教室・グループも（暗号化して）保存し、変更された授業を一覧にした通知は Apple または Google を経由します。モードを変更するかログアウトすると、すべて削除されます。',
+  'settings.edtInstantAccept': 'オンにする',
+  'settings.edtInstantError.noLink': 'まず{tab}で監視中の時間割を開いてから、もう一度お試しください。',
+  'settings.edtInstantError.device': 'このデバイスでは即時通知はまだ利用できません。',
+  'settings.edtInstantError.unavailable': '現在、即時通知は利用できません。後でもう一度お試しください。',
+  'settings.edtInstantError.timetable': 'Beacon のサーバーがこの時間割を読み込めませんでした。後でもう一度お試しください。',
+  'settings.edtInstantError.later': 'Beacon のサーバーに接続できません。後でもう一度お試しください。',
+  'onboarding.privacyPush':
+    '即時通知をオンにすると、監視中の時間割のエクスポートリンクと通知トークンも Beacon のサーバーに送信され、サーバーは授業の科目・教室・グループを（暗号化して）保存します。変更された授業を一覧にした通知は Apple または Google を経由します。',
+  'settings.edtInstantError.invalid':
+    'Beacon のサーバーがリクエストを拒否しました。Beacon を更新してから、もう一度お試しください。',
   'settings.edtNotifyDenied': '通知がブロックされています：電話の設定で Beacon の通知を許可してください。',
   'settings.edtNotifyRestricted': 'Beacon のバックグラウンド更新がオフです：電話の設定でオンにしてください。',
 };

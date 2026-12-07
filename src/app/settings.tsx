@@ -15,6 +15,7 @@ import { OptionSheet } from '../components/OptionSheet';
 import { UpdateSettings } from '../components/UpdateSettings';
 import { setDebugPanel, setTestAlerts, useDebug } from '../lib/debugOverride';
 import { wipeAllData } from '../debug/wipe';
+import { PushToken } from '../debug/PushToken';
 import { MockApiControls } from '../components/MockApi';
 import { useSession } from '../lib/sessionContext';
 import { BRAND, makeStyles, useAppTheme } from '../lib/theme';
@@ -194,6 +195,7 @@ export default function SettingsScreen() {
             }}
             onClose={() => setDebugLangOpen(false)}
           />
+          <PushToken />
           {/* Switching signs out: back to the onboarding, like the logout button. */}
           <MockApiControls onSwitched={() => router.dismissAll()} />
           {updatesSupported && (

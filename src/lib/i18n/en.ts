@@ -386,6 +386,7 @@ export const en: Record<TranslationKey, string> = {
   'edtChanges.open': 'See the changes',
   'edtChanges.body': 'Some classes in the next 4 weeks have changed.',
   'edtNotif.body': 'Tap to see the changes.',
+  'edtNotif.more': '+{count} more changes',
   'nav.changes': 'Timetable changes',
   'changes.empty': 'No recent changes',
   'changes.emptyHint':
@@ -404,6 +405,23 @@ export const en: Record<TranslationKey, string> = {
     'From time to time (iOS decides when, and never after the app was force-quit), your iPhone checks the watched timetable with the university and lets you know if it changes in the next 4 weeks. Nothing is sent to the Beacon server.',
   'settings.edtWatch': 'Watched timetable',
   'settings.edtWatchShown': 'The one shown in {tab}',
+  'edtNotif.refreshTitle': 'Timetable notifications paused',
+  'edtNotif.refreshBody': 'Open Beacon to keep getting notified of timetable changes.',
+  'settings.edtNotifyMode.instant': 'Instant',
+  'settings.edtNotifyHint.instant':
+    'The Beacon server checks the watched timetable several times an hour and lets you know as soon as it changes in the next 4 weeks. For this it receives the timetable’s export link and a notification token for this device. Notifications list the changed classes.',
+  'settings.edtInstantConsentTitle': 'Instant notifications',
+  'settings.edtInstantConsent':
+    'To notify you, the Beacon server will receive the export link of the watched timetable (it gives read access to that timetable, without your credentials), a notification token for this device and the app language. To describe the changes, it also keeps the subject, room and group of the classes (encrypted), and the notifications, which list the changed classes, go through Apple or Google. All of this is deleted when you switch modes or sign out.',
+  'settings.edtInstantAccept': 'Turn on',
+  'settings.edtInstantError.noLink': 'Open the watched timetable in {tab} first, then try again.',
+  'settings.edtInstantError.device': 'Instant notifications aren’t available on this device yet.',
+  'settings.edtInstantError.unavailable': 'Instant notifications are unavailable right now. Try again later.',
+  'settings.edtInstantError.timetable': 'The Beacon server couldn’t read this timetable. Try again later.',
+  'settings.edtInstantError.later': 'Can’t reach the Beacon server. Try again later.',
+  'onboarding.privacyPush':
+    'If you turn on instant notifications, the export link of the watched timetable and a notification token are also sent to the Beacon server, which keeps the subject, room and group of the classes (encrypted); the notifications, which list the changed classes, go through Apple or Google.',
+  'settings.edtInstantError.invalid': 'The Beacon server refused the request. Update Beacon, then try again.',
   'settings.edtNotifyDenied': 'Notifications are blocked: allow them for Beacon in the phone settings.',
   'settings.edtNotifyRestricted': 'Background refresh is off for Beacon: turn it on in the phone settings.',
 };

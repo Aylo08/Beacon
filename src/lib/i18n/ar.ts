@@ -356,6 +356,7 @@ export const ar: Record<TranslationKey, string> = {
   'edtChanges.open': 'عرض التغييرات',
   'edtChanges.body': 'تغيّرت بعض الحصص في الأسابيع الأربعة القادمة.',
   'edtNotif.body': 'اضغط لعرض التغييرات.',
+  'edtNotif.more': 'تغييرات أخرى: {count}',
   'nav.changes': 'تغييرات الجدول الدراسي',
   'changes.empty': 'لا توجد تغييرات حديثة',
   'changes.emptyHint': 'يقارن Beacon الجدول المُتابَع في كل تحميل ويسجّل هنا ما يتغيّر في الأسابيع الأربعة القادمة.',
@@ -373,6 +374,23 @@ export const ar: Record<TranslationKey, string> = {
     'من حين لآخر (يقرّر iOS التوقيت، ولا يحدث ذلك أبدًا إذا أُغلق التطبيق قسرًا)، يتحقق جهاز iPhone من الجدول المُتابَع لدى الجامعة ويُعلمك إذا تغيّر في الأسابيع الأربعة القادمة. لا يُرسل أي شيء إلى خادم Beacon.',
   'settings.edtWatch': 'الجدول المُتابَع',
   'settings.edtWatchShown': 'المعروض في {tab}',
+  'edtNotif.refreshTitle': 'إشعارات الجدول الدراسي متوقفة مؤقتًا',
+  'edtNotif.refreshBody': 'افتح Beacon لمواصلة تلقي تغييرات الجدول الدراسي.',
+  'settings.edtNotifyMode.instant': 'فورية',
+  'settings.edtNotifyHint.instant':
+    'يتحقق خادم Beacon من الجدول المُتابَع عدة مرات في الساعة ويُعلمك فور تغيّره في الأسابيع الأربعة القادمة. ولهذا يتلقى رابط تصدير الجدول ورمز إشعارات لهذا الجهاز. تسرد الإشعارات الحصص المعدّلة.',
+  'settings.edtInstantConsentTitle': 'إشعارات فورية',
+  'settings.edtInstantConsent':
+    'لإعلامك، سيتلقى خادم Beacon رابط تصدير الجدول المُتابَع (يتيح قراءة هذا الجدول دون بيانات تسجيل دخولك)، ورمز إشعارات لهذا الجهاز، ولغة التطبيق. ولوصف التغييرات، يحتفظ أيضًا بمادة الحصص وقاعتها ومجموعتها (مشفّرة)، وتمرّ الإشعارات التي تسرد الحصص المعدّلة عبر Apple أو Google. يُحذف كل ذلك عند تغيير الوضع أو تسجيل الخروج.',
+  'settings.edtInstantAccept': 'تفعيل',
+  'settings.edtInstantError.noLink': 'افتح الجدول المُتابَع في {tab} أولًا، ثم حاول مجددًا.',
+  'settings.edtInstantError.device': 'الإشعارات الفورية غير متاحة على هذا الجهاز بعد.',
+  'settings.edtInstantError.unavailable': 'الإشعارات الفورية غير متاحة حاليًا. حاول لاحقًا.',
+  'settings.edtInstantError.timetable': 'تعذّر على خادم Beacon قراءة هذا الجدول. حاول لاحقًا.',
+  'settings.edtInstantError.later': 'تعذّر الاتصال بخادم Beacon. حاول لاحقًا.',
+  'onboarding.privacyPush':
+    'إذا فعّلت الإشعارات الفورية، يُرسل أيضًا رابط تصدير الجدول المُتابَع ورمز إشعارات إلى خادم Beacon، الذي يحتفظ بمادة الحصص وقاعتها ومجموعتها (مشفّرة)؛ وتمرّ الإشعارات التي تسرد الحصص المعدّلة عبر Apple أو Google.',
+  'settings.edtInstantError.invalid': 'رفض خادم Beacon الطلب. حدّث Beacon ثم حاول مجددًا.',
   'settings.edtNotifyDenied': 'الإشعارات محظورة: اسمح بها لتطبيق Beacon في إعدادات الهاتف.',
   'settings.edtNotifyRestricted': 'التحديث في الخلفية معطّل لتطبيق Beacon: فعّله في إعدادات الهاتف.',
 };

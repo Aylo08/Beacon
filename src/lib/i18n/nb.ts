@@ -359,6 +359,7 @@ export const nb: Record<TranslationKey, string> = {
   'edtChanges.open': 'Se endringene',
   'edtChanges.body': 'Timer de neste 4 ukene er endret.',
   'edtNotif.body': 'Trykk for å se endringene.',
+  'edtNotif.more': '+{count} endringer til',
   'nav.changes': 'Timeplanendringer',
   'changes.empty': 'Ingen nylige endringer',
   'changes.emptyHint':
@@ -377,6 +378,23 @@ export const nb: Record<TranslationKey, string> = {
     'Av og til (iOS bestemmer når, og aldri hvis appen er tvangsavsluttet) sjekker iPhonen din den overvåkede timeplanen hos universitetet og varsler deg hvis den endres de neste 4 ukene. Ingenting sendes til Beacon-serveren.',
   'settings.edtWatch': 'Overvåket timeplan',
   'settings.edtWatchShown': 'Den som vises i {tab}',
+  'edtNotif.refreshTitle': 'Timeplanvarsler satt på pause',
+  'edtNotif.refreshBody': 'Åpne Beacon for å fortsatt få varsler om endringer i timeplanen.',
+  'settings.edtNotifyMode.instant': 'Umiddelbart',
+  'settings.edtNotifyHint.instant':
+    'Beacon-serveren sjekker den overvåkede timeplanen flere ganger i timen og varsler deg så snart den endres de neste 4 ukene. Derfor mottar den eksportlenken til timeplanen og et varslingstoken for denne enheten. Varslene lister opp de endrede timene.',
+  'settings.edtInstantConsentTitle': 'Umiddelbare varsler',
+  'settings.edtInstantConsent':
+    'For å varsle deg mottar Beacon-serveren eksportlenken til den overvåkede timeplanen (den gir lesetilgang til timeplanen, uten påloggingsopplysningene dine), et varslingstoken for denne enheten og språket i appen. For å beskrive endringene lagrer den også fag, rom og gruppe for timene (kryptert), og varslene, som lister opp de endrede timene, går via Apple eller Google. Alt slettes når du bytter modus eller logger ut.',
+  'settings.edtInstantAccept': 'Slå på',
+  'settings.edtInstantError.noLink': 'Åpne først den overvåkede timeplanen i {tab}, og prøv igjen.',
+  'settings.edtInstantError.device': 'Umiddelbare varsler er ikke tilgjengelige på denne enheten ennå.',
+  'settings.edtInstantError.unavailable': 'Umiddelbare varsler er ikke tilgjengelige akkurat nå. Prøv igjen senere.',
+  'settings.edtInstantError.timetable': 'Beacon-serveren kunne ikke lese denne timeplanen. Prøv igjen senere.',
+  'settings.edtInstantError.later': 'Får ikke kontakt med Beacon-serveren. Prøv igjen senere.',
+  'onboarding.privacyPush':
+    'Hvis du slår på umiddelbare varsler, sendes også eksportlenken til den overvåkede timeplanen og et varslingstoken til Beacon-serveren, som lagrer fag, rom og gruppe for timene (kryptert); varslene, som lister opp de endrede timene, går via Apple eller Google.',
+  'settings.edtInstantError.invalid': 'Beacon-serveren avviste forespørselen. Oppdater Beacon, og prøv igjen.',
   'settings.edtNotifyDenied': 'Varsler er blokkert: tillat dem for Beacon i telefonens innstillinger.',
   'settings.edtNotifyRestricted': 'Bakgrunnsoppdatering er slått av for Beacon: slå den på i telefonens innstillinger.',
 };

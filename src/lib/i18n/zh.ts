@@ -352,6 +352,7 @@ export const zh: Record<TranslationKey, string> = {
   'edtChanges.open': '查看变化',
   'edtChanges.body': '未来 4 周的部分课程有变化。',
   'edtNotif.body': '点按查看变化。',
+  'edtNotif.more': '另有 {count} 项变化',
   'nav.changes': '课表变化',
   'changes.empty': '暂无变化',
   'changes.emptyHint': 'Beacon 每次加载时都会比较所关注的课表，并在此记录未来 4 周内的变化。',
@@ -369,6 +370,23 @@ export const zh: Record<TranslationKey, string> = {
     '不定时（由 iOS 决定时间，若应用被强制退出则不会进行），你的 iPhone 会向学校查询所关注的课表，若未来 4 周内有变化就会提醒你。不会向 Beacon 服务器发送任何内容。',
   'settings.edtWatch': '关注的课表',
   'settings.edtWatchShown': '{tab}中显示的课表',
+  'edtNotif.refreshTitle': '课表通知已暂停',
+  'edtNotif.refreshBody': '打开 Beacon，以继续接收课表变化提醒。',
+  'settings.edtNotifyMode.instant': '即时',
+  'settings.edtNotifyHint.instant':
+    'Beacon 服务器每小时多次检查所关注的课表，一旦未来 4 周内有变化就立即提醒你。为此，它会接收课表的导出链接和本设备的通知令牌。通知会列出变动的课程。',
+  'settings.edtInstantConsentTitle': '即时通知',
+  'settings.edtInstantConsent':
+    '为了提醒你，Beacon 服务器将接收所关注课表的导出链接（无需你的登录信息即可读取该课表）、本设备的通知令牌和应用语言。为了描述变化，它还会保存课程的科目、教室和班组（已加密），列出变动课程的通知会经由 Apple 或 Google 发送。切换模式或退出登录时，这些信息会全部删除。',
+  'settings.edtInstantAccept': '开启',
+  'settings.edtInstantError.noLink': '请先在{tab}中打开所关注的课表，然后重试。',
+  'settings.edtInstantError.device': '此设备暂不支持即时通知。',
+  'settings.edtInstantError.unavailable': '即时通知暂时不可用，请稍后再试。',
+  'settings.edtInstantError.timetable': 'Beacon 服务器无法读取此课表，请稍后再试。',
+  'settings.edtInstantError.later': '无法连接 Beacon 服务器，请稍后再试。',
+  'onboarding.privacyPush':
+    '如果开启即时通知，所关注课表的导出链接和一个通知令牌也会发送到 Beacon 服务器，服务器会保存课程的科目、教室和班组（已加密）；列出变动课程的通知会经由 Apple 或 Google 发送。',
+  'settings.edtInstantError.invalid': 'Beacon 服务器拒绝了请求。请更新 Beacon 后重试。',
   'settings.edtNotifyDenied': '通知已被阻止：请在手机设置中允许 Beacon 发送通知。',
   'settings.edtNotifyRestricted': 'Beacon 的后台刷新已关闭：请在手机设置中开启。',
 };

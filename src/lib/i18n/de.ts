@@ -361,6 +361,7 @@ export const de: Record<TranslationKey, string> = {
   'edtChanges.open': 'Änderungen ansehen',
   'edtChanges.body': 'Kurse in den nächsten 4 Wochen wurden geändert.',
   'edtNotif.body': 'Tippen Sie, um die Änderungen zu sehen.',
+  'edtNotif.more': '+{count} weitere Änderungen',
   'nav.changes': 'Stundenplanänderungen',
   'changes.empty': 'Keine aktuellen Änderungen',
   'changes.emptyHint':
@@ -379,6 +380,26 @@ export const de: Record<TranslationKey, string> = {
     'Ab und zu (iOS entscheidet, wann, und nie nachdem die App zwangsweise beendet wurde) prüft Ihr iPhone den beobachteten Stundenplan bei der Universität und benachrichtigt Sie, wenn er sich in den nächsten 4 Wochen ändert. Es wird nichts an den Beacon-Server gesendet.',
   'settings.edtWatch': 'Beobachteter Stundenplan',
   'settings.edtWatchShown': 'Der in {tab} angezeigte',
+  'edtNotif.refreshTitle': 'Stundenplan-Benachrichtigungen pausiert',
+  'edtNotif.refreshBody': 'Öffnen Sie Beacon, um weiterhin über Stundenplanänderungen informiert zu werden.',
+  'settings.edtNotifyMode.instant': 'Sofort',
+  'settings.edtNotifyHint.instant':
+    'Der Beacon-Server prüft den beobachteten Stundenplan mehrmals pro Stunde und benachrichtigt Sie, sobald er sich in den nächsten 4 Wochen ändert. Dafür erhält er den Exportlink des Stundenplans und ein Benachrichtigungstoken dieses Geräts. Die Benachrichtigungen listen die geänderten Kurse auf.',
+  'settings.edtInstantConsentTitle': 'Sofortige Benachrichtigungen',
+  'settings.edtInstantConsent':
+    'Um Sie zu benachrichtigen, erhält der Beacon-Server den Exportlink des beobachteten Stundenplans (er erlaubt das Lesen dieses Stundenplans, ohne Ihre Zugangsdaten), ein Benachrichtigungstoken dieses Geräts und die Sprache der App. Um die Änderungen zu beschreiben, speichert er außerdem Fach, Raum und Gruppe der Kurse (verschlüsselt), und die Benachrichtigungen, die die geänderten Kurse auflisten, laufen über Apple oder Google. Alles wird gelöscht, wenn Sie den Modus wechseln oder sich abmelden.',
+  'settings.edtInstantAccept': 'Aktivieren',
+  'settings.edtInstantError.noLink': 'Öffnen Sie zuerst den beobachteten Stundenplan in {tab} und versuchen Sie es dann erneut.',
+  'settings.edtInstantError.device': 'Sofortige Benachrichtigungen sind auf diesem Gerät noch nicht verfügbar.',
+  'settings.edtInstantError.unavailable':
+    'Sofortige Benachrichtigungen sind derzeit nicht verfügbar. Versuchen Sie es später erneut.',
+  'settings.edtInstantError.timetable':
+    'Der Beacon-Server konnte diesen Stundenplan nicht lesen. Versuchen Sie es später erneut.',
+  'settings.edtInstantError.later': 'Der Beacon-Server ist nicht erreichbar. Versuchen Sie es später erneut.',
+  'onboarding.privacyPush':
+    'Wenn Sie sofortige Benachrichtigungen aktivieren, werden auch der Exportlink des beobachteten Stundenplans und ein Benachrichtigungstoken an den Beacon-Server gesendet, der Fach, Raum und Gruppe der Kurse (verschlüsselt) speichert; die Benachrichtigungen, die die geänderten Kurse auflisten, laufen über Apple oder Google.',
+  'settings.edtInstantError.invalid':
+    'Der Beacon-Server hat die Anfrage abgelehnt. Aktualisieren Sie Beacon und versuchen Sie es erneut.',
   'settings.edtNotifyDenied': 'Benachrichtigungen blockiert: Erlauben Sie sie für Beacon in den Telefoneinstellungen.',
   'settings.edtNotifyRestricted':
     'Hintergrundaktualisierung ist für Beacon deaktiviert: Aktivieren Sie sie in den Telefoneinstellungen.',

@@ -136,6 +136,28 @@ export function describeChange(c: TimetableChange): string {
 /** Same as describeChange, prefixed with the day ("Mar. 3 déc. · …"), for notifications. */
 export const describeChangeWithDay = (c: TimetableChange) => `${shortDayLabel(changeDay(c))} · ${describeChange(c)}`;
 
+/** Emoji in front of each line of a change notification (the history screen uses icons instead). */
+export const CHANGE_EMOJI: Record<TimetableChange['kind'], string> = {
+  added: '➕',
+  cancelled: '❌',
+  removed: '❌',
+  moved: '🔁',
+};
+
+/** Lines in one notification: all of them up to this, else one less and a "+N more" line. */
+export const NOTIFICATION_LINES = 5;
+
+/**
+ * Body of a change notification: "🔁 Mar. 3 déc. · Réseaux : 10:00 → 11:00", one line per change. The Beacon
+ * server builds the same lines for instant pushes from the templates in edtPush.ts (`detailTexts`).
+ */
+export function notificationBody(changes: TimetableChange[]): string {
+  const shown = changes.length <= NOTIFICATION_LINES ? changes : changes.slice(0, NOTIFICATION_LINES - 1);
+  const lines = shown.map((c) => `${CHANGE_EMOJI[c.kind]} ${describeChangeWithDay(c)}`);
+  if (shown.length < changes.length) lines.push(t('edtNotif.more', { count: changes.length - shown.length }));
+  return lines.join('\n');
+}
+
 /** "2 cours déplacés, 1 annulé": counts per kind, for the alert title. */
 export function summarizeChanges(changes: TimetableChange[]): string {
   const counts = { moved: 0, cancelled: 0, added: 0, removed: 0 };

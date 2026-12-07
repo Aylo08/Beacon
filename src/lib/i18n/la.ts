@@ -362,6 +362,7 @@ export const la: Record<TranslationKey, string> = {
   'edtChanges.open': 'Mutationes vide',
   'edtChanges.body': 'Scholae quaedam quattuor proximarum hebdomadum mutatae sunt.',
   'edtNotif.body': 'Tange ut mutationes videas.',
+  'edtNotif.more': 'Aliae mutationes: {count}',
   'nav.changes': 'Mutationes ordinis',
   'changes.empty': 'Nullae mutationes recentes',
   'changes.emptyHint':
@@ -380,6 +381,23 @@ export const la: Record<TranslationKey, string> = {
     'Interdum (iOS tempus eligit, numquam autem si applicatio vi clausa est) iPhone tuum ordinem observatum apud universitatem inspicit et te monet, si intra quattuor proximas hebdomadas mutatur. Nihil ad servitorem Beacon mittitur.',
   'settings.edtWatch': 'Ordo observatus',
   'settings.edtWatchShown': 'Is qui in {tab} ostenditur',
+  'edtNotif.refreshTitle': 'Notificationes ordinis intermissae',
+  'edtNotif.refreshBody': 'Aperi Beacon, ut de mutationibus ordinis certior fieri pergas.',
+  'settings.edtNotifyMode.instant': 'Statim',
+  'settings.edtNotifyHint.instant':
+    'Servitor Beacon ordinem observatum saepius in hora inspicit et te statim monet, si intra quattuor proximas hebdomadas mutatur. Ad hoc nexum exportationis ordinis et signum notificationum huius machinae accipit. Notificationes lectiones mutatas enumerant.',
+  'settings.edtInstantConsentTitle': 'Notificationes statim',
+  'settings.edtInstantConsent':
+    'Ut te moneat, servitor Beacon accipiet nexum exportationis ordinis observati (per quem hic ordo legi potest sine tuis signis accessus), signum notificationum huius machinae et linguam applicationis. Ut mutationes describat, etiam materiam, conclave et gregem lectionum (cifrata) servat, et notificationes, quae lectiones mutatas enumerant, per Apple vel Google mittuntur. Omnia delentur, cum modum mutas vel exis.',
+  'settings.edtInstantAccept': 'Activa',
+  'settings.edtInstantError.noLink': 'Primum ordinem observatum in {tab} aperi, deinde iterum conare.',
+  'settings.edtInstantError.device': 'Notificationes statim in hac machina nondum praesto sunt.',
+  'settings.edtInstantError.unavailable': 'Notificationes statim nunc praesto non sunt. Postea iterum conare.',
+  'settings.edtInstantError.timetable': 'Servitor Beacon hunc ordinem legere non potuit. Postea iterum conare.',
+  'settings.edtInstantError.later': 'Servitor Beacon attingi non potest. Postea iterum conare.',
+  'onboarding.privacyPush':
+    'Si notificationes statim activas, etiam nexus exportationis ordinis observati et signum notificationum ad servitorem Beacon mittuntur, qui materiam, conclave et gregem lectionum (cifrata) servat; notificationes, quae lectiones mutatas enumerant, per Apple vel Google mittuntur.',
+  'settings.edtInstantError.invalid': 'Servitor Beacon petitionem reiecit. Beacon renova, deinde iterum conare.',
   'settings.edtNotifyDenied': 'Nuntii prohibiti sunt: eos Beacon permitte in optionibus telephoni.',
   'settings.edtNotifyRestricted': 'Renovatio in recessu Beacon exstincta est: eam accende in optionibus telephoni.',
 };

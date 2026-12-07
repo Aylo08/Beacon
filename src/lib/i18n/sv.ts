@@ -358,6 +358,7 @@ export const sv: Record<TranslationKey, string> = {
   'edtChanges.open': 'Visa ändringarna',
   'edtChanges.body': 'Lektioner under de kommande 4 veckorna har ändrats.',
   'edtNotif.body': 'Tryck för att se ändringarna.',
+  'edtNotif.more': '+{count} ändringar till',
   'nav.changes': 'Schemaändringar',
   'changes.empty': 'Inga nya ändringar',
   'changes.emptyHint':
@@ -376,6 +377,23 @@ export const sv: Record<TranslationKey, string> = {
     'Då och då (iOS bestämmer när, och aldrig om appen har tvångsavslutats) kontrollerar din iPhone det bevakade schemat hos universitetet och meddelar dig om det ändras under de kommande 4 veckorna. Inget skickas till Beacon-servern.',
   'settings.edtWatch': 'Bevakat schema',
   'settings.edtWatchShown': 'Det som visas i {tab}',
+  'edtNotif.refreshTitle': 'Schemaaviseringar pausade',
+  'edtNotif.refreshBody': 'Öppna Beacon för att fortsätta få aviseringar om schemaändringar.',
+  'settings.edtNotifyMode.instant': 'Direkt',
+  'settings.edtNotifyHint.instant':
+    'Beacon-servern kontrollerar det bevakade schemat flera gånger i timmen och meddelar dig så fort det ändras under de kommande 4 veckorna. Därför tar den emot schemats exportlänk och en aviseringstoken för den här enheten. Aviseringarna listar de ändrade lektionerna.',
+  'settings.edtInstantConsentTitle': 'Direkta aviseringar',
+  'settings.edtInstantConsent':
+    'För att kunna meddela dig tar Beacon-servern emot exportlänken till det bevakade schemat (den ger läsåtkomst till schemat, utan dina inloggningsuppgifter), en aviseringstoken för den här enheten och appens språk. För att beskriva ändringarna sparar den också ämne, sal och grupp för lektionerna (krypterade), och aviseringarna, som listar de ändrade lektionerna, går via Apple eller Google. Allt raderas när du byter läge eller loggar ut.',
+  'settings.edtInstantAccept': 'Slå på',
+  'settings.edtInstantError.noLink': 'Öppna först det bevakade schemat i {tab} och försök sedan igen.',
+  'settings.edtInstantError.device': 'Direkta aviseringar är inte tillgängliga på den här enheten än.',
+  'settings.edtInstantError.unavailable': 'Direkta aviseringar är inte tillgängliga just nu. Försök igen senare.',
+  'settings.edtInstantError.timetable': 'Beacon-servern kunde inte läsa det här schemat. Försök igen senare.',
+  'settings.edtInstantError.later': 'Det går inte att nå Beacon-servern. Försök igen senare.',
+  'onboarding.privacyPush':
+    'Om du slår på direkta aviseringar skickas även exportlänken till det bevakade schemat och en aviseringstoken till Beacon-servern, som sparar ämne, sal och grupp för lektionerna (krypterade); aviseringarna, som listar de ändrade lektionerna, går via Apple eller Google.',
+  'settings.edtInstantError.invalid': 'Beacon-servern avvisade begäran. Uppdatera Beacon och försök igen.',
   'settings.edtNotifyDenied': 'Notiser blockerade: tillåt dem för Beacon i telefonens inställningar.',
   'settings.edtNotifyRestricted': 'Uppdatering i bakgrunden är avstängd för Beacon: slå på den i telefonens inställningar.',
 };

@@ -40,8 +40,9 @@ Never answer from memory.
   maintainer before adding a new endpoint.
 - **Privacy promises are user-facing text** (onboarding): credentials are typed on the official pages,
   stored in the device keychain and only sent to the official services; location is never stored or
-  sent; the only thing sent to the Beacon server is the daily anonymous statistics ping (opt-out in
-  Réglages). Keep the text true if you change what the app sends, and keep the iOS privacy manifest
+  sent; the Beacon server only gets the daily anonymous statistics ping (opt-out in Réglages) and, when
+  the user turns on instant timetable notifications (consent dialog), the export link of the watched
+  timetable, a push token, the language and the notification texts. Keep the text true if you change what the app sends, and keep the iOS privacy manifest
   (`ios.privacyManifests` in `app.json`), the App Store privacy labels and the hosted privacy policy in sync.
 - iOS permission texts: French in the plugin options in `app.json`, translations in `locales/<lang>.json`
   (`ios` key, one file per iOS language). A new permission needs a text in every file.
@@ -124,14 +125,31 @@ changed", Mon EDT's history button, notification taps).
 - `src/lib/edtChanges.ts`: foreground loads of the watched timetable (`personalData.tsx`, which also fetches it when
   it isn't the one shown) → diff with the snapshot → `src/lib/edtHistory.ts` (`Paths.document/edt-changes.json`, 50
   entries / 90 days, unread = newer than the last opening of the screen).
-- `src/lib/edtBackground.ts`: notification mode `edt_notify_mode` (`off` | `periodic`). Periodic =
+- `src/lib/edtBackground.ts`: notification mode `edt_notify_mode` (`off` | `periodic` | `instant`). Periodic =
   `expo-background-task` task `beacon-edt-check`, every ≥ 120 min (the OS decides; iOS rarely, never after a
   force-quit), one request to the ICS export (no token, no CAS login, works on a locked iPhone), diff, history,
-  **generic** local notification (`expo-notifications`, Android channel `timetable`, icon
+  local notification listing the changes (`notificationBody` in `edtDiff.ts`: one line per change with an emoji
+  ➕ / ❌ / 🔁 and the day, at most 5) (`expo-notifications`, Android channel `timetable`, icon
   `assets/notification-icon.png` from the icon generator) opening `/changes`. Nothing sent to the Beacon server.
   Dev tools in Réglages → Développement (simulate a change, run the check, trigger the OS task).
-- Planned "instant" mode (push from the Beacon server, APNs / FCM): see the `notify` module of BeaconServer. It will
-  send the export link to the server: update the privacy texts, policy and labels with it.
+- `src/lib/edtPush.ts`: instant mode = a subscription to the `notify` module of BeaconServer (`/v1/notify/subscriptions`:
+  POST, PUT with the changed fields or `{}` once a day as heartbeat, DELETE; `{id, secret}` in the keychain, deletions
+  retried until confirmed; a saved subscription is reused, e.g. after an iOS reinstall). Sends the export link, the
+  native push token (`getDevicePushTokenAsync`: APNs hex / FCM), `apnsEnv` (`sandbox` in dev builds, `production`
+  otherwise) + bundle ID, the language, the 4 notification texts already translated, the line templates of
+  detailed pushes (`details`: the `edtChanges.*` texts with an emoji and `{day}`, `edtNotif.more`, the Intl locale,
+  Latin / Ancient Greek day and month names) and the app version. Kept in
+  step on launch, back to the foreground, new push token and new link (`setLinkListener` in `edtChanges.ts`);
+  `status: 'refresh'` marks the link broken so the next foreground load replaces it. The server polls the export and
+  sends a push listing the changed classes, built like `notificationBody` from those templates (the server keeps
+  each class's subject, room and group encrypted for that; generic text if it lacks anything) (`type` `edt-change` /
+  `edt-refresh` at the APNs payload root / in FCM `data`): a tap
+  opens `/changes`, and an `edt-change` push (tapped or received in the foreground) runs
+  `checkTimetable({ notify: false })` so the history has the details. Not offered in demo mode or without a server.
+  Needs `enableRemoteNotifications` (expo-notifications plugin, `aps-environment` entitlement) and, on Android,
+  `google-services.json` (see CI). Dev builds show the push token in Réglages → Développement (tap to copy) for
+  Apple's Push Notifications Console. Changing what is sent means changing `settings.edtInstantConsent`,
+  `settings.edtNotifyHint.instant` and `onboarding.privacyPush` in every language, the privacy manifest and policy.
 
 ## Code map
 
@@ -157,7 +175,7 @@ app.json / app.config.ts config; BEACON_PERSONAL_BUILD=1 → iOS bundle id with 
 ## Beacon server
 
 `GeoffreyGx/BeaconServer` (usually checked out at `../BeaconServer`) hosts what the university can't:
-anonymous statistics and static content. The app finds it through `EXPO_PUBLIC_BEACON_API_URL`
+anonymous statistics, static content and timetable change pushes (`edtPush.ts` above). The app finds it through `EXPO_PUBLIC_BEACON_API_URL`
 (`.env.local`, see `.env.example`); unset → every server feature is off and nothing is sent.
 
 - `src/lib/beaconApi.ts`: base URL + `beaconRequest()` (timeout).

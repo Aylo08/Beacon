@@ -361,6 +361,7 @@ export const fi: Record<TranslationKey, string> = {
   'edtChanges.open': 'Näytä muutokset',
   'edtChanges.body': 'Seuraavien 4 viikon tunteja on muutettu.',
   'edtNotif.body': 'Napauta nähdäksesi muutokset.',
+  'edtNotif.more': 'Muita muutoksia: {count}',
   'nav.changes': 'Lukujärjestyksen muutokset',
   'changes.empty': 'Ei viimeaikaisia muutoksia',
   'changes.emptyHint':
@@ -379,6 +380,23 @@ export const fi: Record<TranslationKey, string> = {
     'Silloin tällöin (iOS päättää milloin, eikä koskaan, jos sovellus on suljettu pakolla) iPhonesi tarkistaa seuratun lukujärjestyksen yliopistolta ja ilmoittaa, jos se muuttuu seuraavien 4 viikon aikana. Beaconin palvelimelle ei lähetetä mitään.',
   'settings.edtWatch': 'Seurattu lukujärjestys',
   'settings.edtWatchShown': 'Se, joka näkyy kohdassa {tab}',
+  'edtNotif.refreshTitle': 'Lukujärjestysilmoitukset tauolla',
+  'edtNotif.refreshBody': 'Avaa Beacon, niin saat jatkossakin ilmoitukset lukujärjestyksen muutoksista.',
+  'settings.edtNotifyMode.instant': 'Heti',
+  'settings.edtNotifyHint.instant':
+    'Beaconin palvelin tarkistaa seuratun lukujärjestyksen useita kertoja tunnissa ja ilmoittaa heti, kun se muuttuu seuraavien 4 viikon aikana. Tätä varten se saa lukujärjestyksen vientilinkin ja tämän laitteen ilmoitustunnuksen. Ilmoituksissa luetellaan muuttuneet tunnit.',
+  'settings.edtInstantConsentTitle': 'Välittömät ilmoitukset',
+  'settings.edtInstantConsent':
+    'Ilmoittaakseen sinulle Beaconin palvelin saa seuratun lukujärjestyksen vientilinkin (sillä voi lukea tämän lukujärjestyksen ilman tunnuksiasi), tämän laitteen ilmoitustunnuksen ja sovelluksen kielen. Muutosten kuvaamiseksi se tallentaa myös tuntien oppiaineen, salin ja ryhmän (salattuina), ja ilmoitukset, joissa muuttuneet tunnit luetellaan, kulkevat Applen tai Googlen kautta. Kaikki poistetaan, kun vaihdat tilaa tai kirjaudut ulos.',
+  'settings.edtInstantAccept': 'Ota käyttöön',
+  'settings.edtInstantError.noLink': 'Avaa ensin seurattu lukujärjestys kohdassa {tab} ja yritä sitten uudelleen.',
+  'settings.edtInstantError.device': 'Välittömät ilmoitukset eivät ole vielä käytettävissä tällä laitteella.',
+  'settings.edtInstantError.unavailable': 'Välittömät ilmoitukset eivät ole juuri nyt käytettävissä. Yritä myöhemmin uudelleen.',
+  'settings.edtInstantError.timetable': 'Beaconin palvelin ei voinut lukea tätä lukujärjestystä. Yritä myöhemmin uudelleen.',
+  'settings.edtInstantError.later': 'Beaconin palvelimeen ei saada yhteyttä. Yritä myöhemmin uudelleen.',
+  'onboarding.privacyPush':
+    'Jos otat välittömät ilmoitukset käyttöön, Beaconin palvelimelle lähetetään myös seuratun lukujärjestyksen vientilinkki ja ilmoitustunnus; palvelin tallentaa tuntien oppiaineen, salin ja ryhmän (salattuina), ja ilmoitukset, joissa muuttuneet tunnit luetellaan, kulkevat Applen tai Googlen kautta.',
+  'settings.edtInstantError.invalid': 'Beaconin palvelin hylkäsi pyynnön. Päivitä Beacon ja yritä uudelleen.',
   'settings.edtNotifyDenied': 'Ilmoitukset estetty: salli ne Beaconille puhelimen asetuksista.',
   'settings.edtNotifyRestricted': 'Taustapäivitys on pois päältä Beaconilta: ota se käyttöön puhelimen asetuksista.',
 };

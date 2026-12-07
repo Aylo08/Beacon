@@ -23,3 +23,7 @@ export const requestPermissionsAsync = jest.fn(async () => ({ granted: true, sta
 export const getLastNotificationResponseAsync = jest.fn(async (): Promise<NotificationResponse | null> => null);
 export const clearLastNotificationResponseAsync = jest.fn(async () => {});
 export const addNotificationResponseReceivedListener = jest.fn(() => ({ remove: jest.fn() }));
+export const addNotificationReceivedListener = jest.fn(() => ({ remove: jest.fn() }));
+export const addPushTokenListener = jest.fn(() => ({ remove: jest.fn() }));
+/** An APNs-shaped token (hex); tests replace it with mockResolvedValueOnce. */
+export const getDevicePushTokenAsync = jest.fn(async () => ({ type: 'ios', data: 'ab'.repeat(32) }));

@@ -57,7 +57,9 @@ export function WelcomeStep() {
       <Feature icon="building-2-line" text={t('onboarding.featureRooms')} />
       <Feature icon="bus-line" text={t('onboarding.featureBus')} />
       <Feature icon="wallet-3-line" text={t('onboarding.featureIzly')} />
-      <Privacy text={analyticsAvailable ? t('onboarding.privacyAnalytics') : t('onboarding.privacy')} />
+      <Privacy
+        text={analyticsAvailable ? `${t('onboarding.privacyAnalytics')} ${t('onboarding.privacyPush')}` : t('onboarding.privacy')}
+      />
       <Text style={styles.unofficial}>{t('app.unofficial')}</Text>
       {message && <Text style={styles.warning}>{message}</Text>}
     </Frame>

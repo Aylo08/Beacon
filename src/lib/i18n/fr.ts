@@ -389,6 +389,7 @@ export const fr = {
   'edtChanges.open': 'Voir les changements',
   'edtChanges.body': 'Des cours des 4 prochaines semaines ont été modifiés.',
   'edtNotif.body': 'Touchez pour voir les changements.',
+  'edtNotif.more': '+{count} autres changements',
   'nav.changes': 'Changements d’emploi du temps',
   'changes.empty': 'Aucun changement récent',
   'changes.emptyHint':
@@ -407,6 +408,24 @@ export const fr = {
     'De temps en temps (iOS choisit quand, jamais si l’app a été fermée de force), votre iPhone vérifie l’emploi du temps surveillé auprès de l’université et vous prévient s’il change dans les 4 prochaines semaines. Rien n’est envoyé au serveur Beacon.',
   'settings.edtWatch': 'Emploi du temps surveillé',
   'settings.edtWatchShown': 'Celui affiché dans {tab}',
+  'edtNotif.refreshTitle': 'Notifications d’emploi du temps en pause',
+  'edtNotif.refreshBody': 'Ouvrez Beacon pour continuer à être prévenu des changements d’emploi du temps.',
+  'settings.edtNotifyMode.instant': 'Instantanées',
+  'settings.edtNotifyHint.instant':
+    'Le serveur Beacon vérifie l’emploi du temps surveillé plusieurs fois par heure et vous prévient dès qu’il change dans les 4 prochaines semaines. Il reçoit pour cela son lien d’export et un jeton de notification de cet appareil. Les notifications listent les cours modifiés.',
+  'settings.edtInstantConsentTitle': 'Notifications instantanées',
+  'settings.edtInstantConsent':
+    'Pour vous prévenir, le serveur Beacon recevra le lien d’export de l’emploi du temps surveillé (il permet de lire cet emploi du temps, sans vos identifiants), un jeton de notification de cet appareil et la langue de l’app. Pour décrire les changements, il garde aussi la matière, la salle et le groupe des cours (chiffrés), et les notifications, qui listent les cours modifiés, passent par Apple ou Google. Tout est supprimé quand vous changez de mode ou vous déconnectez.',
+  'settings.edtInstantAccept': 'Activer',
+  'settings.edtInstantError.noLink': 'Ouvrez d’abord l’emploi du temps surveillé dans {tab}, puis réessayez.',
+  'settings.edtInstantError.device': 'Les notifications instantanées ne sont pas encore disponibles sur cet appareil.',
+  'settings.edtInstantError.unavailable':
+    'Les notifications instantanées sont indisponibles pour le moment. Réessayez plus tard.',
+  'settings.edtInstantError.timetable': 'Le serveur Beacon n’a pas pu lire cet emploi du temps. Réessayez plus tard.',
+  'settings.edtInstantError.later': 'Impossible de joindre le serveur Beacon. Réessayez plus tard.',
+  'onboarding.privacyPush':
+    'Si vous activez les notifications instantanées, le lien d’export de l’emploi du temps surveillé et un jeton de notification sont aussi envoyés au serveur Beacon, qui garde la matière, la salle et le groupe des cours (chiffrés) ; les notifications, qui listent les cours modifiés, passent par Apple ou Google.',
+  'settings.edtInstantError.invalid': 'Le serveur Beacon a refusé la demande. Mettez Beacon à jour, puis réessayez.',
   'settings.edtNotifyDenied': 'Notifications refusées : autorisez-les pour Beacon dans les réglages du téléphone.',
   'settings.edtNotifyRestricted':
     'L’actualisation en arrière-plan est désactivée pour Beacon : activez-la dans les réglages du téléphone.',

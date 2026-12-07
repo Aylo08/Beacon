@@ -361,6 +361,7 @@ export const pl: Record<TranslationKey, string> = {
   'edtChanges.open': 'Zobacz zmiany',
   'edtChanges.body': 'Zmieniono zajęcia w ciągu najbliższych 4 tygodni.',
   'edtNotif.body': 'Dotknij, aby zobaczyć zmiany.',
+  'edtNotif.more': 'Pozostałe zmiany: {count}',
   'nav.changes': 'Zmiany w planie zajęć',
   'changes.empty': 'Brak ostatnich zmian',
   'changes.emptyHint':
@@ -379,6 +380,23 @@ export const pl: Record<TranslationKey, string> = {
     'Od czasu do czasu (iOS decyduje kiedy, i nigdy po wymuszonym zamknięciu aplikacji) Twój iPhone sprawdza obserwowany plan zajęć na uczelni i powiadamia Cię, jeśli zmieni się on w ciągu najbliższych 4 tygodni. Nic nie jest wysyłane na serwer Beacon.',
   'settings.edtWatch': 'Obserwowany plan zajęć',
   'settings.edtWatchShown': 'Ten wyświetlany w {tab}',
+  'edtNotif.refreshTitle': 'Powiadomienia o planie zajęć wstrzymane',
+  'edtNotif.refreshBody': 'Otwórz Beacon, aby nadal otrzymywać powiadomienia o zmianach w planie zajęć.',
+  'settings.edtNotifyMode.instant': 'Natychmiastowe',
+  'settings.edtNotifyHint.instant':
+    'Serwer Beacon sprawdza obserwowany plan zajęć kilka razy na godzinę i powiadamia Cię, gdy tylko zmieni się on w ciągu najbliższych 4 tygodni. W tym celu otrzymuje link eksportu planu i token powiadomień tego urządzenia. Powiadomienia zawierają listę zmienionych zajęć.',
+  'settings.edtInstantConsentTitle': 'Powiadomienia natychmiastowe',
+  'settings.edtInstantConsent':
+    'Aby Cię powiadamiać, serwer Beacon otrzyma link eksportu obserwowanego planu zajęć (pozwala odczytać ten plan bez Twoich danych logowania), token powiadomień tego urządzenia i język aplikacji. Aby opisać zmiany, przechowuje też przedmiot, salę i grupę zajęć (zaszyfrowane), a powiadomienia z listą zmienionych zajęć przechodzą przez Apple lub Google. Wszystko zostanie usunięte, gdy zmienisz tryb lub się wylogujesz.',
+  'settings.edtInstantAccept': 'Włącz',
+  'settings.edtInstantError.noLink': 'Najpierw otwórz obserwowany plan zajęć w {tab}, a potem spróbuj ponownie.',
+  'settings.edtInstantError.device': 'Powiadomienia natychmiastowe nie są jeszcze dostępne na tym urządzeniu.',
+  'settings.edtInstantError.unavailable': 'Powiadomienia natychmiastowe są obecnie niedostępne. Spróbuj ponownie później.',
+  'settings.edtInstantError.timetable': 'Serwer Beacon nie mógł odczytać tego planu zajęć. Spróbuj ponownie później.',
+  'settings.edtInstantError.later': 'Nie można połączyć się z serwerem Beacon. Spróbuj ponownie później.',
+  'onboarding.privacyPush':
+    'Jeśli włączysz powiadomienia natychmiastowe, na serwer Beacon wysyłane są również link eksportu obserwowanego planu zajęć i token powiadomień; serwer przechowuje przedmiot, salę i grupę zajęć (zaszyfrowane), a powiadomienia z listą zmienionych zajęć przechodzą przez Apple lub Google.',
+  'settings.edtInstantError.invalid': 'Serwer Beacon odrzucił żądanie. Zaktualizuj Beacon i spróbuj ponownie.',
   'settings.edtNotifyDenied': 'Powiadomienia zablokowane: zezwól na nie dla Beacon w ustawieniach telefonu.',
   'settings.edtNotifyRestricted': 'Odświeżanie w tle jest wyłączone dla Beacon: włącz je w ustawieniach telefonu.',
 };

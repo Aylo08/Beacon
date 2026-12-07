@@ -11,10 +11,16 @@ import { offerWatchLink, readSnapshot, writeSnapshot } from './edtWatch';
 /** The latest load being processed: an older one finishing later is ignored. */
 let current: object | null = null;
 
+/** Called when a load replaced the export link (edtBackground: the server subscription must follow). */
+let linkListener: (() => void) | null = null;
+export const setLinkListener = (fn: (() => void) | null) => {
+  linkListener = fn;
+};
+
 /** Called with the watched timetable every time it is fetched in the foreground. */
 export async function timetableLoaded(favoriKey: number, timetable: Timetable) {
   const load = (current = {});
-  await offerWatchLink(favoriKey, timetable.hashUrl).catch(() => false);
+  if (await offerWatchLink(favoriKey, timetable.hashUrl).catch(() => false)) linkListener?.();
   const before = await readSnapshot();
   if (current !== load) return; // a newer load arrived meanwhile
   // First load, or another timetable: nothing to compare with yet.
