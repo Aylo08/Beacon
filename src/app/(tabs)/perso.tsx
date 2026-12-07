@@ -1,5 +1,5 @@
 // "Mon EDT": the user's default timetable (events_perso). Phones: one day,
-// swipe left/right to change day. Wide screens: Monday–Friday week. The bottom bar's history button opens
+// swipe left/right to change day. Wide screens: Monday–Friday week. The date bar's history button (next to reload) opens
 // the timetable changes (/changes), with a dot while some are unread.
 import { useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
@@ -89,6 +89,18 @@ export default function PersonalScreen() {
         live={live}
         onLive={goLive}
         onRefresh={reload}
+        actions={
+          <Pressable
+            onPress={() => router.push('/changes')}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel={unread ? t('perso.changesUnread') : t('nav.changes')}
+            style={({ pressed }) => [styles.historyButton, pressed && styles.pressed]}
+          >
+            <Icon name="history-line" size={22} color={colors.text} />
+            {unread && <View style={[styles.dot, { backgroundColor: colors.danger, borderColor: colors.bg }]} />}
+          </Pressable>
+        }
       />
 
       <View style={styles.statusBar}>
@@ -110,16 +122,6 @@ export default function PersonalScreen() {
           <Text style={styles.muted} numberOfLines={1}>
             {events ? t(wide ? 'perso.countWeek' : 'perso.countDay', { count }) : t('perso.loading')}
           </Text>
-          <Pressable
-            onPress={() => router.push('/changes')}
-            hitSlop={8}
-            accessibilityRole="button"
-            accessibilityLabel={unread ? t('perso.changesUnread') : t('nav.changes')}
-            style={({ pressed }) => [styles.changesButton, pressed && styles.pressed]}
-          >
-            <Icon name="history-line" size={16} color={colors.textSecondary} />
-            {unread && <View style={[styles.dot, { backgroundColor: colors.primary }]} />}
-          </Pressable>
         </View>
       </View>
 
@@ -170,8 +172,8 @@ const useStyles = makeStyles((c) => ({
   },
   muted: { color: c.textMuted, fontSize: 12, flexShrink: 1 },
   statusRight: { flexDirection: 'row', alignItems: 'center', gap: 10, flexShrink: 1 },
-  changesButton: { padding: 4, marginRight: -4, borderRadius: 999 },
-  dot: { position: 'absolute', top: 2, right: 2, width: 7, height: 7, borderRadius: 4 },
+  historyButton: { padding: 4 },
+  dot: { position: 'absolute', top: 2, right: 1, width: 10, height: 10, borderRadius: 5, borderWidth: 2 },
   pressed: { opacity: 0.6 },
   favoriButton: {
     flexDirection: 'row',

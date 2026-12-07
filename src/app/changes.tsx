@@ -1,16 +1,16 @@
 // "Changements d'emploi du temps": the history of the changes detected for the watched timetable
 // (src/lib/edtHistory.ts), latest first, each entry grouped by day. Opened from the home alert, Mon EDT's
-// header button and the change notifications. Opening it marks everything read; "Clear all" empties it.
+// history button (date bar, next to reload) and the change notifications. Opening it marks everything read; "Clear all" empties it.
 import { useEffect, useState } from 'react';
 import { Alert, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Stack } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { IconButton } from '../components/Buttons';
-import { Icon } from '../components/Icon';
+import { Icon, type IconName } from '../components/Icon';
 import { changeDay, describeChange, summarizeChanges, type TimetableChange } from '../lib/edtDiff';
 import { clearChangeHistory, markChangesViewed, useChangeHistory, type HistoryEntry } from '../lib/edtHistory';
 import { t } from '../lib/i18n';
-import { makeStyles, useAppTheme } from '../lib/theme';
+import { makeStyles, useAppTheme, type Palette } from '../lib/theme';
 import { formatMinutes, parisParts, shortDayLabel, todayKey } from '../lib/time';
 
 export default function ChangesScreen() {
@@ -81,14 +81,31 @@ function Entry({ entry, fresh }: { entry: HistoryEntry; fresh: boolean }) {
         <View key={day} style={styles.day}>
           <Text style={styles.dayLabel}>{shortDayLabel(day)}</Text>
           {items.map((c, i) => (
-            <Text key={i} style={styles.line}>
-              {describeChange(c)}
-            </Text>
+            <View key={i} style={styles.lineRow}>
+              <View style={styles.lineIcon}>
+                <Icon name={KIND_ICONS[c.kind]} size={16} color={kindColor(c.kind, colors)} />
+              </View>
+              <Text style={styles.line}>{describeChange(c)}</Text>
+            </View>
           ))}
         </View>
       ))}
     </View>
   );
+}
+
+/** One icon per kind of change: a cross for a cancelled class, a plus for a new one… */
+const KIND_ICONS: Record<TimetableChange['kind'], IconName> = {
+  added: 'add-circle-line',
+  cancelled: 'close-circle-line',
+  removed: 'indeterminate-circle-line',
+  moved: 'arrow-left-right-line',
+};
+
+function kindColor(kind: TimetableChange['kind'], c: Palette): string {
+  if (kind === 'added') return c.freeText;
+  if (kind === 'moved') return c.moved;
+  return c.danger;
 }
 
 function groupByDay(changes: TimetableChange[]): [string, TimetableChange[]][] {
@@ -115,9 +132,11 @@ const useStyles = makeStyles((c) => ({
   dot: { width: 8, height: 8, borderRadius: 4 },
   summary: { flex: 1, fontSize: 15, fontWeight: '700', color: c.text },
   when: { fontSize: 12, color: c.textMuted },
-  day: { gap: 2 },
+  day: { gap: 4 },
   dayLabel: { fontSize: 13, fontWeight: '700', color: c.textSecondary },
-  line: { fontSize: 14, color: c.text },
+  lineRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 6 },
+  lineIcon: { paddingTop: 2 },
+  line: { flex: 1, fontSize: 14, lineHeight: 20, color: c.text },
   empty: { paddingVertical: 48, gap: 10, alignItems: 'center' },
   emptyTitle: { fontSize: 16, fontWeight: '700', color: c.text },
   emptyHint: { fontSize: 14, lineHeight: 20, color: c.textSecondary, textAlign: 'center', maxWidth: 420 },
