@@ -10,6 +10,8 @@
 // Tram stops share their names with the bus stops there ("Gare Centre", "St Roch"…).
 // "St Lazare" and "Université" are two stops ~150 m apart served by different
 // lines: the user picks one, and a ride between them doesn't count (samePlace).
+// The ZOU! regional coaches (zou.ts) are read by the same parser (parseFeed) into the same model and merged
+// with this timetable: their trips carry `network: 'zou'` (absent = ORIZO).
 import { fetch } from 'expo/fetch';
 import { File, Paths } from 'expo-file-system';
 import { strFromU8, unzipSync } from 'fflate';
@@ -22,9 +24,17 @@ const GTFS_URL = 'https://api.maas-fr.cityway.fr/dataflow/offre-tc/download?prov
 /** Kept lines: tram "T1" and regular urban lines "04", "22", "C3"… (not "A4", "907"). */
 export const isKeptLine = (shortName: string) => /^(\d{1,2}|[CT]\d+)$/i.test(shortName);
 
-/** "T1" < "C2" < "C3" < "04" < "22": tram, then C lines, then by number. */
+/** Transport network of a trip: ORIZO (Grand Avignon buses and tram) or ZOU! (Région Sud coaches, zou.ts). */
+export type Network = 'orizo' | 'zou';
+
+/** Key of a line in `Timetable.lineColors`: ZOU! lines are prefixed, their numbers could clash with ORIZO's. */
+export const lineKey = (network: Network | undefined, line: string) => (network === 'zou' ? `ZOU ${line}` : line);
+/** Line as shown in lists: "C3", "ZOU! 905". */
+export const lineLabel = (network: Network | undefined, line: string) => (network === 'zou' ? `ZOU! ${line}` : line);
+
+/** "T1" < "C2" < "C3" < "04" < "22" < "ZOU! 905": tram, then C lines, then by number, ZOU! coaches last. */
 export const compareLines = (a: string, b: string) => {
-  const rank = (l: string) => (/^T/i.test(l) ? 0 : /^C/i.test(l) ? 1 : 2);
+  const rank = (l: string) => (/^ZOU/i.test(l) ? 3 : /^T/i.test(l) ? 0 : /^C/i.test(l) ? 1 : 2);
   return rank(a) - rank(b) || a.localeCompare(b, 'fr', { numeric: true });
 };
 
@@ -57,13 +67,25 @@ const MISMATCH_MAX_AGE_MS = 6 * 3600_000;
 const MISMATCH_MIN_TRIPS = 20;
 
 /** [stop_id, seconds since the start of the service day (may exceed 24 h)], in stop order. */
-type StopTime = [string, number];
-/** `limited`: limited-stop service (the C3 "DIRECT" trips). `headsign`: destination, readable ("Porte de l'Oulle"). */
-type BusTrip = { id: string; line: string; service: string; limited: boolean; headsign: string; stops: StopTime[] };
+export type StopTime = [string, number];
+/**
+ * `limited`: limited-stop service (the C3 "DIRECT" trips). `headsign`: destination, readable ("Porte de l'Oulle").
+ * `network`: absent for ORIZO (cached timetables from before ZOU! have none).
+ */
+export type BusTrip = {
+  id: string;
+  line: string;
+  service: string;
+  limited: boolean;
+  headsign: string;
+  stops: StopTime[];
+  network?: Network;
+};
 
 export type Timetable = {
   version: number;
   fetchedAt: number;
+  /** By `lineKey`. */
   lineColors: Record<string, { bg: string; text: string }>;
   /** stop_id → stop name, for the stops served by these lines. */
   stopNames: Record<string, string>;
@@ -151,25 +173,51 @@ const gtfsTime = (s: string) => {
   return h * 3600 + m * 60 + (sec || 0);
 };
 
-export function parseGtfs(zip: Uint8Array): Timetable {
+/** How to read one GTFS feed (ORIZO: `parseGtfs`, ZOU!: zou.ts). */
+export type FeedOptions = {
+  /** Set on every trip (omitted for ORIZO). */
+  network?: Network;
+  /** Line name of a routes.txt row, or null to leave the route out. */
+  line: (get: (col: string) => string) => string | null;
+  /** Prepended to stop, trip and service IDs, so several feeds can share one timetable. */
+  idPrefix?: string;
+  /** Keeps a trip, given its stop IDs in order (as in the feed); default: every trip of the kept lines. */
+  keepTrip?: (stopIds: string[]) => boolean;
+  /** Name of a stop (as in the feed: ID, stop_name); default: stop_name. Stops are matched by this name. */
+  stopName?: (id: string, name: string) => string;
+};
+
+/** ORIZO: tram, numbered and C lines (see isKeptLine). */
+export const parseGtfs = (zip: Uint8Array): Timetable =>
+  parseFeed(zip, {
+    line: (get) => {
+      const short = get('route_short_name').trim();
+      return isKeptLine(short) ? short : null;
+    },
+  });
+
+export function parseFeed(zip: Uint8Array, options: FeedOptions): Timetable {
+  const { network, idPrefix = '', keepTrip, stopName } = options;
   const files = unzipSync(zip, { filter: (f) => /^(routes|stops|trips|stop_times|calendar|calendar_dates)\.txt$/.test(f.name) });
   const text = (name: string) => (files[name] ? strFromU8(files[name]) : '');
 
-  const routes = new Map<string, string>(); // route_id → short name
+  const routes = new Map<string, string>(); // route_id → line name
   const lineColors: Timetable['lineColors'] = {};
   eachRow(text('routes.txt'), (get) => {
-    const short = get('route_short_name').trim();
-    if (!isKeptLine(short)) return;
+    const short = options.line(get);
+    if (!short) return;
     routes.set(get('route_id'), short);
     const color = get('route_color');
     const textColor = get('route_text_color');
-    lineColors[short] = { bg: color ? `#${color}` : '#2563eb', text: textColor ? `#${textColor}` : '#ffffff' };
+    lineColors[lineKey(network, short)] = { bg: color ? `#${color}` : '#2563eb', text: textColor ? `#${textColor}` : '#ffffff' };
   });
 
   const allStopNames = new Map<string, string>();
   const allStopCoords = new Map<string, [number, number]>();
   eachRow(text('stops.txt'), (get) => {
-    allStopNames.set(get('stop_id'), get('stop_name').trim());
+    const id = get('stop_id');
+    const name = get('stop_name').trim();
+    allStopNames.set(id, stopName ? stopName(id, name) : name);
     const lat = Number(get('stop_lat'));
     const lon = Number(get('stop_lon'));
     if (lat && lon) allStopCoords.set(get('stop_id'), [lat, lon]);
@@ -187,31 +235,43 @@ export function parseGtfs(zip: Uint8Array): Timetable {
     if (line) trips.set(get('trip_id'), { line, service: get('service_id'), limited, headsign, stops: [], seqs: [] });
   });
 
-  // stop_times.txt is the big one (~6 MB): only split lines of relevant trips.
-  const stopNames: Timetable['stopNames'] = {};
+  // stop_times.txt is the big one (~6 MB): only split lines of relevant trips (trip_id comes first, as in GTFS).
   eachRow(text('stop_times.txt'), (get, tripId) => {
     const trip = trips.get(tripId);
     if (!trip) return;
-    const stopId = get('stop_id');
-    trip.stops.push([stopId, gtfsTime(get('departure_time') || get('arrival_time'))]);
+    // Flexible (on-demand) stops have a time window instead of a time: not usable here.
+    const time = get('departure_time') || get('arrival_time');
+    if (!time) return;
+    trip.stops.push([get('stop_id'), gtfsTime(time)]);
     trip.seqs.push(Number(get('stop_sequence')));
-    stopNames[stopId] = allStopNames.get(stopId) ?? stopId;
   });
 
+  const stopNames: Timetable['stopNames'] = {};
   const kept: BusTrip[] = [];
   for (const [id, trip] of trips) {
     if (trip.stops.length < 2) continue;
     const order = trip.seqs.map((_, i) => i).sort((a, b) => trip.seqs[a] - trip.seqs[b]);
-    const stops = order.map((i) => trip.stops[i]);
+    const raw = order.map((i) => trip.stops[i]);
+    if (keepTrip && !keepTrip(raw.map(([stopId]) => stopId))) continue;
+    for (const [stopId] of raw) stopNames[idPrefix + stopId] = allStopNames.get(stopId) ?? stopId;
+    const stops: StopTime[] = raw.map(([stopId, time]) => [idPrefix + stopId, time]);
     // No headsign: the terminus.
-    const headsign = trip.headsign || (allStopNames.get(stops[stops.length - 1][0]) ?? '');
-    kept.push({ id, line: trip.line, service: trip.service, limited: trip.limited, headsign, stops });
+    const headsign = trip.headsign || (allStopNames.get(raw[raw.length - 1][0]) ?? '');
+    kept.push({
+      id: idPrefix + id,
+      line: trip.line,
+      service: idPrefix + trip.service,
+      limited: trip.limited,
+      headsign,
+      stops,
+      ...(network && network !== 'orizo' && { network }),
+    });
   }
 
   // Centre of each stop's platforms.
   const sums: Record<string, [number, number, number]> = {};
   for (const [id, name] of Object.entries(stopNames)) {
-    const c = allStopCoords.get(id);
+    const c = allStopCoords.get(id.slice(idPrefix.length));
     if (!c) continue;
     const acc = (sums[name] ??= [0, 0, 0]);
     acc[0] += c[0];
@@ -224,7 +284,7 @@ export function parseGtfs(zip: Uint8Array): Timetable {
   const services = new Set(kept.map((t) => t.service));
   const calendar: Timetable['calendar'] = {};
   eachRow(text('calendar.txt'), (get) => {
-    const id = get('service_id');
+    const id = idPrefix + get('service_id');
     if (!services.has(id)) return;
     const days = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'].map((d) => get(d) === '1');
     calendar[id] = { days, start: gtfsDate(get('start_date')), end: gtfsDate(get('end_date')) };
@@ -232,7 +292,7 @@ export function parseGtfs(zip: Uint8Array): Timetable {
   const added: Timetable['added'] = {};
   const removed: Timetable['removed'] = {};
   eachRow(text('calendar_dates.txt'), (get) => {
-    const id = get('service_id');
+    const id = idPrefix + get('service_id');
     if (!services.has(id)) return;
     const target = get('exception_type') === '1' ? added : removed;
     (target[id] ??= []).push(gtfsDate(get('date')));
@@ -316,7 +376,8 @@ export function loadTimetable({ outdated = false }: { outdated?: boolean } = {})
 
 // ---------- departures ----------
 
-function serviceRuns(tt: Timetable, service: string, day: string) {
+/** Whether `service` runs on `day` (YYYY-MM-DD). */
+export function serviceRuns(tt: Timetable, service: string, day: string) {
   if (tt.removed[service]?.includes(day)) return false;
   if (tt.added[service]?.includes(day)) return true;
   const c = tt.calendar[service];
@@ -324,7 +385,7 @@ function serviceRuns(tt: Timetable, service: string, day: string) {
 }
 
 /** GTFS service-day origin: noon (Paris) minus 12 h, so DST days work. */
-function serviceDayStart(day: string) {
+export function serviceDayStart(day: string) {
   const [y, m, d] = day.split('-').map(Number);
   const utcNoon = Date.UTC(y, m - 1, d, 12);
   const offsetMin = parisParts(new Date(utcNoon)).minutes - 12 * 60; // Paris is ahead of UTC by this
@@ -344,16 +405,21 @@ export type Departure = {
   limited: boolean;
   /** Where the bus goes ("Porte de l'Oulle"). */
   headsign: string;
+  /** Absent for ORIZO. ZOU! departures are always scheduled times (no realtime, see zou.ts). */
+  network?: Network;
 };
 
-/** Stop names served by the kept lines (bus and tram), sorted, with the lines serving each. */
+/** Colours of a departure's line badge, if the timetable has them. */
+export const lineColor = (tt: Timetable, d: { network?: Network; line: string }) => tt.lineColors[lineKey(d.network, d.line)];
+
+/** Stop names served by the kept lines (bus, tram, ZOU! coaches), sorted, with the lines serving each ("ZOU! 905"). */
 export function busStops(tt: Timetable): { name: string; lines: string[] }[] {
   const lines = new Map<string, Set<string>>();
   for (const trip of tt.trips)
     for (const [id] of trip.stops) {
       const name = tt.stopNames[id];
       if (!lines.has(name)) lines.set(name, new Set());
-      lines.get(name)!.add(trip.line);
+      lines.get(name)!.add(lineLabel(trip.network, trip.line));
     }
   return [...lines]
     .map(([name, l]) => ({ name, lines: [...l].sort(compareLines) }))
@@ -424,6 +490,7 @@ function departuresOf(tt: Timetable, rt: RealtimeFeed | null, legs: Leg[], now: 
         canceled: !!update?.canceled || (!!update?.stops.has(dep[0]) && update.stops.get(dep[0]) === null),
         limited: trip.limited,
         headsign: trip.headsign,
+        ...(trip.network && { network: trip.network }),
       });
     }
   }
