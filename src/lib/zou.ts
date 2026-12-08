@@ -38,7 +38,7 @@ export const FEEDER_RADIUS_M = 40_000;
 /** A ZOU! stop this close to the ORIZO stop of the same name is that stop. */
 export const SAME_STOP_M = 400;
 const MAX_AGE_MS = 14 * 24 * 3600_000;
-const CACHE_VERSION = 2;
+const CACHE_VERSION = 3;
 const RETRY_AFTER_MS = 10 * 60_000;
 
 /** ZOU! timetable: the ORIZO model, plus the GTFS name of each stop label ("Université (Avignon)" → "Université"). */

@@ -260,7 +260,10 @@ rules that matter most:
 ## Buses, ZOU! and journeys
 
 - `src/lib/bus.ts`: ORIZO GTFS (`parseFeed` is generic: network, id prefix, trip filter), departures, line colours
-  (`lineColor(tt, departure)`, keyed by `lineKey(network, line)`); `gtfsRt.ts` decodes ORIZO TripUpdates.
+  (`lineColor(tt, departure)`, keyed by `lineKey(network, line)`); `gtfsRt.ts` decodes ORIZO TripUpdates. Trips keep
+  the stops where riders can't get on / off (`noPickup` / `noDropOff`, GTFS `pickup_type` / `drop_off_type` 1;
+  `canBoard` / `canAlight`): ZOU! coaches leaving Avignon only take riders on in town, coaches arriving only let them
+  off, so a coach never carries anyone within Avignon. Departures and journeys respect them.
 - `src/lib/zou.ts`: Région Sud ZOU! coaches (Proximité + Express GTFS from datasud.fr, ~3.6 MB each). Downloaded only
   when a screen asks (`useTimetable(active, rt, { zou: true })`: itinerary, stop pickers, Bus widget), filtered on the
   device (`keepZouTrips`) to coach trips calling in Avignon (INSEE 84007, read from the stop_id suffix) and the feeder
@@ -269,12 +272,14 @@ rules that matter most:
   shows as its INSEE code, add it), and a ZOU! stop within 400 m of an ORIZO stop with the same name takes its name, so
   both networks meet at one stop. No ZOU! real time, no TER trains.
 - `src/lib/journey.ts`: `planJourneys` = round-based Connection Scan (≤ 4 rides, ≤ 500 m transfer walks, ≤ 1.2 km
-  access walks and walks from the last stop to a destination stop, 2 min minimum change, 8 h horizon), ORIZO real time
-  applied (delays, skipped stops, cancelled trips). Like a maps app: a transfer costs 5 min (one more vehicle must save
-  more), walking is kept as short as possible (a bus to the campus beats a walk from the coach station when it's no
-  slower, a long walk-only option stays only when it's the fastest), departure = when the vehicle leaves. Checked
-  against Google Maps (bus mode) from Châteaurenard, Carpentras, Cavaillon, Orange and Apt: the tests in
-  `journey.test.ts` ("like a maps app") replay those cases. `journeySteps` turns a journey into the summary steps
+  access walks and walks from the last stop to a destination stop, 2 min minimum change, 3 min after a ZOU! coach (no
+  real time), 8 h horizon), ORIZO real time applied (delays, skipped stops, cancelled trips). Like a maps app: a
+  transfer costs 5 min (one more vehicle must save more), walking is kept as short as possible (a bus to the campus
+  beats a walk from the coach station when it's no slower, a vehicle is boarded at the stop of its route needing the
+  least walking, a long walk-only option stays only when it's the fastest), departure = when the vehicle leaves.
+  Checked against Google Maps (bus mode) from Châteaurenard, Carpentras, Cavaillon, Orange and Apt: the tests in
+  `journey.test.ts` ("like a maps app") replay those cases. Known differences: Google has TER trains, and its ZOU! data
+  (not the datasud feed) lets riders off some coaches leaving Avignon (707 → 907 → Lycée Agricole). `journeySteps` turns a journey into the summary steps
   (walk, wait, ride, alight, arrive) shown by `src/components/Journey.tsx`, `journeyChain` the card's chain.
 - Bus widget (`src/widgets/BusWidget.tsx`): its campus targets are unchanged (Centre-ville, and Agroparc via
   `campusChangeStop` from Centre-ville, minus the campus the stop is at); each gets the next journey from the selected
