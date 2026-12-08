@@ -116,7 +116,6 @@ export const grc: Record<TranslationKey, string> = {
 
   // Journeys (itinerary screen, src/lib/journey.ts)
   'nav.itinerary': 'Ὁδός',
-  'bus.itinerary': 'Ὁδὸς εἰς τὸ διδασκαλεῖον',
   'now.busItineraryA11y': 'Τὴν ὁδὸν ἀκριβῶς ἀνοίγει',
   'itinerary.from': 'Πόθεν',
   'itinerary.to': 'Ποῖ',
@@ -155,6 +154,7 @@ export const grc: Record<TranslationKey, string> = {
   'journey.alight': 'Κατάβηθι ἐν {stop}',
   'journey.transfer': 'Μεταβολή',
   'journey.arrive': 'Ἄφιξις: {place}',
+  'journey.more': 'Πλείους ὁδοὶ καὶ ὧραι',
   'now.inProgress': 'ΝΥΝ',
   'now.inProgressA11y': 'Νῦν· {subject}, τελευτᾷ μετὰ {left}',
   'now.soonA11y': 'Τὸ ἑπόμενον μάθημα μετὰ {wait}· {subject}',

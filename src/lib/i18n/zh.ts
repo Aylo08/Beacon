@@ -115,7 +115,6 @@ export const zh: Record<TranslationKey, string> = {
 
   // Journeys (itinerary screen, src/lib/journey.ts)
   'nav.itinerary': '路线',
-  'bus.itinerary': '前往大学的路线',
   'now.busItineraryA11y': '打开详细路线',
   'itinerary.from': '出发地',
   'itinerary.to': '目的地',
@@ -154,6 +153,7 @@ export const zh: Record<TranslationKey, string> = {
   'journey.alight': '在 {stop} 下车',
   'journey.transfer': '换乘',
   'journey.arrive': '到达：{place}',
+  'journey.more': '更多路线和时间',
   'now.inProgress': '进行中',
   'now.inProgressA11y': '进行中：{subject}，{left}后结束',
   'now.soonA11y': '下一节课在 {wait}后：{subject}',

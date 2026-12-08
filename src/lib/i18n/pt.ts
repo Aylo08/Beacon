@@ -114,7 +114,6 @@ export const pt: Record<TranslationKey, string> = {
 
   // Journeys (itinerary screen, src/lib/journey.ts)
   'nav.itinerary': 'Itinerário',
-  'bus.itinerary': 'Itinerário até à universidade',
   'now.busItineraryA11y': 'Abre o itinerário detalhado',
   'itinerary.from': 'Partida',
   'itinerary.to': 'Destino',
@@ -153,6 +152,7 @@ export const pt: Record<TranslationKey, string> = {
   'journey.alight': 'Sair em {stop}',
   'journey.transfer': 'Transbordo',
   'journey.arrive': 'Chegada: {place}',
+  'journey.more': 'Mais trajetos e horários',
   'now.inProgress': 'A DECORRER',
   'now.inProgressA11y': 'A decorrer: {subject}, termina daqui a {left}',
   'now.soonA11y': 'Próxima aula daqui a {wait}: {subject}',

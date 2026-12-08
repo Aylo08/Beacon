@@ -114,7 +114,6 @@ export const ko: Record<TranslationKey, string> = {
 
   // Journeys (itinerary screen, src/lib/journey.ts)
   'nav.itinerary': '경로',
-  'bus.itinerary': '대학교까지 경로',
   'now.busItineraryA11y': '상세 경로를 엽니다',
   'itinerary.from': '출발',
   'itinerary.to': '도착',
@@ -153,6 +152,7 @@ export const ko: Record<TranslationKey, string> = {
   'journey.alight': '{stop}에서 내리기',
   'journey.transfer': '환승',
   'journey.arrive': '도착: {place}',
+  'journey.more': '다른 경로와 시간',
   'now.inProgress': '진행 중',
   'now.inProgressA11y': '진행 중: {subject}, {left} 후 종료',
   'now.soonA11y': '{wait} 후 다음 수업: {subject}',

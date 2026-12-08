@@ -1,10 +1,10 @@
-// Journeys of the itinerary screen (src/app/itinerary.tsx): a card per option in the results (times, duration,
-// the chain of walks and lines, transfers, walking distance), and the step-by-step summary shown when one is
-// tapped: walk to the first stop, wait, line and direction, stops, transfers, arrival at the university.
+// Journeys, on the itinerary screen (src/app/itinerary.tsx) and in the home bus widget: a card per option (times,
+// duration, the chain of walks, lines and transfer waits, transfers, walking distance), and the step-by-step summary
+// shown when one is tapped: walk to the first stop, wait, line and direction, stops, transfers, arrival.
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { lineColor, type Network, type Timetable } from '../lib/bus';
-import { journeySteps, type Journey, type RideLeg, type Step } from '../lib/journey';
+import { journeyChain, journeySteps, type Journey, type RideLeg, type Step } from '../lib/journey';
 import { t, tn } from '../lib/i18n';
 import { makeStyles, useAppTheme } from '../lib/theme';
 import { formatMinutes, parisParts } from '../lib/time';
@@ -48,11 +48,14 @@ export function JourneyCard({
   tt,
   now,
   onPress,
+  flat,
 }: {
   journey: Journey;
   tt: Timetable;
   now: number;
   onPress: () => void;
+  /** No border or background of its own (inside another card, e.g. the bus widget). */
+  flat?: boolean;
 }) {
   const styles = useStyles();
   const { colors } = useAppTheme();
@@ -70,7 +73,7 @@ export function JourneyCard({
         duration: duration(journey.arrival - journey.departure),
         detail: `${detail}, ${leave}`,
       })}
-      style={({ pressed }) => [styles.card, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.card, flat && styles.cardFlat, pressed && styles.pressed]}
     >
       <View style={styles.cardTop}>
         <Text style={styles.cardTimes}>
@@ -79,16 +82,16 @@ export function JourneyCard({
         <Text style={styles.cardDuration}>{duration(journey.arrival - journey.departure)}</Text>
       </View>
       <View style={styles.chain}>
-        {journey.legs.map((leg, i) => (
+        {journeyChain(journey).map((item, i) => (
           <View key={i} style={styles.chainItem}>
             {i > 0 && <Icon name="arrow-right-s-line" size={16} color={colors.textFaint} />}
-            {leg.kind === 'walk' ? (
-              <View style={styles.walkChip}>
-                <Icon name="walk-line" size={15} color={colors.textSecondary} />
-                <Text style={styles.walkText}>{Math.max(1, Math.round((leg.end - leg.start) / 60_000))}</Text>
-              </View>
+            {item.kind === 'ride' ? (
+              <LineBadge tt={tt} network={item.leg.network} line={item.leg.line} limited={item.leg.limited} />
             ) : (
-              <LineBadge tt={tt} network={leg.network} line={leg.line} limited={leg.limited} />
+              <View style={styles.walkChip}>
+                <Icon name={item.kind === 'walk' ? 'walk-line' : 'time-line'} size={15} color={colors.textSecondary} />
+                <Text style={styles.walkText}>{item.minutes}</Text>
+              </View>
             )}
           </View>
         ))}
@@ -110,14 +113,18 @@ export function JourneySheet({
   from,
   to,
   onClose,
+  onMore,
 }: {
   journey: Journey | null;
   tt: Timetable | null;
   from: string;
   to: string;
   onClose: () => void;
+  /** Shows a link to the other journeys (the itinerary screen). */
+  onMore?: () => void;
 }) {
   const styles = useStyles();
+  const { colors } = useAppTheme();
   return (
     <Sheet visible={!!journey} onClose={onClose}>
       {journey && tt && (
@@ -135,6 +142,17 @@ export function JourneySheet({
               <StepRow key={i} step={step} tt={tt} last={i === all.length - 1} />
             ))}
           </ScrollView>
+          {onMore && (
+            <Pressable
+              onPress={onMore}
+              accessibilityRole="button"
+              style={({ pressed }) => [styles.more, pressed && styles.pressed]}
+            >
+              <Icon name="route-line" size={18} color={colors.primary} />
+              <Text style={styles.moreText}>{t('journey.more')}</Text>
+              <Icon name="arrow-right-s-line" size={20} color={colors.textMuted} />
+            </Pressable>
+          )}
         </View>
       )}
     </Sheet>
@@ -229,7 +247,20 @@ const useStyles = makeStyles((c) => ({
     borderColor: c.border,
     backgroundColor: c.bg,
   },
+  cardFlat: { padding: 0, borderWidth: 0, backgroundColor: 'transparent' },
   pressed: { backgroundColor: c.pressed },
+  more: {
+    flexShrink: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 4,
+    paddingVertical: 10,
+    paddingHorizontal: 10,
+    borderRadius: 10,
+    backgroundColor: c.surfaceAlt,
+  },
+  moreText: { flex: 1, fontSize: 14, fontWeight: '600', color: c.primary },
   cardTop: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 },
   cardTimes: { fontSize: 17, fontWeight: '700', color: c.text, fontVariant: ['tabular-nums'] },
   cardDuration: { fontSize: 15, fontWeight: '700', color: c.primary },

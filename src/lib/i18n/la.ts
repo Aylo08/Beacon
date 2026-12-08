@@ -116,7 +116,6 @@ export const la: Record<TranslationKey, string> = {
 
   // Journeys (itinerary screen, src/lib/journey.ts)
   'nav.itinerary': 'Iter',
-  'bus.itinerary': 'Iter ad universitatem',
   'now.busItineraryA11y': 'Iter accurate aperit',
   'itinerary.from': 'Unde',
   'itinerary.to': 'Quo',
@@ -155,6 +154,7 @@ export const la: Record<TranslationKey, string> = {
   'journey.alight': 'Descende ad {stop}',
   'journey.transfer': 'Mutatio',
   'journey.arrive': 'Adventus: {place}',
+  'journey.more': 'Plura itinera et horae',
   'now.inProgress': 'NUNC',
   'now.inProgressA11y': 'Nunc: {subject}, finitur post {left}',
   'now.soonA11y': 'Proxima lectio post {wait}: {subject}',

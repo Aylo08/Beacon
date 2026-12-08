@@ -114,7 +114,6 @@ export const ja: Record<TranslationKey, string> = {
 
   // Journeys (itinerary screen, src/lib/journey.ts)
   'nav.itinerary': '経路',
-  'bus.itinerary': '大学までの経路',
   'now.busItineraryA11y': '詳しい経路を開きます',
   'itinerary.from': '出発地',
   'itinerary.to': '目的地',
@@ -153,6 +152,7 @@ export const ja: Record<TranslationKey, string> = {
   'journey.alight': '{stop}で降りる',
   'journey.transfer': '乗り換え',
   'journey.arrive': '到着：{place}',
+  'journey.more': 'ほかの経路と時刻',
   'now.inProgress': '授業中',
   'now.inProgressA11y': '授業中：{subject}、あと{left}で終了',
   'now.soonA11y': '次の授業まであと{wait}：{subject}',
