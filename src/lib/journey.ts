@@ -1,0 +1,535 @@
+// Journey planner ("Itinéraire"): door-to-door trips over the merged ORIZO + ZOU! timetable (bus.ts, zou.ts),
+// with walking to, from and between stops, waits and transfers between the two networks, like a maps app.
+//
+// Algorithm: Connection Scan (CSA) in rounds. The trips running in the next hours (ORIZO realtime applied) are
+// cut into elementary connections (one stop to the next), sorted by departure. Round k gives the earliest arrival
+// at every stop with at most k vehicles; after each round, walking transfers (≤ MAX_TRANSFER_M) are added. A round
+// that reaches the destination strictly earlier than the previous one is an option (faster, one more transfer).
+// Later departures come from scanning again just after the previous option leaves; options that leave earlier
+// and arrive no sooner, with as many vehicles, are then dropped.
+//
+// Times are ms since the epoch. Walking: straight-line distance × DETOUR at WALK_MPS.
+import { distanceM, serviceDayStart, serviceRuns, type BusTrip, type Network, type Timetable } from './bus';
+import type { RealtimeFeed } from './gtfsRt';
+import { addDays, parisParts } from './time';
+
+/** Walking speed (≈ 4.3 km/h). */
+const WALK_MPS = 1.2;
+/** Streets aren't straight lines. */
+const DETOUR = 1.25;
+/** Longest walk between two stops for a transfer. */
+export const MAX_TRANSFER_M = 500;
+/** Longest walk between the start / destination point and a stop. */
+export const MAX_ACCESS_M = 1200;
+/** Up to this far, walking all the way is an option. */
+const MAX_WALK_ONLY_M = 2000;
+/** A walk this short only leaves the buses that arrive sooner. */
+const SHORT_WALK_MS = 12 * 60_000;
+/** Getting off and crossing to another platform (ZOU! coaches have no realtime: leave some slack). */
+const MIN_CHANGE_MS = 2 * 60_000;
+/** Be at the first stop a little before the bus. */
+const FIRST_STOP_MARGIN_MS = 2 * 60_000;
+/** At most this many vehicles (3 transfers). */
+const MAX_RIDES = 4;
+/** Trips considered after the departure time: ZOU! coaches can be hours apart. */
+const HORIZON_MS = 8 * 3600_000;
+
+/** Walking time (ms) and distance (m, rounded) for a straight-line distance. */
+export function walk(straightM: number): { ms: number; m: number } {
+  const m = straightM * DETOUR;
+  return { ms: Math.ceil(m / WALK_MPS) * 1000, m: Math.round(m / 10) * 10 };
+}
+
+/** Start or destination: a stop (by name) or a point (the user's position). */
+export type Place = { kind: 'stop'; name: string } | { kind: 'point'; coords: [number, number]; label: string };
+
+export type WalkLeg = { kind: 'walk'; from: string; to: string; start: number; end: number; meters: number };
+export type RideLeg = {
+  kind: 'ride';
+  network: Network;
+  line: string;
+  headsign: string;
+  limited: boolean;
+  tripId: string;
+  /** Stops called at, from boarding to getting off. */
+  stops: string[];
+  departure: number;
+  arrival: number;
+  /** Scheduled departure (differs from `departure` with a realtime delay). */
+  scheduled: number;
+  realtime: boolean;
+};
+export type Leg = WalkLeg | RideLeg;
+export type Journey = {
+  legs: Leg[];
+  /** When to leave the start. */
+  departure: number;
+  arrival: number;
+  /** Vehicles taken (transfers = rides − 1). */
+  rides: number;
+  walkMeters: number;
+};
+
+const placeName = (p: Place) => (p.kind === 'stop' ? p.name : p.label);
+
+// ---------- stop graph (names, walking transfers) ----------
+
+type Foot = { to: number; ms: number; m: number };
+type Graph = { names: string[]; index: Map<string, number>; coords: ([number, number] | undefined)[]; foot: Foot[][] };
+
+const graphs = new WeakMap<Timetable, Graph>();
+
+function graphOf(tt: Timetable): Graph {
+  const cached = graphs.get(tt);
+  if (cached) return cached;
+  const names = [...new Set(Object.values(tt.stopNames))].sort();
+  const index = new Map(names.map((n, i) => [n, i]));
+  const coords = names.map((n) => tt.stopCoords[n]);
+  const foot: Foot[][] = names.map(() => []);
+  // Sorted by latitude: only compare stops less than MAX_TRANSFER_M apart north–south.
+  const byLat = names.map((_, i) => i).filter((i) => coords[i]);
+  byLat.sort((a, b) => coords[a]![0] - coords[b]![0]);
+  const maxDLat = MAX_TRANSFER_M / 111_000;
+  for (let x = 0; x < byLat.length; x++) {
+    const a = byLat[x];
+    for (let y = x + 1; y < byLat.length; y++) {
+      const b = byLat[y];
+      if (coords[b]![0] - coords[a]![0] > maxDLat) break;
+      const d = distanceM(coords[a]!, coords[b]!);
+      if (d > MAX_TRANSFER_M) continue;
+      const w = walk(d);
+      foot[a].push({ to: b, ...w });
+      foot[b].push({ to: a, ...w });
+    }
+  }
+  const g = { names, index, coords, foot };
+  graphs.set(tt, g);
+  return g;
+}
+
+/** Stops reachable on foot from / to a place, with the walking time and distance. */
+function endpoints(g: Graph, place: Place): Map<number, { ms: number; m: number }> {
+  const out = new Map<number, { ms: number; m: number }>();
+  if (place.kind === 'stop') {
+    const i = g.index.get(place.name);
+    if (i === undefined) return out;
+    out.set(i, { ms: 0, m: 0 });
+    for (const f of g.foot[i]) out.set(f.to, { ms: f.ms, m: f.m });
+  } else {
+    g.coords.forEach((c, i) => {
+      if (!c) return;
+      const d = distanceM(place.coords, c);
+      if (d <= MAX_ACCESS_M) out.set(i, walk(d));
+    });
+  }
+  return out;
+}
+
+// ---------- connections ----------
+
+/** One trip on one service day: expected time at each of its stops (NaN: skipped). */
+type Run = { trip: BusTrip; times: number[]; scheduled: number[]; realtime: boolean };
+type Connections = {
+  runs: Run[];
+  dep: Float64Array;
+  arr: Float64Array;
+  from: Int32Array;
+  to: Int32Array;
+  run: Int32Array;
+  /** Index of the departure / arrival stop in the run. */
+  fromPos: Int32Array;
+  toPos: Int32Array;
+};
+
+/** Expected times of a trip's stops on the service day starting at `base`, or null if cancelled. */
+function runTimes(trip: BusTrip, base: number, rt: RealtimeFeed | null) {
+  // Only ORIZO has realtime (zou.ts).
+  const update = trip.network ? undefined : rt?.trips.get(trip.id);
+  if (update?.canceled) return null;
+  const scheduled = trip.stops.map(([, s]) => base + s * 1000);
+  let delay = 0;
+  let last = -Infinity;
+  const times = trip.stops.map(([id], k) => {
+    if (update?.stops.has(id)) {
+      const at = update.stops.get(id);
+      if (at === null) return NaN; // skipped stop
+      // A time far from the schedule belongs to the same trip on another day.
+      if (at !== undefined && Math.abs(at - scheduled[k]) < 2 * 3600_000) delay = at - scheduled[k];
+    }
+    last = Math.max(last, scheduled[k] + delay);
+    return last;
+  });
+  return { times, scheduled, realtime: !!update };
+}
+
+function buildConnections(tt: Timetable, g: Graph, rt: RealtimeFeed | null, start: number, end: number): Connections {
+  const today = parisParts(new Date(start)).day;
+  const runs: Run[] = [];
+  const list: number[][] = []; // [dep, arr, from, to, run, fromPos, toPos]
+  for (const day of [addDays(today, -1), today, addDays(today, 1)]) {
+    const base = serviceDayStart(day);
+    for (const trip of tt.trips) {
+      if (!serviceRuns(tt, trip.service, day)) continue;
+      // Allow an hour of delay either way before looking closer.
+      if (base + trip.stops[trip.stops.length - 1][1] * 1000 < start - 3600_000) continue;
+      if (base + trip.stops[0][1] * 1000 > end + 3600_000) continue;
+      const r = runTimes(trip, base, rt);
+      if (!r) continue;
+      const runIndex = runs.length;
+      runs.push({ trip, ...r });
+      let prev = -1;
+      for (let k = 0; k < trip.stops.length; k++) {
+        if (Number.isNaN(r.times[k])) continue;
+        if (prev >= 0 && r.times[prev] >= start && r.times[prev] <= end) {
+          const from = g.index.get(tt.stopNames[trip.stops[prev][0]]);
+          const to = g.index.get(tt.stopNames[trip.stops[k][0]]);
+          if (from !== undefined && to !== undefined) list.push([r.times[prev], r.times[k], from, to, runIndex, prev, k]);
+        }
+        prev = k;
+      }
+    }
+  }
+  list.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const n = list.length;
+  const c: Connections = {
+    runs,
+    dep: new Float64Array(n),
+    arr: new Float64Array(n),
+    from: new Int32Array(n),
+    to: new Int32Array(n),
+    run: new Int32Array(n),
+    fromPos: new Int32Array(n),
+    toPos: new Int32Array(n),
+  };
+  list.forEach(([dep, arr, from, to, run, fromPos, toPos], i) => {
+    c.dep[i] = dep;
+    c.arr[i] = arr;
+    c.from[i] = from;
+    c.to[i] = to;
+    c.run[i] = run;
+    c.fromPos[i] = fromPos;
+    c.toPos[i] = toPos;
+  });
+  return c;
+}
+
+// The latest connections, reused while the timetable, the realtime feed and the time window match (the clock
+// ticks and the screen re-renders often; building them takes a moment).
+let lastConnections: { tt: Timetable; rt: RealtimeFeed | null; start: number; end: number; c: Connections } | null = null;
+
+function connectionsFor(tt: Timetable, g: Graph, rt: RealtimeFeed | null, from: number): Connections {
+  const l = lastConnections;
+  if (l && l.tt === tt && l.rt === rt && l.start <= from && from + HORIZON_MS <= l.end) return l.c;
+  const start = from - 60_000;
+  const end = from + HORIZON_MS + 3600_000;
+  const c = buildConnections(tt, g, rt, start, end);
+  lastConnections = { tt, rt, start, end, c };
+  return c;
+}
+
+/** First index with dep ≥ t. */
+function lowerBound(dep: Float64Array, t: number) {
+  let lo = 0;
+  let hi = dep.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (dep[mid] < t) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo;
+}
+
+// ---------- scan ----------
+
+type Round = {
+  /** Earliest arrival by vehicle at each stop, and the connections boarded / got off for it. */
+  veh: Float64Array;
+  board: Int32Array;
+  alight: Int32Array;
+  /** How the best time at each stop after this round was reached: 0 earlier round, 1 vehicle, 2 on foot. */
+  src: Int8Array;
+  footFrom: Int32Array;
+  footMs: Float64Array;
+  footM: Float64Array;
+  /** Arrival at the destination with at most this many vehicles, and the stop got off at. */
+  arrive: number;
+  via: number;
+};
+
+type Endpoints = Map<number, { ms: number; m: number }>;
+
+function scan(c: Connections, g: Graph, access: Endpoints, egress: Endpoints, t0: number): Round[] {
+  const n = g.names.length;
+  let best = new Float64Array(n).fill(Infinity);
+  for (const [s, w] of access) best[s] = Math.min(best[s], t0 + w.ms);
+  const startIdx = lowerBound(c.dep, t0);
+  const rounds: Round[] = [];
+  let target = Infinity;
+  for (let k = 1; k <= MAX_RIDES; k++) {
+    const veh = new Float64Array(n).fill(Infinity);
+    const board = new Int32Array(n).fill(-1);
+    const alight = new Int32Array(n).fill(-1);
+    const boarded = new Int32Array(c.runs.length).fill(-1);
+    const change = k > 1 ? MIN_CHANGE_MS : 0;
+    for (let i = startIdx; i < c.dep.length; i++) {
+      const dep = c.dep[i];
+      if (dep >= target) break; // can't beat the best arrival found so far
+      const r = c.run[i];
+      if (boarded[r] < 0 && best[c.from[i]] + change <= dep) boarded[r] = i;
+      if (boarded[r] < 0) continue;
+      const s = c.to[i];
+      if (c.arr[i] < veh[s]) {
+        veh[s] = c.arr[i];
+        board[s] = boarded[r];
+        alight[s] = i;
+      }
+    }
+    const next = Float64Array.from(best);
+    const src = new Int8Array(n);
+    const footFrom = new Int32Array(n).fill(-1);
+    const footMs = new Float64Array(n);
+    const footM = new Float64Array(n);
+    for (let s = 0; s < n; s++)
+      if (veh[s] < next[s]) {
+        next[s] = veh[s];
+        src[s] = 1;
+      }
+    for (let s = 0; s < n; s++) {
+      if (veh[s] === Infinity) continue;
+      for (const f of g.foot[s]) {
+        const at = veh[s] + f.ms;
+        if (at < next[f.to]) {
+          next[f.to] = at;
+          src[f.to] = 2;
+          footFrom[f.to] = s;
+          footMs[f.to] = f.ms;
+          footM[f.to] = f.m;
+        }
+      }
+    }
+    let arrive = Infinity;
+    let via = -1;
+    for (const [s, w] of egress) {
+      const at = veh[s] + w.ms;
+      if (at < arrive) {
+        arrive = at;
+        via = s;
+      }
+    }
+    rounds.push({ veh, board, alight, src, footFrom, footMs, footM, arrive, via });
+    if (arrive < target) target = arrive;
+    best = next;
+  }
+  return rounds;
+}
+
+/** The journey arriving with at most `k` vehicles (rounds[k - 1]). */
+function rebuild(
+  tt: Timetable,
+  g: Graph,
+  c: Connections,
+  rounds: Round[],
+  k: number,
+  from: Place,
+  to: Place,
+  access: Endpoints,
+  egress: Endpoints,
+  t0: number,
+): Journey {
+  const legs: Leg[] = [];
+  const last = rounds[k - 1];
+  const out = egress.get(last.via)!;
+  const arrival = last.arrive;
+  if (out.ms > 0)
+    legs.push({ kind: 'walk', from: g.names[last.via], to: placeName(to), start: arrival - out.ms, end: arrival, meters: out.m });
+
+  let s = last.via;
+  let r = k;
+  let firstStop = s;
+  while (r > 0) {
+    const R = rounds[r - 1];
+    const bi = R.board[s];
+    const ai = R.alight[s];
+    const run = c.runs[c.run[bi]];
+    const stops: string[] = [];
+    for (let p = c.fromPos[bi]; p <= c.toPos[ai]; p++)
+      if (!Number.isNaN(run.times[p])) stops.push(tt.stopNames[run.trip.stops[p][0]]);
+    legs.unshift({
+      kind: 'ride',
+      network: run.trip.network ?? 'orizo',
+      line: run.trip.line,
+      headsign: run.trip.headsign,
+      limited: run.trip.limited,
+      tripId: run.trip.id,
+      stops,
+      departure: c.dep[bi],
+      arrival: c.arr[ai],
+      scheduled: run.scheduled[c.fromPos[bi]],
+      realtime: run.realtime,
+    });
+    const boardStop = c.from[bi];
+    r--;
+    while (r > 0 && rounds[r - 1].src[boardStop] === 0) r--;
+    firstStop = boardStop;
+    if (r === 0) break;
+    const P = rounds[r - 1];
+    if (P.src[boardStop] === 2) {
+      const q = P.footFrom[boardStop];
+      const start = P.veh[q];
+      legs.unshift({
+        kind: 'walk',
+        from: g.names[q],
+        to: g.names[boardStop],
+        start,
+        end: start + P.footMs[boardStop],
+        meters: P.footM[boardStop],
+      });
+      s = q;
+    } else s = boardStop;
+  }
+
+  const first = legs.find((l): l is RideLeg => l.kind === 'ride')!;
+  const inbound = access.get(firstStop)!;
+  // Leave so as to be at the first stop a little early (not before now).
+  const departure = Math.max(t0, first.departure - inbound.ms - FIRST_STOP_MARGIN_MS);
+  if (inbound.ms > 0)
+    legs.unshift({
+      kind: 'walk',
+      from: placeName(from),
+      to: g.names[firstStop],
+      start: departure,
+      end: departure + inbound.ms,
+      meters: inbound.m,
+    });
+  const walkMeters = legs.reduce((sum, l) => sum + (l.kind === 'walk' ? l.meters : 0), 0);
+  return { legs, departure, arrival, rides: k, walkMeters };
+}
+
+/** Walking all the way, when the two places are close enough. */
+function walkOnly(g: Graph, from: Place, to: Place, t0: number): Journey | null {
+  const at = (p: Place) => (p.kind === 'point' ? p.coords : g.coords[g.index.get(p.name) ?? -1]);
+  const a = at(from);
+  const b = at(to);
+  if (!a || !b) return null;
+  const d = distanceM(a, b);
+  if (d > MAX_WALK_ONLY_M || (from.kind === 'stop' && to.kind === 'stop' && from.name === to.name)) return null;
+  const w = walk(d);
+  return {
+    legs: [{ kind: 'walk', from: placeName(from), to: placeName(to), start: t0, end: t0 + w.ms, meters: w.m }],
+    departure: t0,
+    arrival: t0 + w.ms,
+    rides: 0,
+    walkMeters: w.m,
+  };
+}
+
+const toMinute = (ms: number) => Math.floor(ms / 60_000);
+
+const signature = (j: Journey) =>
+  j.legs.map((l) => (l.kind === 'ride' ? `${l.tripId}@${l.departure}` : `w${l.from}>${l.to}`)).join('|');
+
+/** `b` is at least as good as `a` on every count (leaves no earlier, arrives no later, no more vehicles) and better on one. */
+const dominates = (b: Journey, a: Journey) =>
+  b.departure >= a.departure &&
+  b.arrival <= a.arrival &&
+  b.rides <= a.rides &&
+  (b.departure > a.departure || b.arrival < a.arrival || b.rides < a.rides);
+
+/**
+ * Up to `count` journeys from `from` to `to` leaving from `departAt` on, soonest departure first. Uses the ORIZO
+ * realtime feed `rt` when given. Empty when either place is unknown or nothing goes there within HORIZON_MS.
+ */
+export function planJourneys(
+  tt: Timetable,
+  rt: RealtimeFeed | null,
+  from: Place,
+  to: Place,
+  departAt: number,
+  count = 5,
+): Journey[] {
+  const g = graphOf(tt);
+  const access = endpoints(g, from);
+  const egress = endpoints(g, to);
+  const found: Journey[] = [];
+  const walking = walkOnly(g, from, to, departAt);
+  if (walking) found.push(walking);
+  if (access.size && egress.size) {
+    const c = connectionsFor(tt, g, rt, departAt);
+    // A short walk beats any bus that arrives later.
+    const cap = walking && walking.arrival - departAt <= SHORT_WALK_MS ? walking.arrival : Infinity;
+    let t = departAt;
+    for (let i = 0; i < count * 3; i++) {
+      const rounds = scan(c, g, access, egress, t);
+      const options: Journey[] = [];
+      let bestSoFar = cap;
+      rounds.forEach((r, k) => {
+        if (r.arrive < bestSoFar) {
+          options.push(rebuild(tt, g, c, rounds, k + 1, from, to, access, egress, t));
+          bestSoFar = r.arrive;
+        }
+      });
+      if (!options.length) break;
+      found.push(...options);
+      // Next time: just after the earliest of these options reaches its first vehicle.
+      t = Math.min(
+        ...options.map((j) => {
+          const ride = j.legs.find((l): l is RideLeg => l.kind === 'ride')!;
+          return ride.departure - (j.legs[0].kind === 'walk' ? j.legs[0].end - j.legs[0].start : 0) + 60_000;
+        }),
+      );
+      if (t > departAt + HORIZON_MS) break;
+    }
+  }
+  const unique = [...new Map(found.map((j) => [signature(j), j])).values()];
+  return (
+    unique
+      .filter((j) => !unique.some((o) => dominates(o, j)))
+      // Leaving in the same minute: the one arriving first.
+      .sort((a, b) => toMinute(a.departure) - toMinute(b.departure) || a.arrival - b.arrival)
+      .slice(0, count)
+  );
+}
+
+// ---------- step-by-step summary ----------
+
+export type Step =
+  | { kind: 'start'; time: number; place: string }
+  | { kind: 'walk'; time: number; minutes: number; meters: number; to: string; final: boolean }
+  | { kind: 'wait'; time: number; minutes: number; stop: string }
+  | { kind: 'ride'; time: number; leg: RideLeg; minutes: number }
+  | { kind: 'alight'; time: number; stop: string; transfer: boolean }
+  | { kind: 'arrive'; time: number; place: string };
+
+const minutes = (ms: number) => Math.max(0, Math.round(ms / 60_000));
+
+/**
+ * The journey in chronological steps: leave, walk to the stop, wait, ride (line, direction, stops), get off,
+ * transfer (walk, wait, next vehicle)…, walk to and arrive at the destination.
+ */
+export function journeySteps(j: Journey, from: string, to: string): Step[] {
+  const steps: Step[] = [{ kind: 'start', time: j.departure, place: from }];
+  let at = j.departure; // when the traveller is ready at the current place
+  j.legs.forEach((leg, i) => {
+    const final = i === j.legs.length - 1;
+    if (leg.kind === 'walk') {
+      steps.push({
+        kind: 'walk',
+        time: leg.start,
+        minutes: Math.max(1, minutes(leg.end - leg.start)),
+        meters: leg.meters,
+        to: leg.to,
+        final,
+      });
+      at = leg.end;
+      return;
+    }
+    const stop = leg.stops[0];
+    if (leg.departure - at >= 60_000) steps.push({ kind: 'wait', time: at, minutes: minutes(leg.departure - at), stop });
+    steps.push({ kind: 'ride', time: leg.departure, leg, minutes: minutes(leg.arrival - leg.departure) });
+    const transfer = j.legs.slice(i + 1).some((l) => l.kind === 'ride');
+    steps.push({ kind: 'alight', time: leg.arrival, stop: leg.stops[leg.stops.length - 1], transfer });
+    at = leg.arrival;
+  });
+  steps.push({ kind: 'arrive', time: j.arrival, place: to });
+  return steps;
+}

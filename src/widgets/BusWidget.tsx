@@ -5,10 +5,12 @@
 // stops chosen in the settings); its icon shows which place is nearest. The
 // next bus to each campus is pinned first. The position stays in memory.
 // Realtime from the ORIZO GTFS-RT feed (polled every 30 s while visible), else
-// the timetable.
+// the timetable. ZOU! coaches (zou.ts) are listed too once their timetable is
+// cached (the stop picker downloads it), always with scheduled times. The
+// "Itinéraire" button opens journeys from this stop (src/app/itinerary.tsx).
 import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
-import { useIsFocused } from 'expo-router';
+import { router, useIsFocused } from 'expo-router';
 import * as Location from 'expo-location';
 import { Icon } from '../components/Icon';
 import { StopPicker, type PinnedStop } from '../components/StopPicker';
@@ -16,6 +18,7 @@ import {
   campusChangeStop,
   CAMPUS_STOPS,
   CENTRE_STOPS,
+  lineColor,
   nearestStop,
   nextDepartures,
   samePlace,
@@ -25,6 +28,7 @@ import {
 } from '../lib/bus';
 import type { RealtimeFeed } from '../lib/gtfsRt';
 import { setWidgetStop, useBusPrefs, type BusPrefs } from '../lib/busPrefs';
+import { currentPosition } from '../lib/location';
 import { useDebug, withDebugLimited } from '../lib/debugOverride';
 import { makeStyles, useAppTheme } from '../lib/theme';
 import { formatMinutes, parisParts } from '../lib/time';
@@ -50,14 +54,6 @@ function stopList(tt: Timetable, rt: RealtimeFeed | null, from: string, targets:
     .filter((d) => !pinned.some((p) => sameDeparture(p.departure, d)))
     .slice(0, Math.max(0, ROWS - pinned.length));
   return { pinned, others };
-}
-
-/** Current position: a recent fix if there is one (fast), else a fresh one. Stops are a few hundred metres apart. */
-async function currentPosition(): Promise<[number, number]> {
-  const pos =
-    (await Location.getLastKnownPositionAsync({ maxAge: 60_000, requiredAccuracy: 100 })) ??
-    (await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High }));
-  return [pos.coords.latitude, pos.coords.longitude];
 }
 
 type Place = {
@@ -108,10 +104,11 @@ export function BusWidget() {
   const prefs = useBusPrefs();
   const { homeStop, centreStop, campusStop, widgetStop } = prefs;
   const rt = useRealtime(focused);
-  const { timetable, error } = useTimetable(focused, rt);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  // The picker lists the ZOU! stops too: it downloads their timetable if needed.
+  const { timetable, error } = useTimetable(focused, rt, { zou: pickerOpen });
   const now = useNow(15_000, focused);
   const { limitedBuses } = useDebug();
-  const [pickerOpen, setPickerOpen] = useState(false);
   const [locating, setLocating] = useState<'stop' | 'place' | null>(null);
   const [locateError, setLocateError] = useState<string | null>(null);
 
@@ -212,10 +209,20 @@ export function BusWidget() {
         )
       ) : (
         <>
-          <Departures list={list} limited={limitedBuses} now={now} lineColors={timetable!.lineColors} />
+          <Departures list={list} limited={limitedBuses} now={now} timetable={timetable!} />
           <Text style={[styles.muted, styles.footer]}>{rt ? t('bus.footerLive') : t('bus.footerScheduled')}</Text>
         </>
       )}
+
+      <Pressable
+        onPress={() => router.push({ pathname: '/itinerary', params: { from: stop } })}
+        accessibilityRole="button"
+        style={({ pressed }) => [styles.itinerary, pressed && styles.pressed]}
+      >
+        <Icon name="route-line" size={18} color={colors.primary} />
+        <Text style={styles.itineraryText}>{t('bus.itinerary')}</Text>
+        <Icon name="arrow-right-s-line" size={20} color={colors.textMuted} />
+      </Pressable>
 
       <StopPicker
         visible={pickerOpen}
@@ -268,13 +275,13 @@ function Departures({
   list,
   limited,
   now,
-  lineColors,
+  timetable,
 }: {
   list: { pinned: Pinned[]; others: Departure[] };
   /** Debug: mark departures as limited-stop. */
   limited: boolean;
   now: number;
-  lineColors: Timetable['lineColors'];
+  timetable: Timetable;
 }) {
   const styles = useStyles();
   const n = list.pinned.length;
@@ -287,11 +294,11 @@ function Departures({
           <Text style={styles.pinnedLabel} numberOfLines={1}>
             {t('bus.pinnedTo', { stop: p.to })}
           </Text>
-          <DepartureRow d={all[i]} now={now} lineColors={lineColors} />
+          <DepartureRow d={all[i]} now={now} timetable={timetable} />
         </View>
       ))}
       {all.slice(n).map((d) => (
-        <DepartureRow key={`${d.tripId}-${d.scheduled}`} d={d} now={now} lineColors={lineColors} />
+        <DepartureRow key={`${d.tripId}-${d.scheduled}`} d={d} now={now} timetable={timetable} />
       ))}
     </View>
   );
@@ -299,10 +306,11 @@ function Departures({
 
 const hhmm = (ms: number) => formatMinutes(parisParts(new Date(ms)).minutes);
 
-function DepartureRow({ d, now, lineColors }: { d: Departure; now: number; lineColors: Timetable['lineColors'] }) {
+function DepartureRow({ d, now, timetable }: { d: Departure; now: number; timetable: Timetable }) {
   const styles = useStyles();
   const { colors } = useAppTheme();
-  const color = lineColors[d.line] ?? { bg: colors.primary, text: '#fff' };
+  const color = lineColor(timetable, d) ?? { bg: colors.primary, text: '#fff' };
+  const zou = d.network === 'zou';
   // Limited-stop trips ("DIRECT") get a bolt next to the line number, in the badge (the row's label spells it out).
   const mins = Math.max(0, Math.round((d.expected - now) / 60_000));
   const delay = Math.round((d.expected - d.scheduled) / 60_000);
@@ -313,13 +321,14 @@ function DepartureRow({ d, now, lineColors }: { d: Departure; now: number; lineC
       style={styles.row}
       accessible
       accessibilityLabel={t('bus.a11y', {
-        line: `${d.line} → ${d.headsign}`,
+        line: `${zou ? 'ZOU! ' : ''}${d.line} → ${d.headsign}`,
         time: hhmm(d.expected),
         status: `${d.canceled ? t('bus.a11yCanceled') : t('bus.a11yIn', { wait })}${d.limited ? t('bus.limitedA11y') : ''}`,
         arrival: hhmm(d.arrival),
       })}
     >
       <View style={[styles.badge, { backgroundColor: color.bg }]}>
+        {zou && <Text style={[styles.badgeNet, { color: color.text }]}>ZOU!</Text>}
         <Text style={[styles.badgeText, { color: color.text }]}>{d.line}</Text>
         {d.limited && <Icon name="flashlight-fill" size={12} color={color.text} />}
       </View>
@@ -392,6 +401,17 @@ const useStyles = makeStyles((c) => ({
     gap: 2,
   },
   badgeText: { fontSize: 13, fontWeight: '800' },
+  badgeNet: { fontSize: 9, fontWeight: '800', opacity: 0.9 },
+  itinerary: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingVertical: 10,
+    paddingHorizontal: 10,
+    borderRadius: 10,
+    backgroundColor: c.surfaceAlt,
+  },
+  itineraryText: { flex: 1, fontSize: 14, fontWeight: '600', color: c.primary },
   times: { flex: 1 },
   pinned: { gap: 4, padding: 8, marginHorizontal: -8, borderRadius: 10, backgroundColor: c.surfaceAlt },
   pinnedLabel: { fontSize: 11, fontWeight: '700', color: c.primary, letterSpacing: 0.3 },
