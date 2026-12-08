@@ -256,7 +256,8 @@ const useStyles = makeStyles((c) => ({
   stepsScroll: { flexShrink: 1 },
   sheetHeader: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', paddingHorizontal: 4 },
   sheetTitle: { fontSize: 18, fontWeight: '700', color: c.text, fontVariant: ['tabular-nums'] },
-  sheetSub: { paddingHorizontal: 4, paddingBottom: 8 },
+  // Never shrinks: only the steps scroll when the sheet is capped to a short window.
+  sheetSub: { paddingHorizontal: 4, paddingBottom: 8, flexShrink: 0 },
   steps: { paddingHorizontal: 4, paddingBottom: 8 },
   step: { flexDirection: 'row', gap: 10, minHeight: 48 },
   stepTime: { width: 44, fontSize: 13, fontWeight: '600', color: c.textSecondary, fontVariant: ['tabular-nums'], paddingTop: 3 },
