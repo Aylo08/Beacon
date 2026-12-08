@@ -1,6 +1,6 @@
 // GENERATED: commune names by INSEE code, to tell apart the ZOU! stops (their GTFS names have no town:
 // "Gare Routière", "Hôtel de Ville"…). Every commune of Vaucluse (84) and Bouches-du-Rhône (13), plus the
-// communes of Alpes-de-Haute-Provence (04) and Drôme (26) served by the ZOU! lines to Avignon (geo.api.gouv.fr).
+// communes of Alpes-de-Haute-Provence (04) and Drôme (26) served by the ZOU! trips kept by zou.ts (geo.api.gouv.fr).
 // A stop in a commune missing here is labelled with its INSEE code instead (see zou.ts).
 export const COMMUNES: Record<string, string> = {
   '04034': 'La Brillanne',
@@ -129,8 +129,11 @@ export const COMMUNES: Record<string, string> = {
   '13117': 'Vitrolles',
   '13118': 'Coudoux',
   '13119': 'Carnoux-en-Provence',
+  '26063': 'Buis-les-Baronnies',
   '26182': 'Mirabel-aux-Baronnies',
+  '26188': 'Mollans-sur-Ouvèze',
   '26220': 'Nyons',
+  '26357': 'Tulette',
   '84001': 'Althen-des-Paluds',
   '84002': 'Ansouis',
   '84003': 'Apt',

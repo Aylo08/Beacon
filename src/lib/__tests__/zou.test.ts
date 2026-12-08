@@ -2,7 +2,7 @@ import { File, Paths } from 'expo-file-system';
 import { strToU8, zipSync } from 'fflate';
 import { freshModule, mockFetch } from '../../../tests/helpers';
 import { busStops, lineColor, nextDepartures, parseGtfs, stopDepartures } from '../bus';
-import { inseeOf, mergeZouFeeds, parseZouFeed, stopLabel, withZou, ZOU_FEEDS } from '../zou';
+import { inseeOf, keepZouTrips, mergeZouFeeds, parseZouFeed, stopLabel, withZou, ZOU_FEEDS } from '../zou';
 import { parisEpoch } from '../time';
 
 const csv = (rows: string[][]) => rows.map((r) => r.join(',')).join('\r\n');
@@ -16,7 +16,8 @@ const calendar = csv([
 
 /**
  * A ZOU!-like regional feed: line 905 Carpentras → Avignon (Université, next to ORIZO's), a 905 trip that stays in
- * Carpentras, line 999 that never reaches Avignon, a train, and an on-demand stop without a time.
+ * Carpentras (it meets the first one there: a feeder), line 999 that never meets them, a train, and an on-demand stop
+ * without a time.
  */
 function zouZip() {
   return zip({
@@ -33,6 +34,7 @@ function zouZip() {
       ['ZOP:00245-8400700', '', 'Université', '', '4.81927', '43.94948', '0', ''],
       ['ZOP:00300-8400700', '', 'PEM Gare Routière', '', '4.8080', '43.9415', '0', ''],
       ['ZOP:00400-0507000', '', 'Gare Routière', '', '6.0800', '44.5600', '0', ''],
+      ['ZOP:00401-0507000', '', 'Lycée', '', '6.0700', '44.5550', '0', ''],
       ['ZOP:00500-8400700', '', 'Gare SNCF', '', '4.8050', '43.9420', '0', ''],
     ]),
     'trips.txt': csv([
@@ -51,7 +53,7 @@ function zouZip() {
       ['T2', '12:00:00', '12:00:00', '', 'ZOP:00100-8403100', '0'],
       ['T2', '12:10:00', '12:10:00', '', 'ZOP:00101-8403100', '1'],
       ['T3', '09:00:00', '09:00:00', '', 'ZOP:00400-0507000', '0'],
-      ['T3', '10:00:00', '10:00:00', '', 'ZOP:00100-8403100', '1'],
+      ['T3', '09:20:00', '09:20:00', '', 'ZOP:00401-0507000', '1'],
       ['T4', '08:00:00', '08:00:00', '', 'ZOP:00100-8403100', '0'],
       ['T4', '08:30:00', '08:30:00', '', 'ZOP:00500-8400700', '1'],
     ]),
@@ -103,8 +105,8 @@ describe('stop labels', () => {
 describe('parseZouFeed', () => {
   const zou = parseZouFeed(zouZip(), 'zou-prox:');
 
-  it('keeps the coach trips that call in Avignon, with prefixed IDs', () => {
-    expect(zou.trips.map((t) => t.id)).toEqual(['zou-prox:T1']); // not the Carpentras-only trip, line 999 or the train
+  it('keeps the coach trips that call in Avignon or meet them, with prefixed IDs', () => {
+    expect(zou.trips.map((t) => t.id)).toEqual(['zou-prox:T1', 'zou-prox:T2']); // not line 999 or the train
     expect(zou.trips[0]).toMatchObject({ line: '905', network: 'zou', service: 'zou-prox:S1', headsign: 'Avignon' });
     expect(Object.keys(zou.calendar)).toEqual(['zou-prox:S1']);
   });
@@ -123,6 +125,7 @@ describe('parseZouFeed', () => {
 
   it('remembers the GTFS name of each label it uses', () => {
     expect(zou.baseNames).toEqual({
+      'Collège (Carpentras)': 'Collège',
       'Gare Routière (Carpentras)': 'Gare Routière',
       'PEM Gare Routière (Avignon)': 'PEM Gare Routière',
       'Université (Avignon)': 'Université',
@@ -131,9 +134,33 @@ describe('parseZouFeed', () => {
 
   it('merges several feeds', () => {
     const both = mergeZouFeeds([zou, parseZouFeed(zouZip(), 'zou-exp:')]);
-    expect(both.trips.map((t) => t.id)).toEqual(['zou-prox:T1', 'zou-exp:T1']);
+    expect(both.trips.map((t) => t.id)).toEqual(['zou-prox:T1', 'zou-prox:T2', 'zou-exp:T1', 'zou-exp:T2']);
     expect(Object.keys(both.calendar)).toEqual(['zou-prox:S1', 'zou-exp:S1']);
     expect(both.stopCoords['Université (Avignon)']).toEqual(zou.stopCoords['Université (Avignon)']);
+  });
+});
+
+describe('keepZouTrips', () => {
+  // Stop ID = name; Carpentras ≈ 23 km from Avignon, Gap ≈ 150 km.
+  const coords: Record<string, [number, number]> = {
+    'Université-8400700': [43.9494, 4.8193],
+    'Carpentras-8403100': [44.05, 5.05],
+    'L’Isle-8405400': [43.919, 5.051],
+    'Gap-0507000': [44.56, 6.08],
+    'Digne-0407000': [44.09, 6.23],
+    'Sisteron-0420900': [44.2, 5.94],
+  };
+  const stop = (id: string) => ({ name: id, coords: coords[id] });
+
+  it('keeps the trips to Avignon and the ones that meet them near Avignon, not the others', () => {
+    const trips = [
+      ['Carpentras-8403100', 'Université-8400700'], // to Avignon
+      ['Gap-0507000', 'Université-8400700'], // to Avignon, from far away
+      ['L’Isle-8405400', 'Carpentras-8403100'], // meets the first one in Carpentras: a feeder
+      ['Digne-0407000', 'Gap-0507000'], // meets the second one only in Gap, 150 km away
+      ['Digne-0407000', 'Sisteron-0420900'], // never meets them
+    ];
+    expect(keepZouTrips(trips, stop)).toEqual([true, true, true, false, false]);
   });
 });
 
@@ -151,6 +178,7 @@ describe('withZou', () => {
   it('gives a ZOU! stop next to the ORIZO stop of the same name its name', () => {
     const names = busStops(tt);
     expect(names.map((s) => s.name)).toEqual([
+      'Collège (Carpentras)',
       'Gare Routière (Carpentras)',
       'Grand Avignon',
       'PEM Gare Routière (Avignon)',
@@ -187,7 +215,7 @@ describe('loadZouTimetable', () => {
     expect(fetch).not.toHaveBeenCalled();
     const tt = await loadZouTimetable({ fetchIfMissing: true });
     expect(fetch.mock.calls.map(([url]) => url)).toEqual(ZOU_FEEDS.map((f) => f.url));
-    expect(tt!.trips.map((t) => t.id)).toEqual(['zou-prox:T1', 'zou-exp:T1']);
+    expect(tt!.trips.map((t) => t.id)).toEqual(['zou-prox:T1', 'zou-prox:T2', 'zou-exp:T1', 'zou-exp:T2']);
     expect(cache().exists).toBe(true);
     // A fresh start reads the cache.
     const again = fresh();
