@@ -38,13 +38,13 @@ function trip(id: string, line: string, stops: [string, string][], network?: Net
   };
 }
 
-function timetable(trips: BusTrip[]): Timetable {
+function timetable(trips: BusTrip[], stops = STOPS): Timetable {
   return {
     version: 6,
     fetchedAt: 0,
     lineColors: {},
-    stopNames: Object.fromEntries(Object.keys(STOPS).map((n) => [n, n])),
-    stopCoords: STOPS,
+    stopNames: Object.fromEntries(Object.keys(stops).map((n) => [n, n])),
+    stopCoords: stops,
     trips,
     calendar: { WEEK: { days: [true, true, true, true, true, false, false], start: '2026-11-01', end: '2026-12-31' } },
     added: {},
@@ -86,11 +86,11 @@ const C3 = (id: string, t: string, t2: string) =>
   ]);
 
 describe('planJourneys', () => {
-  it('finds a direct trip, leaving to be at the stop 2 minutes early', () => {
+  it('finds a direct trip, leaving when the bus does (as maps apps show it)', () => {
     const [j, ...rest] = planJourneys(timetable([L1]), null, stop('Home'), stop('Gare Centre'), at('07:50'));
     expect(rest).toEqual([]);
     expect(summary(j)).toEqual(['L1 08:00-08:15']);
-    expect(hhmm(j.departure)).toBe('07:58');
+    expect(hhmm(j.departure)).toBe('08:00');
     expect(j.rides).toBe(1);
   });
 
@@ -129,12 +129,12 @@ describe('planJourneys', () => {
     expect(list.map(summary)).toEqual([['A 08:30-08:40', 'walk Université>St Lazare', 'C3 09:00-09:20']]);
   });
 
-  it('starts from a position: walks to the stop first', () => {
+  it('starts from a position: walks to the stop first, reaching it when the bus leaves', () => {
     const here = { kind: 'point' as const, coords: [43.9705, 4.7] as [number, number], label: 'Ma position' };
     const [j] = planJourneys(timetable([L1]), null, here, stop('Gare Centre'), at('07:30'));
     const first = j.legs[0];
     expect(first).toMatchObject({ kind: 'walk', from: 'Ma position', to: 'Home' });
-    expect(first.kind === 'walk' && first.end).toBe(at('07:58'));
+    expect(first.kind === 'walk' && first.end).toBe(at('08:00'));
   });
 
   it('walks when the destination is close, and drops the buses that arrive later', () => {
@@ -179,6 +179,121 @@ describe('planJourneys', () => {
   });
 });
 
+// Real cases around Avignon, checked against Google Maps (stop coordinates from the ORIZO and ZOU! GTFS).
+describe('planJourneys like a maps app', () => {
+  const REAL: Record<string, [number, number]> = {
+    'Jules Ferry (Châteaurenard)': [43.88325, 4.84914],
+    'Hôtel de Ville (Rognonas)': [43.899, 4.80334],
+    Duffaut: [43.92105, 4.80472],
+    Lopofa: [43.9357, 4.8044],
+    Violette: [43.93749, 4.80465],
+    'PEM Gare Routière (Avignon)': [43.94216, 4.80777],
+    'Gare Centre': [43.94256, 4.8062],
+    Echo: [43.93698, 4.81591],
+    Ventoux: [43.94105, 4.81844],
+    Magnanen: [43.94308, 4.81181],
+    'Préfecture Chabran': [43.94859, 4.81963],
+    Université: [43.94944, 4.81935],
+    'Limbert/Remparts (Avignon)': [43.94382, 4.81457],
+    'Gare Routière - SNCF (Cavaillon)': [43.83526, 5.04326],
+    'P+R Agroparc': [43.90929, 4.89452],
+    Montaigne: [43.91, 4.89107],
+  };
+  const real = (trips: BusTrip[]) => timetable(trips, REAL);
+  const zou = (id: string, stops: [string, string][]) => trip(id, id.split('-')[0], stops, 'zou');
+
+  it('Châteaurenard → Université: no 4-vehicle chain to arrive 3 minutes sooner', () => {
+    const tt = real([
+      zou('707-a', [
+        ['Jules Ferry (Châteaurenard)', '09:20'],
+        ['Hôtel de Ville (Rognonas)', '09:31'],
+        ['Duffaut', '09:38'],
+        ['PEM Gare Routière (Avignon)', '09:55'],
+      ]),
+      zou('705-a', [
+        ['Hôtel de Ville (Rognonas)', '09:36'],
+        ['PEM Gare Routière (Avignon)', '09:53'],
+      ]),
+      zou('907-a', [
+        ['PEM Gare Routière (Avignon)', '09:55'],
+        ['Magnanen', '09:57'],
+      ]),
+      trip('09-a', '09', [
+        ['Magnanen', '10:00'],
+        ['Préfecture Chabran', '10:05'],
+      ]),
+      trip('c2-a', 'C2', [
+        ['Duffaut', '09:47'],
+        ['Université', '10:10'],
+      ]),
+    ]);
+    const list = planJourneys(tt, null, stop('Jules Ferry (Châteaurenard)'), stop('Université'), at('09:00'));
+    expect(list.map(summary)).toEqual([['707 09:20-09:38', 'C2 09:47-10:10']]);
+  });
+
+  const cavaillon = (c3: [string, string]) =>
+    real([
+      zou('907-b', [
+        ['Gare Routière - SNCF (Cavaillon)', '07:11'],
+        ['P+R Agroparc', '07:35'],
+        ['Limbert/Remparts (Avignon)', '08:03'],
+      ]),
+      trip('c3-b', 'C3', [
+        ['P+R Agroparc', c3[0]],
+        ['Université', c3[1]],
+      ]),
+    ]);
+
+  it('Cavaillon → Université: a bus to the campus rather than 13 minutes on foot, when it’s no slower', () => {
+    const list = planJourneys(
+      cavaillon(['07:39', '08:10']),
+      null,
+      stop('Gare Routière - SNCF (Cavaillon)'),
+      stop('Université'),
+      at('07:00'),
+    );
+    expect(list.map(summary)).toEqual([['907 07:11-07:35', 'C3 07:39-08:10']]);
+  });
+
+  it('…and the walk from the coach stop too when the bus arrives later', () => {
+    const list = planJourneys(
+      cavaillon(['07:52', '08:23']),
+      null,
+      stop('Gare Routière - SNCF (Cavaillon)'),
+      stop('Université'),
+      at('07:00'),
+    );
+    expect(list.map(summary)).toEqual([
+      ['907 07:11-08:03', 'walk Limbert/Remparts (Avignon)>Université'],
+      ['907 07:11-07:35', 'C3 07:52-08:23'],
+    ]);
+  });
+
+  it('Châteaurenard → Montaigne: no third vehicle and 12 minutes on foot to arrive 10 minutes sooner', () => {
+    const tt = real([
+      zou('707-c', [
+        ['Jules Ferry (Châteaurenard)', '07:15'],
+        ['Lopofa', '07:41'],
+        ['PEM Gare Routière (Avignon)', '07:50'],
+      ]),
+      trip('06-c', '06', [
+        ['Violette', '07:47'],
+        ['Echo', '07:50'],
+      ]),
+      trip('c3-c', 'C3', [
+        ['Ventoux', '08:03'],
+        ['Montaigne', '08:31'],
+      ]),
+      trip('04-c', '04', [
+        ['Gare Centre', '07:59'],
+        ['Montaigne', '08:41'],
+      ]),
+    ]);
+    const list = planJourneys(tt, null, stop('Jules Ferry (Châteaurenard)'), stop('Montaigne'), at('07:00'));
+    expect(list.map(summary)).toEqual([['707 07:15-07:50', 'walk PEM Gare Routière (Avignon)>Gare Centre', '04 07:59-08:41']]);
+  });
+});
+
 describe('journeySteps', () => {
   it('tells the journey step by step: walk, wait, ride, transfer, arrival', () => {
     const tt = timetable([ZOU, C3('c3a', '08:30', '08:50')]);
@@ -186,9 +301,8 @@ describe('journeySteps', () => {
     const [j] = planJourneys(tt, null, here, stop('Grand Avignon'), at('06:30'));
     const steps = journeySteps(j, 'Ma position', 'Campus Agroparc');
     expect(steps.map((s) => `${s.kind} ${hhmm(s.time)}`)).toEqual([
-      'start 06:56',
-      'walk 06:56',
-      'wait 06:58',
+      'start 06:58',
+      'walk 06:58',
       'ride 07:00',
       'alight 07:55',
       'walk 07:55',
@@ -197,13 +311,13 @@ describe('journeySteps', () => {
       'alight 08:50',
       'arrive 08:50',
     ]);
-    expect(steps[2]).toMatchObject({ minutes: 2, stop: 'Gare Routière (Carpentras)' });
-    expect(steps[4]).toMatchObject({ stop: 'Université', transfer: true });
-    expect(steps[5]).toMatchObject({ to: 'St Lazare', minutes: 3, final: false });
-    expect(steps[6]).toMatchObject({ minutes: 32, stop: 'St Lazare' });
-    expect(steps[7]).toMatchObject({ minutes: 20 });
-    expect(steps[8]).toMatchObject({ stop: 'Grand Avignon', transfer: false });
-    expect(steps[9]).toMatchObject({ place: 'Campus Agroparc' });
+    expect(steps[1]).toMatchObject({ to: 'Gare Routière (Carpentras)', minutes: 2, final: false });
+    expect(steps[3]).toMatchObject({ stop: 'Université', transfer: true });
+    expect(steps[4]).toMatchObject({ to: 'St Lazare', minutes: 3, final: false });
+    expect(steps[5]).toMatchObject({ minutes: 32, stop: 'St Lazare' });
+    expect(steps[6]).toMatchObject({ minutes: 20 });
+    expect(steps[7]).toMatchObject({ stop: 'Grand Avignon', transfer: false });
+    expect(steps[8]).toMatchObject({ place: 'Campus Agroparc' });
   });
 });
 
