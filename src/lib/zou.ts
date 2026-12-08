@@ -2,8 +2,9 @@
 // Proximité network (lines 705–924: Carpentras, Cavaillon, Orange, L'Isle-sur-la-Sorgue, Apt, Tarascon…)
 // and the coaches of the Express network (line 63 Avignon – Aix). Same model and same cache logic as the
 // ORIZO timetable (bus.ts): each feed is downloaded on the device, reduced to the coach trips that call in
-// Avignon and cached as JSON; `withZou` then merges it with ORIZO's timetable, so departures, stop pickers
-// and the journey planner (journey.ts) see one network.
+// Avignon plus the ones that meet them less than FEEDER_RADIUS_M away (a change at Carpentras, Cavaillon,
+// L'Isle-sur-la-Sorgue…: keepZouTrips) and cached as JSON; `withZou` then merges it with ORIZO's timetable,
+// so departures, stop pickers and the journey planner (journey.ts) see one network.
 //
 // - The feeds cover the whole region (≈8 MB zip each) but change rarely: re-downloaded every 14 days, and
 //   only once the user needs them (journey planner, stop pickers) or has a cached copy.
@@ -28,10 +29,16 @@ export const ZOU_FEEDS = [
 
 /** INSEE code of Avignon: a ZOU! trip is kept when it calls at a stop there. */
 export const AVIGNON_INSEE = '84007';
+const AVIGNON_CENTRE: [number, number] = [43.9493, 4.8055];
+/**
+ * A ZOU! trip that doesn't call in Avignon is kept when it calls at a stop of one that does, less than this from
+ * Avignon: a change there (Carpentras → L'Isle-sur-la-Sorgue on the 913, then the 915 to Avignon).
+ */
+export const FEEDER_RADIUS_M = 40_000;
 /** A ZOU! stop this close to the ORIZO stop of the same name is that stop. */
 export const SAME_STOP_M = 400;
 const MAX_AGE_MS = 14 * 24 * 3600_000;
-const CACHE_VERSION = 1;
+const CACHE_VERSION = 2;
 const RETRY_AFTER_MS = 10 * 60_000;
 
 /** ZOU! timetable: the ORIZO model, plus the GTFS name of each stop label ("Université (Avignon)" → "Université"). */
@@ -48,17 +55,34 @@ export function stopLabel(stopId: string, name: string): string {
   return normalizeSearch(name).includes(normalizeSearch(commune)) ? name : `${name} (${commune})`;
 }
 
+/**
+ * The trips to keep: those calling in Avignon, and those calling at one of their stops (same label) less than
+ * FEEDER_RADIUS_M from Avignon, where a change takes the traveller on to Avignon.
+ */
+export function keepZouTrips(trips: string[][], stop: (id: string) => { name: string; coords?: [number, number] }): boolean[] {
+  const toAvignon = trips.map((ids) => ids.some((id) => inseeOf(id) === AVIGNON_INSEE));
+  const changes = new Set<string>();
+  trips.forEach((ids, i) => {
+    if (!toAvignon[i]) return;
+    for (const id of ids) {
+      const { name, coords } = stop(id);
+      if (coords && distanceM(coords, AVIGNON_CENTRE) <= FEEDER_RADIUS_M) changes.add(name);
+    }
+  });
+  return trips.map((ids, i) => toAvignon[i] || ids.some((id) => changes.has(stop(id).name)));
+}
+
 /** Bus and coach routes (GTFS route_type 3, extended 200–299 / 700–799); not trains. */
 const isCoachRoute = (type: number) => type === 3 || (type >= 200 && type < 300) || (type >= 700 && type < 800);
 
-/** One ZOU! feed: its coach trips calling in Avignon, with labelled stops. */
+/** One ZOU! feed: its coach trips to and from Avignon (keepZouTrips), with labelled stops. */
 export function parseZouFeed(zip: Uint8Array, prefix: string): ZouTimetable {
   const baseNames: Record<string, string> = {};
   const tt = parseFeed(zip, {
     network: 'zou',
     idPrefix: prefix,
     line: (get) => (isCoachRoute(Number(get('route_type'))) && get('route_short_name').trim()) || null,
-    keepTrip: (stopIds) => stopIds.some((id) => inseeOf(id) === AVIGNON_INSEE),
+    keepTrips: keepZouTrips,
     stopName: (id, name) => {
       const label = stopLabel(id, name);
       baseNames[label] = name;

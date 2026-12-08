@@ -181,8 +181,11 @@ export type FeedOptions = {
   line: (get: (col: string) => string) => string | null;
   /** Prepended to stop, trip and service IDs, so several feeds can share one timetable. */
   idPrefix?: string;
-  /** Keeps a trip, given its stop IDs in order (as in the feed); default: every trip of the kept lines. */
-  keepTrip?: (stopIds: string[]) => boolean;
+  /**
+   * Which trips to keep, given every trip's stop IDs in order (as in the feed) and a stop lookup (name as given by
+   * `stopName`, coordinates); default: every trip of the kept lines.
+   */
+  keepTrips?: (trips: string[][], stop: (id: string) => { name: string; coords?: [number, number] }) => boolean[];
   /** Name of a stop (as in the feed: ID, stop_name); default: stop_name. Stops are matched by this name. */
   stopName?: (id: string, name: string) => string;
 };
@@ -197,7 +200,7 @@ export const parseGtfs = (zip: Uint8Array): Timetable =>
   });
 
 export function parseFeed(zip: Uint8Array, options: FeedOptions): Timetable {
-  const { network, idPrefix = '', keepTrip, stopName } = options;
+  const { network, idPrefix = '', keepTrips, stopName } = options;
   const files = unzipSync(zip, { filter: (f) => /^(routes|stops|trips|stop_times|calendar|calendar_dates)\.txt$/.test(f.name) });
   const text = (name: string) => (files[name] ? strFromU8(files[name]) : '');
 
@@ -246,13 +249,21 @@ export function parseFeed(zip: Uint8Array, options: FeedOptions): Timetable {
     trip.seqs.push(Number(get('stop_sequence')));
   });
 
+  const candidates = [...trips]
+    .filter(([, trip]) => trip.stops.length >= 2)
+    .map(([id, trip]) => {
+      const order = trip.seqs.map((_, i) => i).sort((a, b) => trip.seqs[a] - trip.seqs[b]);
+      return { id, trip, raw: order.map((i) => trip.stops[i]) };
+    });
+  const keep = keepTrips?.(
+    candidates.map(({ raw }) => raw.map(([stopId]) => stopId)),
+    (stopId) => ({ name: allStopNames.get(stopId) ?? stopId, coords: allStopCoords.get(stopId) }),
+  );
+
   const stopNames: Timetable['stopNames'] = {};
   const kept: BusTrip[] = [];
-  for (const [id, trip] of trips) {
-    if (trip.stops.length < 2) continue;
-    const order = trip.seqs.map((_, i) => i).sort((a, b) => trip.seqs[a] - trip.seqs[b]);
-    const raw = order.map((i) => trip.stops[i]);
-    if (keepTrip && !keepTrip(raw.map(([stopId]) => stopId))) continue;
+  for (const [i, { id, trip, raw }] of candidates.entries()) {
+    if (keep && !keep[i]) continue;
     for (const [stopId] of raw) stopNames[idPrefix + stopId] = allStopNames.get(stopId) ?? stopId;
     const stops: StopTime[] = raw.map(([stopId, time]) => [idPrefix + stopId, time]);
     // No headsign: the terminus.
