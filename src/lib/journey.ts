@@ -3,10 +3,14 @@
 //
 // Algorithm: Connection Scan (CSA) in rounds. The trips running in the next hours (ORIZO realtime applied) are
 // cut into elementary connections (one stop to the next), sorted by departure. Round k gives the earliest arrival
-// at every stop with at most k vehicles; after each round, walking transfers (≤ MAX_TRANSFER_M) are added. A round
-// that reaches the destination strictly earlier than the previous one is an option (faster, one more transfer).
-// Later departures come from scanning again just after the previous option leaves; options that leave earlier
-// and arrive no sooner, with as many vehicles, are then dropped.
+// at every stop with at most k vehicles; after each round, walking transfers (≤ MAX_TRANSFER_M) are added.
+// Like a maps app, rounds are compared on a generalised cost: the arrival, plus TRANSFER_PENALTY_MS per transfer,
+// plus the walk to the destination counted WALK_RELUCTANCE times. A round is an option when its cost beats the
+// previous option's: one more vehicle must save more than the penalty (no 4-vehicle chain to gain two minutes).
+// Later departures come from scanning again just after the previous option leaves. Last, an option is dropped when
+// another leaves no earlier, arrives no later and asks less effort (transfers + minutes on foot): walking is kept
+// as short as possible, so at a coach station a bus to the campus wins over a long walk when it's no slower.
+// Walking all the way stays when it's short or the fastest way.
 //
 // Times are ms since the epoch. Walking: straight-line distance × DETOUR at WALK_MPS.
 import { distanceM, serviceDayStart, serviceRuns, type BusTrip, type Network, type Timetable } from './bus';
@@ -19,16 +23,18 @@ const WALK_MPS = 1.2;
 const DETOUR = 1.25;
 /** Longest walk between two stops for a transfer. */
 export const MAX_TRANSFER_M = 500;
-/** Longest walk between the start / destination point and a stop. */
+/** Longest walk between the start / destination point and a stop, and from a stop to a destination stop. */
 export const MAX_ACCESS_M = 1200;
 /** Up to this far, walking all the way is an option. */
 const MAX_WALK_ONLY_M = 2000;
-/** A walk this short only leaves the buses that arrive sooner. */
+/** A walk this short only leaves the buses that arrive sooner; a longer one stays only when it's the fastest. */
 const SHORT_WALK_MS = 12 * 60_000;
-/** Getting off and crossing to another platform (ZOU! coaches have no realtime: leave some slack). */
+/** Getting off and crossing to another platform. */
 const MIN_CHANGE_MS = 2 * 60_000;
-/** Be at the first stop a little before the bus. */
-const FIRST_STOP_MARGIN_MS = 2 * 60_000;
+/** What a transfer costs: one more vehicle must save more than this; as an effort, a transfer is worth this walk. */
+export const TRANSFER_PENALTY_MS = 5 * 60_000;
+/** The walk to the destination counts this many times its duration (a bus to the door beats a long walk). */
+const WALK_RELUCTANCE = 2;
 /** At most this many vehicles (3 transfers). */
 const MAX_RIDES = 4;
 /** Trips considered after the departure time: ZOU! coaches can be hours apart. */
@@ -107,18 +113,26 @@ function graphOf(tt: Timetable): Graph {
   return g;
 }
 
-/** Stops reachable on foot from / to a place, with the walking time and distance. */
-function endpoints(g: Graph, place: Place): Map<number, { ms: number; m: number }> {
+/**
+ * Stops reachable on foot from / to a place, with the walking time and distance. From a stop: the stop and its
+ * transfer neighbours. A point, or a destination stop (a campus is a place): every stop within MAX_ACCESS_M, so
+ * the last vehicle can be a coach to a stop a few minutes' walk away.
+ */
+function endpoints(g: Graph, place: Place, role: 'from' | 'to'): Map<number, { ms: number; m: number }> {
   const out = new Map<number, { ms: number; m: number }>();
+  let centre: [number, number] | undefined;
   if (place.kind === 'stop') {
     const i = g.index.get(place.name);
     if (i === undefined) return out;
     out.set(i, { ms: 0, m: 0 });
     for (const f of g.foot[i]) out.set(f.to, { ms: f.ms, m: f.m });
-  } else {
+    if (role === 'to') centre = g.coords[i];
+  } else centre = place.coords;
+  if (centre) {
+    const here = centre;
     g.coords.forEach((c, i) => {
-      if (!c) return;
-      const d = distanceM(place.coords, c);
+      if (!c || out.has(i)) return;
+      const d = distanceM(here, c);
       if (d <= MAX_ACCESS_M) out.set(i, walk(d));
     });
   }
@@ -251,9 +265,10 @@ type Round = {
   footFrom: Int32Array;
   footMs: Float64Array;
   footM: Float64Array;
-  /** Arrival at the destination with at most this many vehicles, and the stop got off at. */
+  /** Arrival at the destination with at most this many vehicles, the stop got off at, and the generalised cost. */
   arrive: number;
   via: number;
+  cost: number;
 };
 
 type Endpoints = Map<number, { ms: number; m: number }>;
@@ -307,17 +322,22 @@ function scan(c: Connections, g: Graph, access: Endpoints, egress: Endpoints, t0
         }
       }
     }
+    // Where to get off: the walk to the destination counts WALK_RELUCTANCE times its duration.
     let arrive = Infinity;
     let via = -1;
+    let cost = Infinity;
     for (const [s, w] of egress) {
-      const at = veh[s] + w.ms;
-      if (at < arrive) {
-        arrive = at;
+      const weighed = veh[s] + w.ms * WALK_RELUCTANCE;
+      if (weighed < cost) {
+        cost = weighed;
+        arrive = veh[s] + w.ms;
         via = s;
       }
     }
-    rounds.push({ veh, board, alight, src, footFrom, footMs, footM, arrive, via });
-    if (arrive < target) target = arrive;
+    cost += (k - 1) * TRANSFER_PENALTY_MS;
+    rounds.push({ veh, board, alight, src, footFrom, footMs, footM, arrive, via, cost });
+    // Nothing leaving after the best cost can beat it (cost ≥ arrival ≥ departure).
+    if (cost < target) target = cost;
     best = next;
   }
   return rounds;
@@ -390,8 +410,8 @@ function rebuild(
 
   const first = legs.find((l): l is RideLeg => l.kind === 'ride')!;
   const inbound = access.get(firstStop)!;
-  // Leave so as to be at the first stop a little early (not before now).
-  const departure = Math.max(t0, first.departure - inbound.ms - FIRST_STOP_MARGIN_MS);
+  // Leave so as to reach the first stop when the vehicle leaves (as maps apps show it), not before now.
+  const departure = Math.max(t0, first.departure - inbound.ms);
   if (inbound.ms > 0)
     legs.unshift({
       kind: 'walk',
@@ -428,12 +448,27 @@ const toMinute = (ms: number) => Math.floor(ms / 60_000);
 const signature = (j: Journey) =>
   j.legs.map((l) => (l.kind === 'ride' ? `${l.tripId}@${l.departure}` : `w${l.from}>${l.to}`)).join('|');
 
-/** `b` is at least as good as `a` on every count (leaves no earlier, arrives no later, no more vehicles) and better on one. */
-const dominates = (b: Journey, a: Journey) =>
-  b.departure >= a.departure &&
-  b.arrival <= a.arrival &&
-  b.rides <= a.rides &&
-  (b.departure > a.departure || b.arrival < a.arrival || b.rides < a.rides);
+/** Effort besides time, in minutes: a transfer weighs TRANSFER_PENALTY_MS, walking its duration. */
+const effort = (j: Journey) =>
+  (Math.max(0, j.rides - 1) * TRANSFER_PENALTY_MS +
+    j.legs.reduce((sum, l) => sum + (l.kind === 'walk' ? l.end - l.start : 0), 0)) /
+  60_000;
+
+/**
+ * `b` makes `a` pointless. Both leave no earlier than `a`, and either:
+ * - `b` arrives no later with less or as much effort (a bus that saves a long walk wins when it's no slower);
+ * - or `b` takes no more vehicles and arrives + effort no later: `a` only arrives sooner by walking more than it
+ *   saves (or with one more transfer saving less than the penalty).
+ * Times are compared to the nearest minute: arriving 50 s sooner doesn't justify one more transfer.
+ */
+const dominates = (b: Journey, a: Journey) => {
+  const [bDep, bArr, aDep, aArr] = [b.departure, b.arrival, a.departure, a.arrival].map((ms) => Math.round(ms / 60_000));
+  const [bEffort, aEffort] = [Math.round(effort(b)), Math.round(effort(a))];
+  if (bDep < aDep) return false;
+  if (bArr <= aArr && bEffort <= aEffort && (bDep > aDep || bArr < aArr || bEffort < aEffort)) return true;
+  const [bCost, aCost] = [bArr + bEffort, aArr + aEffort];
+  return b.rides <= a.rides && bCost <= aCost && (bDep > aDep || b.rides < a.rides || bCost < aCost);
+};
 
 /**
  * Up to `count` journeys from `from` to `to` leaving from `departAt` on, soonest departure first. Uses the ORIZO
@@ -448,8 +483,8 @@ export function planJourneys(
   count = 5,
 ): Journey[] {
   const g = graphOf(tt);
-  const access = endpoints(g, from);
-  const egress = endpoints(g, to);
+  const access = endpoints(g, from, 'from');
+  const egress = endpoints(g, to, 'to');
   const found: Journey[] = [];
   const walking = walkOnly(g, from, to, departAt);
   if (walking) found.push(walking);
@@ -460,12 +495,13 @@ export function planJourneys(
     let t = departAt;
     for (let i = 0; i < count * 3; i++) {
       const rounds = scan(c, g, access, egress, t);
+      // Fewest vehicles first; one more vehicle only if it beats the previous option's cost (transfer penalty).
       const options: Journey[] = [];
-      let bestSoFar = cap;
+      let bestCost = Infinity;
       rounds.forEach((r, k) => {
-        if (r.arrive < bestSoFar) {
+        if (r.arrive < cap && r.cost < bestCost) {
           options.push(rebuild(tt, g, c, rounds, k + 1, from, to, access, egress, t));
-          bestSoFar = r.arrive;
+          bestCost = r.cost;
         }
       });
       if (!options.length) break;
@@ -481,8 +517,12 @@ export function planJourneys(
     }
   }
   const unique = [...new Map(found.map((j) => [signature(j), j])).values()];
+  // Walking all the way (up to MAX_WALK_ONLY_M): only when it's short, or when no vehicle gets there sooner.
+  const slowWalk =
+    !!walking && walking.arrival - departAt > SHORT_WALK_MS && unique.some((j) => j.rides > 0 && j.arrival < walking.arrival);
   return (
     unique
+      .filter((j) => !(slowWalk && j === walking))
       .filter((j) => !unique.some((o) => dominates(o, j)))
       // Leaving in the same minute: the one arriving first.
       .sort((a, b) => toMinute(a.departure) - toMinute(b.departure) || a.arrival - b.arrival)
