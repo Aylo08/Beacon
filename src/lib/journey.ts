@@ -3,17 +3,22 @@
 //
 // Algorithm: Connection Scan (CSA) in rounds. The trips running in the next hours (ORIZO realtime applied) are
 // cut into elementary connections (one stop to the next), sorted by departure. Round k gives the earliest arrival
-// at every stop with at most k vehicles; after each round, walking transfers (≤ MAX_TRANSFER_M) are added.
+// at every stop with at most k vehicles; after each round, walking transfers (≤ MAX_TRANSFER_M) are added. Riders
+// only get on / off where the feed allows it (a coach leaving Avignon takes no one from the coach station to the
+// university).
 // Like a maps app, rounds are compared on a generalised cost: the arrival, plus TRANSFER_PENALTY_MS per transfer,
 // plus the walk to the destination counted WALK_RELUCTANCE times. A round is an option when its cost beats the
 // previous option's: one more vehicle must save more than the penalty (no 4-vehicle chain to gain two minutes).
 // Later departures come from scanning again just after the previous option leaves. Last, an option is dropped when
 // another leaves no earlier, arrives no later and asks less effort (transfers + minutes on foot): walking is kept
-// as short as possible, so at a coach station a bus to the campus wins over a long walk when it's no slower.
+// as short as possible, so at a coach station a bus to the campus wins over a long walk when it's no slower, and a
+// vehicle is boarded at the stop of its route that needs the least walking (stay on the coach to the stop the bus
+// also serves rather than walk to an earlier one). Getting off a ZOU! coach (no real time) leaves a little more
+// margin before the next vehicle, as Google Maps does.
 // Walking all the way stays when it's short or the fastest way.
 //
 // Times are ms since the epoch. Walking: straight-line distance × DETOUR at WALK_MPS.
-import { distanceM, serviceDayStart, serviceRuns, type BusTrip, type Network, type Timetable } from './bus';
+import { canAlight, canBoard, distanceM, serviceDayStart, serviceRuns, type BusTrip, type Network, type Timetable } from './bus';
 import type { RealtimeFeed } from './gtfsRt';
 import { addDays, parisParts } from './time';
 
@@ -31,6 +36,8 @@ const MAX_WALK_ONLY_M = 2000;
 const SHORT_WALK_MS = 12 * 60_000;
 /** Getting off and crossing to another platform. */
 const MIN_CHANGE_MS = 2 * 60_000;
+/** The same after a ZOU! coach: no real time, and intercity roads (Google Maps misses no less). */
+const COACH_CHANGE_MS = 3 * 60_000;
 /** What a transfer costs: one more vehicle must save more than this; as an effort, a transfer is worth this walk. */
 export const TRANSFER_PENALTY_MS = 5 * 60_000;
 /** The walk to the destination counts this many times its duration (a bus to the door beats a long walk). */
@@ -153,6 +160,9 @@ type Connections = {
   /** Index of the departure / arrival stop in the run. */
   fromPos: Int32Array;
   toPos: Int32Array;
+  /** 1 if riders can get on at the departure stop / off at the arrival stop. */
+  boardOk: Uint8Array;
+  alightOk: Uint8Array;
 };
 
 /** Expected times of a trip's stops on the service day starting at `base`, or null if cancelled. */
@@ -179,7 +189,7 @@ function runTimes(trip: BusTrip, base: number, rt: RealtimeFeed | null) {
 function buildConnections(tt: Timetable, g: Graph, rt: RealtimeFeed | null, start: number, end: number): Connections {
   const today = parisParts(new Date(start)).day;
   const runs: Run[] = [];
-  const list: number[][] = []; // [dep, arr, from, to, run, fromPos, toPos]
+  const list: number[][] = []; // [dep, arr, from, to, run, fromPos, toPos, boardOk, alightOk]
   for (const day of [addDays(today, -1), today, addDays(today, 1)]) {
     const base = serviceDayStart(day);
     for (const trip of tt.trips) {
@@ -197,7 +207,10 @@ function buildConnections(tt: Timetable, g: Graph, rt: RealtimeFeed | null, star
         if (prev >= 0 && r.times[prev] >= start && r.times[prev] <= end) {
           const from = g.index.get(tt.stopNames[trip.stops[prev][0]]);
           const to = g.index.get(tt.stopNames[trip.stops[k][0]]);
-          if (from !== undefined && to !== undefined) list.push([r.times[prev], r.times[k], from, to, runIndex, prev, k]);
+          if (from !== undefined && to !== undefined) {
+            const ok = [canBoard(trip, prev) ? 1 : 0, canAlight(trip, k) ? 1 : 0];
+            list.push([r.times[prev], r.times[k], from, to, runIndex, prev, k, ...ok]);
+          }
         }
         prev = k;
       }
@@ -214,8 +227,10 @@ function buildConnections(tt: Timetable, g: Graph, rt: RealtimeFeed | null, star
     run: new Int32Array(n),
     fromPos: new Int32Array(n),
     toPos: new Int32Array(n),
+    boardOk: new Uint8Array(n),
+    alightOk: new Uint8Array(n),
   };
-  list.forEach(([dep, arr, from, to, run, fromPos, toPos], i) => {
+  list.forEach(([dep, arr, from, to, run, fromPos, toPos, boardOk, alightOk], i) => {
     c.dep[i] = dep;
     c.arr[i] = arr;
     c.from[i] = from;
@@ -223,6 +238,8 @@ function buildConnections(tt: Timetable, g: Graph, rt: RealtimeFeed | null, star
     c.run[i] = run;
     c.fromPos[i] = fromPos;
     c.toPos[i] = toPos;
+    c.boardOk[i] = boardOk;
+    c.alightOk[i] = alightOk;
   });
   return c;
 }
@@ -260,7 +277,9 @@ type Round = {
   veh: Float64Array;
   board: Int32Array;
   alight: Int32Array;
-  /** How the best time at each stop after this round was reached: 0 earlier round, 1 vehicle, 2 on foot. */
+  /** When each stop can be left from after this round (arrival + change), and how that was reached: 0 earlier
+   * round, 1 vehicle, 2 on foot. */
+  ready: Float64Array;
   src: Int8Array;
   footFrom: Int32Array;
   footMs: Float64Array;
@@ -275,8 +294,9 @@ type Endpoints = Map<number, { ms: number; m: number }>;
 
 function scan(c: Connections, g: Graph, access: Endpoints, egress: Endpoints, t0: number): Round[] {
   const n = g.names.length;
-  let best = new Float64Array(n).fill(Infinity);
-  for (const [s, w] of access) best[s] = Math.min(best[s], t0 + w.ms);
+  // When a vehicle can be boarded at each stop: arrival + the change time of the vehicle that brought you.
+  let ready = new Float64Array(n).fill(Infinity);
+  for (const [s, w] of access) ready[s] = Math.min(ready[s], t0 + w.ms);
   const startIdx = lowerBound(c.dep, t0);
   const rounds: Round[] = [];
   let target = Infinity;
@@ -285,34 +305,38 @@ function scan(c: Connections, g: Graph, access: Endpoints, egress: Endpoints, t0
     const board = new Int32Array(n).fill(-1);
     const alight = new Int32Array(n).fill(-1);
     const boarded = new Int32Array(c.runs.length).fill(-1);
-    const change = k > 1 ? MIN_CHANGE_MS : 0;
     for (let i = startIdx; i < c.dep.length; i++) {
       const dep = c.dep[i];
       if (dep >= target) break; // can't beat the best arrival found so far
       const r = c.run[i];
-      if (boarded[r] < 0 && best[c.from[i]] + change <= dep) boarded[r] = i;
+      if (boarded[r] < 0 && c.boardOk[i] && ready[c.from[i]] <= dep) boarded[r] = i;
       if (boarded[r] < 0) continue;
       const s = c.to[i];
-      if (c.arr[i] < veh[s]) {
+      if (c.alightOk[i] && c.arr[i] < veh[s]) {
         veh[s] = c.arr[i];
         board[s] = boarded[r];
         alight[s] = i;
       }
     }
-    const next = Float64Array.from(best);
+    const changeAt = (s: number) => (c.runs[c.run[alight[s]]].trip.network === 'zou' ? COACH_CHANGE_MS : MIN_CHANGE_MS);
+    const next = Float64Array.from(ready);
     const src = new Int8Array(n);
     const footFrom = new Int32Array(n).fill(-1);
     const footMs = new Float64Array(n);
     const footM = new Float64Array(n);
-    for (let s = 0; s < n; s++)
-      if (veh[s] < next[s]) {
-        next[s] = veh[s];
-        src[s] = 1;
-      }
     for (let s = 0; s < n; s++) {
       if (veh[s] === Infinity) continue;
+      const at = veh[s] + changeAt(s);
+      if (at < next[s]) {
+        next[s] = at;
+        src[s] = 1;
+      }
+    }
+    for (let s = 0; s < n; s++) {
+      if (veh[s] === Infinity) continue;
+      const change = changeAt(s);
       for (const f of g.foot[s]) {
-        const at = veh[s] + f.ms;
+        const at = veh[s] + f.ms + change;
         if (at < next[f.to]) {
           next[f.to] = at;
           src[f.to] = 2;
@@ -335,10 +359,10 @@ function scan(c: Connections, g: Graph, access: Endpoints, egress: Endpoints, t0
       }
     }
     cost += (k - 1) * TRANSFER_PENALTY_MS;
-    rounds.push({ veh, board, alight, src, footFrom, footMs, footM, arrive, via, cost });
+    rounds.push({ veh, board, alight, ready: next, src, footFrom, footMs, footM, arrive, via, cost });
     // Nothing leaving after the best cost can beat it (cost ≥ arrival ≥ departure).
     if (cost < target) target = cost;
-    best = next;
+    ready = next;
   }
   return rounds;
 }
@@ -363,6 +387,16 @@ function rebuild(
   if (out.ms > 0)
     legs.push({ kind: 'walk', from: g.names[last.via], to: placeName(to), start: arrival - out.ms, end: arrival, meters: out.m });
 
+  // Before the vehicle of round r: when each stop can be left from, and the walk that got you there.
+  const readyBefore = (r: number, stop: number) =>
+    r === 1 ? t0 + (access.get(stop)?.ms ?? Infinity) : rounds[r - 2].ready[stop];
+  const walkTo = (r: number, stop: number) => {
+    let q = r - 1;
+    while (q > 0 && rounds[q - 1].src[stop] === 0) q--;
+    if (q === 0) return access.get(stop)?.ms ?? Infinity;
+    return rounds[q - 1].src[stop] === 2 ? rounds[q - 1].footMs[stop] : 0;
+  };
+
   let s = last.via;
   let r = k;
   let firstStop = s;
@@ -371,9 +405,20 @@ function rebuild(
     const bi = R.board[s];
     const ai = R.alight[s];
     const run = c.runs[c.run[bi]];
+    // The scan boards at the first stop of the route reached in time; a later one may need less walking (same
+    // vehicle, same arrival): stay on the coach to the stop the bus also serves rather than walk to an earlier one.
+    let from = c.fromPos[bi];
+    let boardStop = c.from[bi];
+    let walked = walkTo(r, boardStop);
+    for (let p = from + 1; p < c.toPos[ai] && walked > 0; p++) {
+      const stop = g.index.get(tt.stopNames[run.trip.stops[p][0]]);
+      if (stop === undefined || Number.isNaN(run.times[p]) || !canBoard(run.trip, p)) continue;
+      if (readyBefore(r, stop) > run.times[p]) continue;
+      const w = walkTo(r, stop);
+      if (w < walked) [from, boardStop, walked] = [p, stop, w];
+    }
     const stops: string[] = [];
-    for (let p = c.fromPos[bi]; p <= c.toPos[ai]; p++)
-      if (!Number.isNaN(run.times[p])) stops.push(tt.stopNames[run.trip.stops[p][0]]);
+    for (let p = from; p <= c.toPos[ai]; p++) if (!Number.isNaN(run.times[p])) stops.push(tt.stopNames[run.trip.stops[p][0]]);
     legs.unshift({
       kind: 'ride',
       network: run.trip.network ?? 'orizo',
@@ -382,12 +427,11 @@ function rebuild(
       limited: run.trip.limited,
       tripId: run.trip.id,
       stops,
-      departure: c.dep[bi],
+      departure: run.times[from],
       arrival: c.arr[ai],
-      scheduled: run.scheduled[c.fromPos[bi]],
+      scheduled: run.scheduled[from],
       realtime: run.realtime,
     });
-    const boardStop = c.from[bi];
     r--;
     while (r > 0 && rounds[r - 1].src[boardStop] === 0) r--;
     firstStop = boardStop;

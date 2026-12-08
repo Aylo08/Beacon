@@ -41,7 +41,7 @@ const timetable = (trips: BusTrip[]): Timetable => ({
   removed: {},
 });
 
-// ZOU! 915 to Magnanen, then C2 to Université: faster than the direct 22.
+// ZOU! 915 to Magnanen, then C2 to Université (3 min after the coach): faster than the direct 22.
 const ZOU915 = trip(
   'zou-prox:915',
   '915',
@@ -52,8 +52,8 @@ const ZOU915 = trip(
   true,
 );
 const C2 = trip('c2', 'C2', [
-  ['Magnanen', '07:20'],
-  ['Université', '07:25'],
+  ['Magnanen', '07:21'],
+  ['Université', '07:26'],
 ]);
 const L22 = trip('22', '22', [
   ['Lycée Agricole', '07:05'],

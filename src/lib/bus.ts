@@ -59,7 +59,9 @@ export const samePlace = (a: string, b: string) => a === b || (isCentre(a) && is
 
 /** Re-download the timetable after this long (the feed is published every few days). */
 const MAX_AGE_MS = 3 * 24 * 3600_000;
-const CACHE_VERSION = 6;
+const CACHE_VERSION = 7;
+const NO_PICKUP = 1;
+const NO_DROP_OFF = 2;
 /** A realtime feed that matches none of the cached trips means a new timetable was published (new trip IDs):
  * re-download it, at most this often (the realtime feed can briefly lag behind a new timetable too). */
 const MISMATCH_MAX_AGE_MS = 6 * 3600_000;
@@ -70,7 +72,9 @@ const MISMATCH_MIN_TRIPS = 20;
 export type StopTime = [string, number];
 /**
  * `limited`: limited-stop service (the C3 "DIRECT" trips). `headsign`: destination, readable ("Porte de l'Oulle").
- * `network`: absent for ORIZO (cached timetables from before ZOU! have none).
+ * `network`: absent for ORIZO (cached timetables from before ZOU! have none). `noPickup` / `noDropOff`: indices in
+ * `stops` where riders can't get on / off (GTFS pickup_type / drop_off_type 1): a coach leaving Avignon only takes
+ * riders on at the town's stops, so it can't carry them from the coach station to the university.
  */
 export type BusTrip = {
   id: string;
@@ -80,7 +84,13 @@ export type BusTrip = {
   headsign: string;
   stops: StopTime[];
   network?: Network;
+  noPickup?: number[];
+  noDropOff?: number[];
 };
+
+/** Riders can get on / off this trip at its `k`-th stop. */
+export const canBoard = (trip: BusTrip, k: number) => !trip.noPickup?.includes(k);
+export const canAlight = (trip: BusTrip, k: number) => !trip.noDropOff?.includes(k);
 
 export type Timetable = {
   version: number;
@@ -228,14 +238,23 @@ export function parseFeed(zip: Uint8Array, options: FeedOptions): Timetable {
 
   const trips = new Map<
     string,
-    { line: string; service: string; limited: boolean; headsign: string; stops: StopTime[]; seqs: number[] }
+    {
+      line: string;
+      service: string;
+      limited: boolean;
+      headsign: string;
+      stops: StopTime[];
+      seqs: number[];
+      /** Per stop time: NO_PICKUP | NO_DROP_OFF. */
+      rules: number[];
+    }
   >();
   eachRow(text('trips.txt'), (get) => {
     const line = routes.get(get('route_id'));
     // Limited-stop trips are announced by their headsign ("DIRECT SAINT-LAZARE").
     const limited = /^\s*DIRECT\b/i.test(get('trip_headsign'));
     const headsign = formatHeadsign(get('trip_headsign'));
-    if (line) trips.set(get('trip_id'), { line, service: get('service_id'), limited, headsign, stops: [], seqs: [] });
+    if (line) trips.set(get('trip_id'), { line, service: get('service_id'), limited, headsign, stops: [], seqs: [], rules: [] });
   });
 
   // stop_times.txt is the big one (~6 MB): only split lines of relevant trips (trip_id comes first, as in GTFS).
@@ -247,13 +266,15 @@ export function parseFeed(zip: Uint8Array, options: FeedOptions): Timetable {
     if (!time) return;
     trip.stops.push([get('stop_id'), gtfsTime(time)]);
     trip.seqs.push(Number(get('stop_sequence')));
+    // 1 = not allowed (2 / 3 = on request: allowed).
+    trip.rules.push((get('pickup_type') === '1' ? NO_PICKUP : 0) | (get('drop_off_type') === '1' ? NO_DROP_OFF : 0));
   });
 
   const candidates = [...trips]
     .filter(([, trip]) => trip.stops.length >= 2)
     .map(([id, trip]) => {
       const order = trip.seqs.map((_, i) => i).sort((a, b) => trip.seqs[a] - trip.seqs[b]);
-      return { id, trip, raw: order.map((i) => trip.stops[i]) };
+      return { id, trip, raw: order.map((i) => trip.stops[i]), rules: order.map((i) => trip.rules[i]) };
     });
   const keep = keepTrips?.(
     candidates.map(({ raw }) => raw.map(([stopId]) => stopId)),
@@ -262,12 +283,15 @@ export function parseFeed(zip: Uint8Array, options: FeedOptions): Timetable {
 
   const stopNames: Timetable['stopNames'] = {};
   const kept: BusTrip[] = [];
-  for (const [i, { id, trip, raw }] of candidates.entries()) {
+  for (const [i, { id, trip, raw, rules }] of candidates.entries()) {
     if (keep && !keep[i]) continue;
     for (const [stopId] of raw) stopNames[idPrefix + stopId] = allStopNames.get(stopId) ?? stopId;
     const stops: StopTime[] = raw.map(([stopId, time]) => [idPrefix + stopId, time]);
     // No headsign: the terminus.
     const headsign = trip.headsign || (allStopNames.get(raw[raw.length - 1][0]) ?? '');
+    // Nobody gets on at the terminus or off at the first stop anyway: only the other rules are kept.
+    const noPickup = rules.flatMap((r, k) => (r & NO_PICKUP && k < rules.length - 1 ? [k] : []));
+    const noDropOff = rules.flatMap((r, k) => (r & NO_DROP_OFF && k > 0 ? [k] : []));
     kept.push({
       id: idPrefix + id,
       line: trip.line,
@@ -276,6 +300,8 @@ export function parseFeed(zip: Uint8Array, options: FeedOptions): Timetable {
       headsign,
       stops,
       ...(network && network !== 'orizo' && { network }),
+      ...(noPickup.length > 0 && { noPickup }),
+      ...(noDropOff.length > 0 && { noDropOff }),
     });
   }
 
@@ -522,9 +548,9 @@ export function nextDepartures(
   const legs = cachedLegs(tt, `trip\n${fromName}\n${toName}`, () => {
     const out: Leg[] = [];
     for (const trip of tt.trips) {
-      const i = trip.stops.findIndex(([id]) => tt.stopNames[id] === fromName);
+      const i = trip.stops.findIndex(([id], k) => tt.stopNames[id] === fromName && canBoard(trip, k));
       if (i < 0) continue;
-      const j = trip.stops.findIndex(([id], k) => k > i && tt.stopNames[id] === toName);
+      const j = trip.stops.findIndex(([id], k) => k > i && tt.stopNames[id] === toName && canAlight(trip, k));
       if (j > 0) out.push({ trip, dep: trip.stops[i], arr: trip.stops[j] });
     }
     return out;
@@ -550,7 +576,7 @@ export function stopDepartures(tt: Timetable, rt: RealtimeFeed | null, name: str
           lastElsewhere = k;
           break;
         }
-      const i = names.findIndex((n, k) => n === name && k < lastElsewhere);
+      const i = names.findIndex((n, k) => n === name && k < lastElsewhere && canBoard(trip, k));
       if (i >= 0) out.push({ trip, dep: trip.stops[i], arr: trip.stops[trip.stops.length - 1] });
     }
     return out;

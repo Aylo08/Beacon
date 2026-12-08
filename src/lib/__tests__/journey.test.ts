@@ -198,9 +198,111 @@ describe('planJourneys like a maps app', () => {
     'Gare Routière - SNCF (Cavaillon)': [43.83526, 5.04326],
     'P+R Agroparc': [43.90929, 4.89452],
     Montaigne: [43.91, 4.89107],
+    Hôpital: [43.9182, 4.8042],
+    Schuman: [43.92491, 4.80417],
+    'Schumann (Avignon)': [43.92495, 4.80424],
+    'Cap Sud': [43.93049, 4.83717],
+    'Gare Routière (Apt)': [43.87464, 5.40177],
   };
   const real = (trips: BusTrip[]) => timetable(trips, REAL);
   const zou = (id: string, stops: [string, string][]) => trip(id, id.split('-')[0], stops, 'zou');
+
+  it('Châteaurenard → Université: after a coach (no real time), a 3-minute margin besides the walk, as Google keeps', () => {
+    const tt = real([
+      zou('707-e', [
+        ['Jules Ferry (Châteaurenard)', '06:50'],
+        ['Duffaut', '07:08'],
+        ['PEM Gare Routière (Avignon)', '07:25'],
+      ]),
+      // 2 min on foot to Gare Centre: 07:30 leaves too little margin.
+      trip('09-e', '09', [
+        ['Gare Centre', '07:30'],
+        ['Préfecture Chabran', '07:38'],
+      ]),
+      trip('c2-e', 'C2', [
+        ['Duffaut', '07:19'],
+        ['Université', '07:48'],
+      ]),
+    ]);
+    const list = planJourneys(tt, null, stop('Jules Ferry (Châteaurenard)'), stop('Université'), at('06:30'));
+    expect(list.map(summary)).toEqual([['707 06:50-07:08', 'C2 07:19-07:48']]);
+  });
+
+  it('Apt → Université: 3 minutes at the same stop are enough after a coach, 2 are not', () => {
+    const tt = real([
+      zou('915-f', [
+        ['Gare Routière (Apt)', '07:00'],
+        ['Cap Sud', '08:22'],
+        ['Magnanen', '08:30'],
+      ]),
+      trip('c3-f', 'C3', [
+        ['Cap Sud', '08:24'],
+        ['Université', '08:35'],
+      ]),
+      trip('c2-f', 'C2', [
+        ['Magnanen', '08:33'],
+        ['Université', '08:40'],
+      ]),
+    ]);
+    const list = planJourneys(tt, null, stop('Gare Routière (Apt)'), stop('Université'), at('07:00'));
+    expect(list.map(summary)).toEqual([['915 07:00-08:30', 'C2 08:33-08:40']]);
+  });
+
+  it('Châteaurenard → Université at 08:50: stays on the coach to the stop where the bus is boarded without walking', () => {
+    const tt = real([
+      zou('707-g', [
+        ['Jules Ferry (Châteaurenard)', '08:50'],
+        ['Duffaut', '09:08'],
+        ['Schumann (Avignon)', '09:12'],
+        ['PEM Gare Routière (Avignon)', '09:30'],
+      ]),
+      trip('c2-g', 'C2', [
+        ['Hôpital', '09:18'], // 400 m from Duffaut
+        ['Schuman', '09:22'], // 10 m from the coach stop
+        ['Université', '09:42'],
+      ]),
+    ]);
+    const list = planJourneys(tt, null, stop('Jules Ferry (Châteaurenard)'), stop('Université'), at('08:40'));
+    expect(list.map(summary)).toEqual([['707 08:50-09:12', 'walk Schumann (Avignon)>Schuman', 'C2 09:22-09:42']]);
+  });
+
+  it('from a position, boards at the nearest stop of the route even if the bus calls at another one first', () => {
+    const tt = timetable([
+      trip('x', 'X', [
+        ['Université', '08:00'],
+        ['St Lazare', '08:02'],
+        ['Grand Avignon', '08:30'],
+      ]),
+    ]);
+    const here = { kind: 'point' as const, coords: [43.9511, 4.8196] as [number, number], label: 'Ma position' };
+    const [j] = planJourneys(tt, null, here, stop('Grand Avignon'), at('07:50'));
+    expect(summary(j)).toEqual(['walk Ma position>St Lazare', 'X 08:02-08:30']);
+    expect(j.walkMeters).toBeLessThan(50);
+  });
+
+  it('Châteaurenard → Université: not the coach leaving Avignon, which lets no one off in town', () => {
+    const tt = real([
+      zou('707-d', [
+        ['Jules Ferry (Châteaurenard)', '06:50'],
+        ['Duffaut', '07:08'],
+        ['PEM Gare Routière (Avignon)', '07:25'],
+      ]),
+      {
+        ...zou('905-d', [
+          ['PEM Gare Routière (Avignon)', '07:30'],
+          ['Magnanen', '07:32'],
+          ['Université', '07:36'],
+        ]),
+        noDropOff: [1, 2],
+      },
+      trip('c2-d', 'C2', [
+        ['Duffaut', '07:20'],
+        ['Université', '07:48'],
+      ]),
+    ]);
+    const list = planJourneys(tt, null, stop('Jules Ferry (Châteaurenard)'), stop('Université'), at('06:30'));
+    expect(list.map(summary)).toEqual([['707 06:50-07:08', 'C2 07:20-07:48']]);
+  });
 
   it('Châteaurenard → Université: no 4-vehicle chain to arrive 3 minutes sooner', () => {
     const tt = real([
