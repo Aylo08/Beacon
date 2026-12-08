@@ -85,14 +85,15 @@ the release keystore from repo secrets → GitHub release with `Beacon-<tag>.apk
 
 ## Features
 
-| Tab / screen   | Route                      |                                                                                                                                                                                                                                   |
-| -------------- | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Accueil        | `src/app/(tabs)/index.tsx` | Contextual "now bar" header (class in progress, next class, lunch, bus home…), alerts (server alerts, unread timetable changes, app update), student card button, editable widgets (Aujourd'hui, Resto U, Bus, Salles favorites). |
-| Mon EDT        | `(tabs)/perso.tsx`         | Timetable of the selected favourite: one day with swipe on phones, week grid on wide screens; history button → `changes.tsx`.                                                                                                     |
-| Salles         | `(tabs)/salles.tsx`        | Room availability grid (rooms × 30-min slots) with a draggable time cursor, search, campus filter, pinned rooms.                                                                                                                  |
-| Payer          | `(tabs)/pay.tsx`           | Izly balance, QR payment, history. Tab hidden unless an Izly account is linked.                                                                                                                                                   |
-| Carte étudiant | `src/app/card.tsx`         | Digital student card with barcode (cached offline).                                                                                                                                                                               |
-| Réglages       | `src/app/settings.tsx`     | Theme, language, bus stops, timetable notifications, Izly, logout; "Développement" section in dev builds only.                                                                                                                    |
+| Tab / screen   | Route                      |                                                                                                                                                                                                                                                                         |
+| -------------- | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Accueil        | `src/app/(tabs)/index.tsx` | Contextual "now bar" header (class in progress, next class, lunch, bus home…), alerts (server alerts, unread timetable changes, app update), student card button, editable widgets (Aujourd'hui, Resto U, Bus, Salles favorites).                                       |
+| Mon EDT        | `(tabs)/perso.tsx`         | Timetable of the selected favourite: one day with swipe in portrait, week grid in landscape (window width > height); history button → `changes.tsx`.                                                                                                                    |
+| Salles         | `(tabs)/salles.tsx`        | Room availability grid (rooms × 30-min slots) with a draggable time cursor, search, campus filter, pinned rooms.                                                                                                                                                        |
+| Payer          | `(tabs)/pay.tsx`           | Izly balance, QR payment, history. Tab hidden unless an Izly account is linked.                                                                                                                                                                                         |
+| Carte étudiant | `src/app/card.tsx`         | Digital student card with barcode (cached offline).                                                                                                                                                                                                                     |
+| Itinéraire     | `src/app/itinerary.tsx`    | Journeys to the university (home stop, GPS position or any stop → Centre-ville / Agroparc / any stop): walking, waits, transfers between ORIZO buses and ZOU! coaches; tap a journey for the step-by-step sheet. Opened from the Bus widget and the now bar's bus card. |
+| Réglages       | `src/app/settings.tsx`     | Theme, language, bus stops, timetable notifications, Izly, logout; "Développement" section in dev builds only.                                                                                                                                                          |
 
 First launch shows the onboarding (`src/components/Onboarding.tsx`): university login → optional Izly
 login → preferences (theme, language, bus stops, timetable change notifications, location). The timetable
@@ -163,8 +164,8 @@ src/components/izly/     Payer tab components
 src/widgets/             home widgets + registry.ts
 src/debug/DebugPanel.tsx dev-only now-bar scenarios (fake clock / events)
 src/lib/                 logic: storage (keychain), store (createStore), prefs, session, edt*, events, time,
-                         theme, i18n/, izly/, bus + gtfsRt (buses), crous, studentCard + mobileCard (card images from
-                         backend-mobile), webview, http,
+                         theme, i18n/, izly/, bus + gtfsRt (buses), zou (ZOU! coaches), journey (trip planner), location,
+                         crous, studentCard + mobileCard (card images from backend-mobile), webview, http,
                          beaconApi + analytics + content (Beacon server, see below), appUpdate (Android)
 tests/                   Jest setup, native mocks, helpers, fake EDT server: see tests/README.md
 tests/mock-api/          Mockoon mock API (generated), see "Mock API" below
@@ -253,7 +254,31 @@ rules that matter most:
   `contentInsetAdjustmentBehavior="automatic"`. Header height: `useHeaderHeight` from `expo-router/react-navigation`.
 - iOS sticky ScrollView headers: RN replaces the sticky child's style, so wrap the header row in an extra `<View>`.
 - `expo-location` adds "Always" permission strings by default; `app.json` disables them.
-- Bus timetable cache (`src/lib/bus.ts`): bump `CACHE_VERSION` whenever the cached shape changes.
+- Bus timetable cache (`src/lib/bus.ts`): bump `CACHE_VERSION` whenever the cached shape changes. Same for the ZOU!
+  cache (`src/lib/zou.ts`, `zou-timetable.json`).
+
+## Buses, ZOU! and journeys
+
+- `src/lib/bus.ts`: ORIZO GTFS (`parseFeed` is generic: network, id prefix, trip filter), departures, line colours
+  (`lineColor(tt, departure)`, keyed by `lineKey(network, line)`); `gtfsRt.ts` decodes ORIZO TripUpdates.
+- `src/lib/zou.ts`: Région Sud ZOU! coaches (Proximité + Express GTFS from datasud.fr, ~3.6 MB each). Downloaded only
+  when a screen asks (`useTimetable(active, rt, { zou: true })`: itinerary, stop pickers), filtered on the device to
+  coach trips calling in Avignon (INSEE 84007, read from the stop_id suffix), cached 14 days. Stop ids are prefixed
+  (`zou-prox:` / `zou-exp:`); names get their commune (`zouCommunes.ts`), and a ZOU! stop within 400 m of an ORIZO
+  stop with the same name takes its name, so both networks meet at one stop. No ZOU! real time.
+- `src/lib/journey.ts`: `planJourneys` = round-based Connection Scan (≤ 4 rides, ≤ 500 m transfer walks, ≤ 1.2 km
+  access / egress walks, 2 min minimum change, 8 h horizon), Pareto options (arrival × rides) over several departures,
+  ORIZO real time applied (delays, skipped stops, cancelled trips). `journeySteps` turns a journey into the summary
+  steps (walk, wait, ride, alight, arrive) shown by `src/components/Journey.tsx`.
+
+## Orientation
+
+`app.json` `orientation: "default"`: Android follows the system auto-rotate setting (`screenOrientation`
+unspecified, never the sensor directly), iOS the Control Center lock. Layouts read `useWindowDimensions()` (never
+sensors). `Modal`s need `supportedOrientations={['portrait', 'landscape']}` (iOS defaults to portrait); `Sheet`
+caps its height to the window, so sheet contents must scroll (`flexShrink: 1` on their ScrollView). The home now bar
+scrolls with the page in windows shorter than 520 dp.
+
 - Background tasks don't run in the iOS simulator (no BGTaskScheduler): test the timetable check on a
   device. `triggerTaskWorkerForTestingAsync` only works in dev builds.
 - Native Android builds need ~5–10 GB of free disk space.
