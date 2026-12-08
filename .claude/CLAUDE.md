@@ -85,15 +85,15 @@ the release keystore from repo secrets → GitHub release with `Beacon-<tag>.apk
 
 ## Features
 
-| Tab / screen   | Route                      |                                                                                                                                                                                                                                                                         |
-| -------------- | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Accueil        | `src/app/(tabs)/index.tsx` | Contextual "now bar" header (class in progress, next class, lunch, bus home…), alerts (server alerts, unread timetable changes, app update), student card button, editable widgets (Aujourd'hui, Resto U, Bus, Salles favorites).                                       |
-| Mon EDT        | `(tabs)/perso.tsx`         | Timetable of the selected favourite: one day with swipe in portrait, week grid in landscape (window width > height); history button → `changes.tsx`.                                                                                                                    |
-| Salles         | `(tabs)/salles.tsx`        | Room availability grid (rooms × 30-min slots) with a draggable time cursor, search, campus filter, pinned rooms.                                                                                                                                                        |
-| Payer          | `(tabs)/pay.tsx`           | Izly balance, QR payment, history. Tab hidden unless an Izly account is linked.                                                                                                                                                                                         |
-| Carte étudiant | `src/app/card.tsx`         | Digital student card with barcode (cached offline).                                                                                                                                                                                                                     |
-| Itinéraire     | `src/app/itinerary.tsx`    | Journeys to the university (home stop, GPS position or any stop → Centre-ville / Agroparc / any stop): walking, waits, transfers between ORIZO buses and ZOU! coaches; tap a journey for the step-by-step sheet. Opened from the Bus widget and the now bar's bus card. |
-| Réglages       | `src/app/settings.tsx`     | Theme, language, bus stops, timetable notifications, Izly, logout; "Développement" section in dev builds only.                                                                                                                                                          |
+| Tab / screen   | Route                      |                                                                                                                                                                                                                                                                                                            |
+| -------------- | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Accueil        | `src/app/(tabs)/index.tsx` | Contextual "now bar" header (class in progress, next class, lunch, bus home…), alerts (server alerts, unread timetable changes, app update), student card button, editable widgets (Aujourd'hui, Resto U, Bus, Salles favorites).                                                                          |
+| Mon EDT        | `(tabs)/perso.tsx`         | Timetable of the selected favourite: one day with swipe in portrait, week grid in landscape (window width > height); history button → `changes.tsx`.                                                                                                                                                       |
+| Salles         | `(tabs)/salles.tsx`        | Room availability grid (rooms × 30-min slots) with a draggable time cursor, search, campus filter, pinned rooms.                                                                                                                                                                                           |
+| Payer          | `(tabs)/pay.tsx`           | Izly balance, QR payment, history. Tab hidden unless an Izly account is linked.                                                                                                                                                                                                                            |
+| Carte étudiant | `src/app/card.tsx`         | Digital student card with barcode (cached offline).                                                                                                                                                                                                                                                        |
+| Itinéraire     | `src/app/itinerary.tsx`    | Journeys to the university (home stop, GPS position or any stop → Centre-ville / Agroparc / any stop): walking, waits, transfers between ORIZO buses and ZOU! coaches; tap a journey for the step-by-step sheet. Opened from the now bar's bus card and the Bus widget's journey sheet ("Autres trajets"). |
+| Réglages       | `src/app/settings.tsx`     | Theme, language, bus stops, timetable notifications, Izly, logout; "Développement" section in dev builds only.                                                                                                                                                                                             |
 
 First launch shows the onboarding (`src/components/Onboarding.tsx`): university login → optional Izly
 login → preferences (theme, language, bus stops, timetable change notifications, location). The timetable
@@ -269,7 +269,10 @@ rules that matter most:
 - `src/lib/journey.ts`: `planJourneys` = round-based Connection Scan (≤ 4 rides, ≤ 500 m transfer walks, ≤ 1.2 km
   access / egress walks, 2 min minimum change, 8 h horizon), Pareto options (arrival × rides) over several departures,
   ORIZO real time applied (delays, skipped stops, cancelled trips). `journeySteps` turns a journey into the summary
-  steps (walk, wait, ride, alight, arrive) shown by `src/components/Journey.tsx`.
+  steps (walk, wait, ride, alight, arrive) shown by `src/components/Journey.tsx`, `journeyChain` the card's chain.
+- Bus widget (`src/widgets/BusWidget.tsx`): its campus targets are unchanged (Centre-ville, and Agroparc via
+  `campusChangeStop` from Centre-ville, minus the campus the stop is at); each gets the next journey from the selected
+  stop pinned (`pinnedTo`, planned once a minute), else the next direct bus. The widget downloads the ZOU! timetable.
 
 ## Orientation
 

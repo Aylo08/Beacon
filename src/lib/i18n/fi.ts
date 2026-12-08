@@ -115,7 +115,6 @@ export const fi: Record<TranslationKey, string> = {
 
   // Journeys (itinerary screen, src/lib/journey.ts)
   'nav.itinerary': 'Reitti',
-  'bus.itinerary': 'Reitti yliopistolle',
   'now.busItineraryA11y': 'Avaa tarkan reitin',
   'itinerary.from': 'Mistä',
   'itinerary.to': 'Mihin',
@@ -154,6 +153,7 @@ export const fi: Record<TranslationKey, string> = {
   'journey.alight': 'Jää pois: {stop}',
   'journey.transfer': 'Vaihto',
   'journey.arrive': 'Perillä: {place}',
+  'journey.more': 'Lisää reittejä ja aikoja',
   'now.inProgress': 'KÄYNNISSÄ',
   'now.inProgressA11y': 'Käynnissä: {subject}, päättyy {left} päästä',
   'now.soonA11y': 'Seuraava tunti {wait} päästä: {subject}',

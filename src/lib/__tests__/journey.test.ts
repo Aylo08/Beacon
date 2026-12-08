@@ -1,6 +1,6 @@
 import type { BusTrip, Network, Timetable } from '../bus';
 import type { RealtimeFeed } from '../gtfsRt';
-import { journeySteps, planJourneys, walk, type Journey, type RideLeg } from '../journey';
+import { journeyChain, journeySteps, planJourneys, walk, type Journey, type RideLeg } from '../journey';
 import { parisEpoch } from '../time';
 
 const DAY = '2026-12-09'; // Wednesday
@@ -204,5 +204,35 @@ describe('journeySteps', () => {
     expect(steps[7]).toMatchObject({ minutes: 20 });
     expect(steps[8]).toMatchObject({ stop: 'Grand Avignon', transfer: false });
     expect(steps[9]).toMatchObject({ place: 'Campus Agroparc' });
+  });
+});
+
+describe('journeyChain', () => {
+  it('lists walks, lines and the waits at transfers, not the margin before the first vehicle', () => {
+    const tt = timetable([ZOU, C3('c3a', '08:30', '08:50')]);
+    const here = { kind: 'point' as const, coords: [44.051, 5.05] as [number, number], label: 'Ma position' };
+    const [j] = planJourneys(tt, null, here, stop('Grand Avignon'), at('06:30'));
+    expect(journeyChain(j).map((i) => (i.kind === 'ride' ? `${i.kind} ${i.leg.line}` : `${i.kind} ${i.minutes}`))).toEqual([
+      'walk 2',
+      'ride 905',
+      'walk 3',
+      'wait 32',
+      'ride C3',
+    ]);
+  });
+
+  it('shows the shortest change (2 minutes at the same stop), and nothing but the line for a direct trip', () => {
+    const L22B = trip('22b', '22', [
+      ['Gare Centre', '08:17'],
+      ['Université', '08:25'],
+    ]);
+    const [j] = planJourneys(timetable([L1, L22B]), null, stop('Home'), stop('Université'), at('07:50'));
+    expect(journeyChain(j).map((i) => (i.kind === 'ride' ? i.leg.line : `${i.kind} ${i.minutes}`))).toEqual([
+      'L1',
+      'wait 2',
+      '22',
+    ]);
+    const [direct] = planJourneys(timetable([L1]), null, stop('Home'), stop('Gare Centre'), at('07:50'));
+    expect(journeyChain(direct).map((i) => i.kind)).toEqual(['ride']);
   });
 });

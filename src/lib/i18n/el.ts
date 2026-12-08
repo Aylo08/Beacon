@@ -115,7 +115,6 @@ export const el: Record<TranslationKey, string> = {
 
   // Journeys (itinerary screen, src/lib/journey.ts)
   'nav.itinerary': 'Διαδρομή',
-  'bus.itinerary': 'Διαδρομή προς το πανεπιστήμιο',
   'now.busItineraryA11y': 'Ανοίγει τη λεπτομερή διαδρομή',
   'itinerary.from': 'Από',
   'itinerary.to': 'Προς',
@@ -154,6 +153,7 @@ export const el: Record<TranslationKey, string> = {
   'journey.alight': 'Αποβίβαση στη στάση {stop}',
   'journey.transfer': 'Μετεπιβίβαση',
   'journey.arrive': 'Άφιξη: {place}',
+  'journey.more': 'Περισσότερες διαδρομές και ώρες',
   'now.inProgress': 'ΣΕ ΕΞΕΛΙΞΗ',
   'now.inProgressA11y': 'Σε εξέλιξη: {subject}, τελειώνει σε {left}',
   'now.soonA11y': 'Επόμενο μάθημα σε {wait}: {subject}',

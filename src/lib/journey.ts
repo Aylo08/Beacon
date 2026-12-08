@@ -533,3 +533,29 @@ export function journeySteps(j: Journey, from: string, to: string): Step[] {
   steps.push({ kind: 'arrive', time: j.arrival, place: to });
   return steps;
 }
+
+export type ChainItem = { kind: 'walk'; minutes: number } | { kind: 'wait'; minutes: number } | { kind: 'ride'; leg: RideLeg };
+
+/**
+ * The card's chain: walks, rides and the waits at transfers (a minute or more). The wait before the first ride
+ * isn't shown (it's the margin to reach the stop in time, see the summary).
+ */
+export function journeyChain(j: Journey): ChainItem[] {
+  const items: ChainItem[] = [];
+  let lastEnd: number | null = null;
+  let rode = false;
+  for (const leg of j.legs) {
+    if (leg.kind === 'walk') {
+      items.push({ kind: 'walk', minutes: Math.max(1, Math.round((leg.end - leg.start) / 60_000)) });
+      lastEnd = leg.end;
+      continue;
+    }
+    if (rode && lastEnd !== null && leg.departure - lastEnd >= 60_000) {
+      items.push({ kind: 'wait', minutes: Math.max(1, Math.round((leg.departure - lastEnd) / 60_000)) });
+    }
+    items.push({ kind: 'ride', leg });
+    lastEnd = leg.arrival;
+    rode = true;
+  }
+  return items;
+}

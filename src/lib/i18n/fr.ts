@@ -126,7 +126,6 @@ export const fr = {
 
   // Journeys (itinerary screen, src/lib/journey.ts)
   'nav.itinerary': 'Itinéraire',
-  'bus.itinerary': 'Itinéraire vers l’université',
   'now.busItineraryA11y': 'Ouvre l’itinéraire détaillé',
   'itinerary.from': 'Départ',
   'itinerary.to': 'Destination',
@@ -165,6 +164,7 @@ export const fr = {
   'journey.alight': 'Descendre à {stop}',
   'journey.transfer': 'Correspondance',
   'journey.arrive': 'Arrivée : {place}',
+  'journey.more': 'Autres trajets et horaires',
 
   // Now bar
   'now.inProgress': 'EN COURS',

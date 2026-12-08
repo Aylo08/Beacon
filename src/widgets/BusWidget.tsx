@@ -2,17 +2,21 @@
 // its destination. The stop is picked from the whole network (searchable), by
 // "Locate me" (the nearest stop), or by the place button: the stop of the
 // nearest place among home and the two campuses (the Centre-ville / Agroparc
-// stops chosen in the settings); its icon shows which place is nearest. The
-// next bus to each campus is pinned first. The position stays in memory.
-// Realtime from the ORIZO GTFS-RT feed (polled every 30 s while visible), else
-// the timetable. ZOU! coaches (zou.ts) are listed too once their timetable is
-// cached (the stop picker downloads it), always with scheduled times. The
-// "Itinéraire" button opens journeys from this stop (src/app/itinerary.tsx).
+// stops chosen in the settings); its icon shows which place is nearest. Each
+// campus (the same targets as before: Centre-ville, and Agroparc, except the
+// campus the stop is at) gets the summary of the next journey there pinned
+// first (src/lib/journey.ts: walks, lines, transfer waits, ORIZO + ZOU!);
+// tapping it opens the step-by-step summary, which links to the itinerary
+// screen. Without a journey, the next direct bus is pinned as before. The
+// position stays in memory. Realtime from the ORIZO GTFS-RT feed (polled every
+// 30 s while visible), else the timetable. ZOU! coaches (zou.ts) are listed
+// too, always with scheduled times: the widget downloads their timetable.
 import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import { router, useIsFocused } from 'expo-router';
 import * as Location from 'expo-location';
 import { Icon } from '../components/Icon';
+import { JourneyCard, JourneySheet } from '../components/Journey';
 import { StopPicker, type PinnedStop } from '../components/StopPicker';
 import {
   campusChangeStop,
@@ -27,6 +31,7 @@ import {
   type Timetable,
 } from '../lib/bus';
 import type { RealtimeFeed } from '../lib/gtfsRt';
+import { planJourneys, type Journey } from '../lib/journey';
 import { setWidgetStop, useBusPrefs, type BusPrefs } from '../lib/busPrefs';
 import { currentPosition } from '../lib/location';
 import { useDebug, withDebugLimited } from '../lib/debugOverride';
@@ -41,19 +46,33 @@ const ROWS = 4;
 
 const sameDeparture = (a: Departure, b: Departure) => a.tripId === b.tripId && a.scheduled === b.scheduled;
 
-type Pinned = { to: string; departure: Departure };
+/** What is pinned for a campus: the next journey there, else (none within journey.ts's horizon) the next direct bus. */
+type Pinned = { to: string } & ({ journey: Journey; departure?: undefined } | { journey?: undefined; departure: Departure });
 
-/** Departures from `from`: the next one to each of `targets` pinned first, then the others, ROWS in all. */
-function stopList(tt: Timetable, rt: RealtimeFeed | null, from: string, targets: string[], now: number) {
+/** The next journey from `from` to each of `targets` (else the next direct bus). Planned once a minute. */
+export function pinnedTo(tt: Timetable, rt: RealtimeFeed | null, from: string, targets: string[], minute: number) {
   const pinned: Pinned[] = [];
   for (const to of targets) {
-    const d = nextDepartures(tt, rt, from, to, now, 1)[0];
-    if (d) pinned.push({ to, departure: d });
+    const journey = planJourneys(tt, rt, { kind: 'stop', name: from }, { kind: 'stop', name: to }, minute, 1)[0];
+    const departure = journey ? undefined : nextDepartures(tt, rt, from, to, minute, 1)[0];
+    if (journey) pinned.push({ to, journey });
+    else if (departure) pinned.push({ to, departure });
   }
-  const others = stopDepartures(tt, rt, from, now, ROWS + pinned.length)
-    .filter((d) => !pinned.some((p) => sameDeparture(p.departure, d)))
+  return pinned;
+}
+
+/** `d` is what `p` takes from this stop (so the list below doesn't repeat it). */
+function pinnedTakes(p: Pinned, d: Departure, from: string) {
+  if (p.departure) return sameDeparture(p.departure, d);
+  const first = p.journey.legs[0];
+  return first?.kind === 'ride' && first.stops[0] === from && first.tripId === d.tripId && first.scheduled === d.scheduled;
+}
+
+/** The other departures from `from`, after the pinned ones: ROWS rows in all. */
+export function othersAfter(tt: Timetable, rt: RealtimeFeed | null, from: string, pinned: Pinned[], now: number) {
+  return stopDepartures(tt, rt, from, now, ROWS + pinned.length)
+    .filter((d) => !pinned.some((p) => pinnedTakes(p, d, from)))
     .slice(0, Math.max(0, ROWS - pinned.length));
-  return { pinned, others };
 }
 
 type Place = {
@@ -105,8 +124,8 @@ export function BusWidget() {
   const { homeStop, centreStop, campusStop, widgetStop } = prefs;
   const rt = useRealtime(focused);
   const [pickerOpen, setPickerOpen] = useState(false);
-  // The picker lists the ZOU! stops too: it downloads their timetable if needed.
-  const { timetable, error } = useTimetable(focused, rt, { zou: pickerOpen });
+  // Journeys and the stop picker include the ZOU! coaches: download their timetable if needed (every 14 days).
+  const { timetable, error } = useTimetable(focused, rt, { zou: true });
   const now = useNow(15_000, focused);
   const { limitedBuses } = useDebug();
   const [locating, setLocating] = useState<'stop' | 'place' | null>(null);
@@ -117,18 +136,31 @@ export function BusWidget() {
   const stop = widgetStop ?? campusStop;
   // From Centre-ville, the bus to Agroparc is a campus change (Agrosciences → Grand Avignon, see campusChangeStop).
   const agroparcTarget = samePlace(stop, centreStop) ? campusChangeStop(campusStop) : campusStop;
-  const list = useMemo(
+  // Journeys are planned once a minute (tens of ms each), the departures list on every tick.
+  const minute = Math.floor(now / 60_000) * 60_000;
+  const pinned = useMemo(
     () =>
       timetable &&
-      stopList(
+      pinnedTo(
         timetable,
         rt,
         stop,
         [centreStop, agroparcTarget].filter((x) => !samePlace(x, stop)),
-        now,
+        minute,
       ),
-    [timetable, rt, stop, centreStop, agroparcTarget, now],
+    [timetable, rt, stop, centreStop, agroparcTarget, minute],
   );
+  const others = useMemo(
+    () => timetable && pinned && othersAfter(timetable, rt, stop, pinned, now),
+    [timetable, rt, stop, pinned, now],
+  );
+  const [opened, setOpened] = useState<{ to: string; journey: Journey } | null>(null);
+  /** "Université, campus Centre-ville (arrêt St Lazare)": the arrival of a pinned journey. */
+  const campusLabel = (to: string) =>
+    t('itinerary.university', {
+      campus: samePlace(to, centreStop) ? t('itinerary.centre') : t('itinerary.agroparc'),
+      stop: to,
+    });
   const placeList = places(prefs);
   // Icon of the place button: the nearest place once a position is known, else a campus.
   const guessed = timetable && here ? nearestPlace(timetable, placeList, here) : null;
@@ -201,7 +233,7 @@ export function BusWidget() {
       </View>
       {locateError && <Text style={styles.error}>{locateError}</Text>}
 
-      {!list ? (
+      {!pinned || !others ? (
         error ? (
           <Text style={[styles.muted, styles.pad]}>{t('bus.unavailable', { error })}</Text>
         ) : (
@@ -209,20 +241,30 @@ export function BusWidget() {
         )
       ) : (
         <>
-          <Departures list={list} limited={limitedBuses} now={now} timetable={timetable!} />
+          <Departures
+            pinned={pinned}
+            others={others}
+            limited={limitedBuses}
+            now={now}
+            timetable={timetable!}
+            onOpen={(to, journey) => setOpened({ to, journey })}
+          />
           <Text style={[styles.muted, styles.footer]}>{rt ? t('bus.footerLive') : t('bus.footerScheduled')}</Text>
         </>
       )}
 
-      <Pressable
-        onPress={() => router.push({ pathname: '/itinerary', params: { from: stop } })}
-        accessibilityRole="button"
-        style={({ pressed }) => [styles.itinerary, pressed && styles.pressed]}
-      >
-        <Icon name="route-line" size={18} color={colors.primary} />
-        <Text style={styles.itineraryText}>{t('bus.itinerary')}</Text>
-        <Icon name="arrow-right-s-line" size={20} color={colors.textMuted} />
-      </Pressable>
+      <JourneySheet
+        journey={opened?.journey ?? null}
+        tt={timetable}
+        from={stop}
+        to={opened ? campusLabel(opened.to) : ''}
+        onClose={() => setOpened(null)}
+        onMore={() => {
+          const to = opened?.to;
+          setOpened(null);
+          router.push({ pathname: '/itinerary', params: { from: stop, to } });
+        }}
+      />
 
       <StopPicker
         visible={pickerOpen}
@@ -272,32 +314,39 @@ function ToolButton({
 }
 
 function Departures({
-  list,
+  pinned,
+  others,
   limited,
   now,
   timetable,
+  onOpen,
 }: {
-  list: { pinned: Pinned[]; others: Departure[] };
+  pinned: Pinned[];
+  others: Departure[];
   /** Debug: mark departures as limited-stop. */
   limited: boolean;
   now: number;
   timetable: Timetable;
+  onOpen: (to: string, journey: Journey) => void;
 }) {
   const styles = useStyles();
-  const n = list.pinned.length;
-  const all = withDebugLimited([...list.pinned.map((p) => p.departure), ...list.others], limited);
+  const rows = withDebugLimited(others, limited);
   return (
     <View style={styles.section}>
-      {all.length === 0 && <Text style={styles.muted}>{t('bus.none24h')}</Text>}
-      {list.pinned.map((p, i) => (
+      {pinned.length + rows.length === 0 && <Text style={styles.muted}>{t('bus.none24h')}</Text>}
+      {pinned.map((p) => (
         <View key={p.to} style={styles.pinned}>
           <Text style={styles.pinnedLabel} numberOfLines={1}>
             {t('bus.pinnedTo', { stop: p.to })}
           </Text>
-          <DepartureRow d={all[i]} now={now} timetable={timetable} />
+          {p.journey ? (
+            <JourneyCard journey={p.journey} tt={timetable} now={now} flat onPress={() => onOpen(p.to, p.journey)} />
+          ) : (
+            <DepartureRow d={withDebugLimited([p.departure], limited)[0]} now={now} timetable={timetable} />
+          )}
         </View>
       ))}
-      {all.slice(n).map((d) => (
+      {rows.map((d) => (
         <DepartureRow key={`${d.tripId}-${d.scheduled}`} d={d} now={now} timetable={timetable} />
       ))}
     </View>
@@ -402,16 +451,6 @@ const useStyles = makeStyles((c) => ({
   },
   badgeText: { fontSize: 13, fontWeight: '800' },
   badgeNet: { fontSize: 9, fontWeight: '800', opacity: 0.9 },
-  itinerary: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    paddingVertical: 10,
-    paddingHorizontal: 10,
-    borderRadius: 10,
-    backgroundColor: c.surfaceAlt,
-  },
-  itineraryText: { flex: 1, fontSize: 14, fontWeight: '600', color: c.primary },
   times: { flex: 1 },
   pinned: { gap: 4, padding: 8, marginHorizontal: -8, borderRadius: 10, backgroundColor: c.surfaceAlt },
   pinnedLabel: { fontSize: 11, fontWeight: '700', color: c.primary, letterSpacing: 0.3 },
