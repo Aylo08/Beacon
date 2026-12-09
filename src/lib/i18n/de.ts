@@ -92,6 +92,7 @@ export const de: Record<TranslationKey, string> = {
   'bus.footerScheduled': 'Fahrplanzeiten (Echtzeit nicht verfügbar)',
   'bus.none24h': 'Keine Busse in den nächsten 24 Std.',
   'bus.pinnedTo': 'Nächster nach {stop}',
+  'bus.pinnedToMany': 'Nächste nach {stop}',
   'bus.chooseStop': 'Haltestelle wählen',
   'bus.searchStop': 'Haltestelle suchen…',
   'bus.noStop': 'Keine Haltestelle gefunden',

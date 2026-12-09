@@ -104,6 +104,7 @@ export const fr = {
   'bus.footerScheduled': 'Horaires théoriques (temps réel indisponible)',
   'bus.none24h': 'Aucun bus dans les prochaines 24 h',
   'bus.pinnedTo': 'Prochain vers {stop}',
+  'bus.pinnedToMany': 'Prochains vers {stop}',
   'bus.chooseStop': 'Choisir un arrêt',
   'bus.searchStop': 'Rechercher un arrêt…',
   'bus.noStop': 'Aucun arrêt trouvé',

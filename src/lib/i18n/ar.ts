@@ -93,6 +93,7 @@ export const ar: Record<TranslationKey, string> = {
   'bus.footerScheduled': 'المواعيد المجدولة (الوقت الفعلي غير متاح)',
   'bus.none24h': 'لا حافلات خلال الـ24 ساعة القادمة',
   'bus.pinnedTo': 'التالي إلى {stop}',
+  'bus.pinnedToMany': 'التالية إلى {stop}',
   'bus.chooseStop': 'اختر محطة',
   'bus.searchStop': 'ابحث عن محطة…',
   'bus.noStop': 'لم يُعثر على أي محطة',

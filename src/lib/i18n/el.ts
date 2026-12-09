@@ -93,6 +93,7 @@ export const el: Record<TranslationKey, string> = {
   'bus.footerScheduled': 'Προγραμματισμένες ώρες (χωρίς πραγματικό χρόνο)',
   'bus.none24h': 'Κανένα λεωφορείο τις επόμενες 24 ώρες',
   'bus.pinnedTo': 'Επόμενο προς {stop}',
+  'bus.pinnedToMany': 'Επόμενα προς {stop}',
   'bus.chooseStop': 'Επιλογή στάσης',
   'bus.searchStop': 'Αναζήτηση στάσης…',
   'bus.noStop': 'Δεν βρέθηκε στάση',

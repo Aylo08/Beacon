@@ -93,6 +93,7 @@ export const fi: Record<TranslationKey, string> = {
   'bus.footerScheduled': 'Aikataulun mukaiset ajat (reaaliaika ei saatavilla)',
   'bus.none24h': 'Ei busseja seuraavan 24 h aikana',
   'bus.pinnedTo': 'Seuraava: {stop}',
+  'bus.pinnedToMany': 'Seuraavat: {stop}',
   'bus.chooseStop': 'Valitse pysäkki',
   'bus.searchStop': 'Hae pysäkkiä…',
   'bus.noStop': 'Pysäkkiä ei löytynyt',

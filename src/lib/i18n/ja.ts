@@ -92,6 +92,7 @@ export const ja: Record<TranslationKey, string> = {
   'bus.footerScheduled': '時刻表どおりの時刻（リアルタイム情報なし）',
   'bus.none24h': '24時間以内にバスはありません',
   'bus.pinnedTo': '{stop} 方面の次のバス',
+  'bus.pinnedToMany': '{stop} 方面の次の便',
   'bus.chooseStop': 'バス停を選択',
   'bus.searchStop': 'バス停を検索…',
   'bus.noStop': 'バス停が見つかりません',

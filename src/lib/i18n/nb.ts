@@ -93,6 +93,7 @@ export const nb: Record<TranslationKey, string> = {
   'bus.footerScheduled': 'Planlagte tider (sanntid utilgjengelig)',
   'bus.none24h': 'Ingen busser de neste 24 t',
   'bus.pinnedTo': 'Neste mot {stop}',
+  'bus.pinnedToMany': 'Neste mot {stop}',
   'bus.chooseStop': 'Velg en holdeplass',
   'bus.searchStop': 'Søk etter holdeplass…',
   'bus.noStop': 'Fant ingen holdeplass',

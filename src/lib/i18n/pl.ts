@@ -94,6 +94,7 @@ export const pl: Record<TranslationKey, string> = {
   'bus.footerScheduled': 'Rozkład planowy (czas rzeczywisty niedostępny)',
   'bus.none24h': 'Brak autobusów w ciągu 24 godz.',
   'bus.pinnedTo': 'Najbliższy do: {stop}',
+  'bus.pinnedToMany': 'Najbliższe do: {stop}',
   'bus.chooseStop': 'Wybierz przystanek',
   'bus.searchStop': 'Szukaj przystanku…',
   'bus.noStop': 'Nie znaleziono przystanku',

@@ -92,6 +92,7 @@ export const pt: Record<TranslationKey, string> = {
   'bus.footerScheduled': 'Horários teóricos (tempo real indisponível)',
   'bus.none24h': 'Nenhum autocarro nas próximas 24 h',
   'bus.pinnedTo': 'Próximo para {stop}',
+  'bus.pinnedToMany': 'Próximos para {stop}',
   'bus.chooseStop': 'Escolher uma paragem',
   'bus.searchStop': 'Procurar uma paragem…',
   'bus.noStop': 'Nenhuma paragem encontrada',

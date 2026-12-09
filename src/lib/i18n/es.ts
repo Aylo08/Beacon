@@ -92,6 +92,7 @@ export const es: Record<TranslationKey, string> = {
   'bus.footerScheduled': 'Horarios teóricos (tiempo real no disponible)',
   'bus.none24h': 'Ningún autobús en las próximas 24 h',
   'bus.pinnedTo': 'Próximo hacia {stop}',
+  'bus.pinnedToMany': 'Próximos hacia {stop}',
   'bus.chooseStop': 'Elegir una parada',
   'bus.searchStop': 'Buscar una parada…',
   'bus.noStop': 'No se encontró ninguna parada',

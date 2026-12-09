@@ -93,6 +93,7 @@ export const zh: Record<TranslationKey, string> = {
   'bus.footerScheduled': '计划时刻（实时数据不可用）',
   'bus.none24h': '未来 24 小时内没有公交',
   'bus.pinnedTo': '下一班开往 {stop}',
+  'bus.pinnedToMany': '接下来开往 {stop}',
   'bus.chooseStop': '选择车站',
   'bus.searchStop': '搜索车站…',
   'bus.noStop': '未找到车站',

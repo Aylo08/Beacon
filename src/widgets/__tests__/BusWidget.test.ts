@@ -1,4 +1,5 @@
 import type { BusTrip, Timetable } from '../../lib/bus';
+import type { Journey } from '../../lib/journey';
 import { parisEpoch } from '../../lib/time';
 import { othersAfter, pinnedTo } from '../BusWidget';
 
@@ -65,13 +66,28 @@ const L5 = trip('5', '5', [
 ]);
 
 describe('BusWidget pins', () => {
-  it('pins the next journey to each campus, transfers and ZOU! included', () => {
-    const tt = timetable([ZOU915, C2, L22, L5]);
+  const lines = (j?: Journey) => j?.legs.map((l) => (l.kind === 'ride' ? l.line : l.kind));
+
+  it('pins the next two journeys to each campus, transfers and ZOU! included', () => {
+    const L5b = trip('5b', '5', [
+      ['Lycée Agricole', '07:40'],
+      ['Montaigne', '08:00'],
+    ]);
+    const tt = timetable([ZOU915, C2, L22, L5, L5b]);
     const pinned = pinnedTo(tt, null, 'Lycée Agricole', ['Université', 'Montaigne'], at('06:50'));
-    expect(pinned.map((p) => p.to)).toEqual(['Université', 'Montaigne']);
-    const [centre, agroparc] = pinned;
-    expect(centre.journey?.legs.map((l) => (l.kind === 'ride' ? l.line : l.kind))).toEqual(['915', 'C2']);
-    expect(agroparc.journey?.legs.map((l) => (l.kind === 'ride' ? l.line : l.kind))).toEqual(['5']);
+    expect(pinned.map((p) => [p.to, lines(p.journey)])).toEqual([
+      ['Université', ['915', 'C2']],
+      ['Université', ['22']],
+      ['Montaigne', ['5']],
+      ['Montaigne', ['5']],
+    ]);
+    // Four journeys fill the widget: no other departures below.
+    expect(othersAfter(tt, null, 'Lycée Agricole', pinned, at('06:50'))).toEqual([]);
+  });
+
+  it('pins only the journeys there are', () => {
+    const pinned = pinnedTo(timetable([ZOU915, C2, L22, L5]), null, 'Lycée Agricole', ['Montaigne'], at('06:50'));
+    expect(pinned.map((p) => lines(p.journey))).toEqual([['5']]);
   });
 
   it('pins the next direct bus when no journey is found in the next hours, and nothing without a bus', () => {
@@ -85,10 +101,11 @@ describe('BusWidget pins', () => {
     expect(pinned[0].journey).toBeUndefined();
   });
 
-  it('lists the other departures without the bus a pinned journey takes here', () => {
+  it('fills the rows left with the other departures, without the buses the pinned journeys take here', () => {
     const tt = timetable([ZOU915, C2, L22, L5]);
     const pinned = pinnedTo(tt, null, 'Lycée Agricole', ['Université'], at('06:50'));
+    expect(pinned.map((p) => lines(p.journey))).toEqual([['915', 'C2'], ['22']]);
     const others = othersAfter(tt, null, 'Lycée Agricole', pinned, at('06:50'));
-    expect(others.map((d) => d.line)).toEqual(['22', '5']);
+    expect(others.map((d) => d.line)).toEqual(['5']);
   });
 });
