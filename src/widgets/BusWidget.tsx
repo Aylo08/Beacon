@@ -12,8 +12,8 @@
 // campus has one target). The position stays in memory. Realtime from the ORIZO GTFS-RT feed (polled every
 // 30 s while visible), else the timetable. ZOU! coaches (zou.ts) are listed
 // too, always with scheduled times: the widget downloads their timetable.
-import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { Fragment, useEffect, useMemo, useState } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { router, useIsFocused } from 'expo-router';
 import * as Location from 'expo-location';
 import { Icon } from '../components/Icon';
@@ -343,25 +343,18 @@ function Departures({
             <Text style={styles.pinnedLabel} numberOfLines={1}>
               {t(group.length > 1 ? 'bus.pinnedToMany' : 'bus.pinnedTo', { stop: to })}
             </Text>
-            {group.map((p) =>
-              p.journey ? (
-                <JourneyCard
-                  key={`${p.journey.departure}-${p.journey.arrival}`}
-                  journey={p.journey}
-                  tt={timetable}
-                  now={now}
-                  flat
-                  onPress={() => onOpen(to, p.journey)}
-                />
-              ) : (
-                <DepartureRow
-                  key={`${p.departure.tripId}-${p.departure.scheduled}`}
-                  d={withDebugLimited([p.departure], limited)[0]}
-                  now={now}
-                  timetable={timetable}
-                />
-              ),
-            )}
+            {group.map((p, i) => (
+              <Fragment
+                key={p.journey ? `${p.journey.departure}-${p.journey.arrival}` : `${p.departure.tripId}-${p.departure.scheduled}`}
+              >
+                {i > 0 && <View style={styles.divider} />}
+                {p.journey ? (
+                  <JourneyCard journey={p.journey} tt={timetable} now={now} flat onPress={() => onOpen(to, p.journey)} />
+                ) : (
+                  <DepartureRow d={withDebugLimited([p.departure], limited)[0]} now={now} timetable={timetable} />
+                )}
+              </Fragment>
+            ))}
           </View>
         );
       })}
@@ -473,6 +466,7 @@ const useStyles = makeStyles((c) => ({
   times: { flex: 1 },
   pinned: { gap: 4, padding: 8, marginHorizontal: -8, borderRadius: 10, backgroundColor: c.surfaceAlt },
   pinnedLabel: { fontSize: 11, fontWeight: '700', color: c.primary, letterSpacing: 0.3 },
+  divider: { height: StyleSheet.hairlineWidth, marginVertical: 4, backgroundColor: c.border },
   headsign: { fontSize: 15, fontWeight: '600', color: c.text },
   time: { fontSize: 15, fontWeight: '700', color: c.text, fontVariant: ['tabular-nums'] },
   scheduled: { fontSize: 12, fontWeight: '400', color: c.textFaint, textDecorationLine: 'line-through' },
