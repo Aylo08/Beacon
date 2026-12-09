@@ -4,11 +4,12 @@
 // nearest place among home and the two campuses (the Centre-ville / Agroparc
 // stops chosen in the settings); its icon shows which place is nearest. Each
 // campus (the same targets as before: Centre-ville, and Agroparc, except the
-// campus the stop is at) gets the summary of the next journey there pinned
-// first (src/lib/journey.ts: walks, lines, transfer waits, ORIZO + ZOU!);
-// tapping it opens the step-by-step summary, which links to the itinerary
-// screen. Without a journey, the next direct bus is pinned as before. The
-// position stays in memory. Realtime from the ORIZO GTFS-RT feed (polled every
+// campus the stop is at) gets the summaries of the next two journeys there
+// pinned first (src/lib/journey.ts: walks, lines, transfer waits, ORIZO +
+// ZOU!); tapping one opens the step-by-step summary, which links to the
+// itinerary screen. Without a journey, the next direct buses are pinned as
+// before. Departures of every line only fill the rows left (a stop at a
+// campus has one target). The position stays in memory. Realtime from the ORIZO GTFS-RT feed (polled every
 // 30 s while visible), else the timetable. ZOU! coaches (zou.ts) are listed
 // too, always with scheduled times: the widget downloads their timetable.
 import { useEffect, useMemo, useState } from 'react';
@@ -43,20 +44,21 @@ import { t } from '../lib/i18n';
 
 /** Rows shown, pinned ones included. */
 const ROWS = 4;
+/** Journeys (or direct buses) pinned for each campus. */
+const PER_CAMPUS = 2;
 
 const sameDeparture = (a: Departure, b: Departure) => a.tripId === b.tripId && a.scheduled === b.scheduled;
 
 /** What is pinned for a campus: the next journey there, else (none within journey.ts's horizon) the next direct bus. */
 type Pinned = { to: string } & ({ journey: Journey; departure?: undefined } | { journey?: undefined; departure: Departure });
 
-/** The next journey from `from` to each of `targets` (else the next direct bus). Planned once a minute. */
+/** The next PER_CAMPUS journeys from `from` to each of `targets` (else the next direct buses). Planned once a minute. */
 export function pinnedTo(tt: Timetable, rt: RealtimeFeed | null, from: string, targets: string[], minute: number) {
   const pinned: Pinned[] = [];
   for (const to of targets) {
-    const journey = planJourneys(tt, rt, { kind: 'stop', name: from }, { kind: 'stop', name: to }, minute, 1)[0];
-    const departure = journey ? undefined : nextDepartures(tt, rt, from, to, minute, 1)[0];
-    if (journey) pinned.push({ to, journey });
-    else if (departure) pinned.push({ to, departure });
+    const journeys = planJourneys(tt, rt, { kind: 'stop', name: from }, { kind: 'stop', name: to }, minute, PER_CAMPUS);
+    if (journeys.length) pinned.push(...journeys.map((journey) => ({ to, journey })));
+    else pinned.push(...nextDepartures(tt, rt, from, to, minute, PER_CAMPUS).map((departure) => ({ to, departure })));
   }
   return pinned;
 }
@@ -334,18 +336,35 @@ function Departures({
   return (
     <View style={styles.section}>
       {pinned.length + rows.length === 0 && <Text style={styles.muted}>{t('bus.none24h')}</Text>}
-      {pinned.map((p) => (
-        <View key={p.to} style={styles.pinned}>
-          <Text style={styles.pinnedLabel} numberOfLines={1}>
-            {t('bus.pinnedTo', { stop: p.to })}
-          </Text>
-          {p.journey ? (
-            <JourneyCard journey={p.journey} tt={timetable} now={now} flat onPress={() => onOpen(p.to, p.journey)} />
-          ) : (
-            <DepartureRow d={withDebugLimited([p.departure], limited)[0]} now={now} timetable={timetable} />
-          )}
-        </View>
-      ))}
+      {[...new Set(pinned.map((p) => p.to))].map((to) => {
+        const group = pinned.filter((p) => p.to === to);
+        return (
+          <View key={to} style={styles.pinned}>
+            <Text style={styles.pinnedLabel} numberOfLines={1}>
+              {t(group.length > 1 ? 'bus.pinnedToMany' : 'bus.pinnedTo', { stop: to })}
+            </Text>
+            {group.map((p) =>
+              p.journey ? (
+                <JourneyCard
+                  key={`${p.journey.departure}-${p.journey.arrival}`}
+                  journey={p.journey}
+                  tt={timetable}
+                  now={now}
+                  flat
+                  onPress={() => onOpen(to, p.journey)}
+                />
+              ) : (
+                <DepartureRow
+                  key={`${p.departure.tripId}-${p.departure.scheduled}`}
+                  d={withDebugLimited([p.departure], limited)[0]}
+                  now={now}
+                  timetable={timetable}
+                />
+              ),
+            )}
+          </View>
+        );
+      })}
       {rows.map((d) => (
         <DepartureRow key={`${d.tripId}-${d.scheduled}`} d={d} now={now} timetable={timetable} />
       ))}

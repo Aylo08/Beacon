@@ -94,6 +94,7 @@ export const grc: Record<TranslationKey, string> = {
   'bus.footerScheduled': 'Ὧραι τεταγμέναι (ὁ ἀληθὴς χρόνος οὐ πάρεστιν)',
   'bus.none24h': 'Οὐδὲν λεωφορεῖον ἐν ταῖς ἑπομέναις κδʹ ὥραις',
   'bus.pinnedTo': 'Τὸ ἑπόμενον πρὸς {stop}',
+  'bus.pinnedToMany': 'Τὰ ἑπόμενα πρὸς {stop}',
   'bus.chooseStop': 'Ἑλοῦ σταθμόν',
   'bus.searchStop': 'Ζήτει σταθμόν…',
   'bus.noStop': 'Οὐδεὶς σταθμὸς ηὑρέθη',

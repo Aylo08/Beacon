@@ -94,6 +94,7 @@ export const la: Record<TranslationKey, string> = {
   'bus.footerScheduled': 'Horae statutae (tempus verum non praesto)',
   'bus.none24h': 'Nulla laophora proximis XXIV horis',
   'bus.pinnedTo': 'Proximum ad {stop}',
+  'bus.pinnedToMany': 'Proxima ad {stop}',
   'bus.chooseStop': 'Stationem elige',
   'bus.searchStop': 'Stationem quaere…',
   'bus.noStop': 'Nulla statio inventa',

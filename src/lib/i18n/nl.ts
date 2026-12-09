@@ -92,6 +92,7 @@ export const nl: Record<TranslationKey, string> = {
   'bus.footerScheduled': 'Geplande tijden (realtime niet beschikbaar)',
   'bus.none24h': 'Geen bussen in de komende 24 u',
   'bus.pinnedTo': 'Volgende naar {stop}',
+  'bus.pinnedToMany': 'Volgende naar {stop}',
   'bus.chooseStop': 'Halte kiezen',
   'bus.searchStop': 'Halte zoeken…',
   'bus.noStop': 'Geen halte gevonden',

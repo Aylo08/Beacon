@@ -92,6 +92,7 @@ export const sv: Record<TranslationKey, string> = {
   'bus.footerScheduled': 'Planerade tider (realtid ej tillgänglig)',
   'bus.none24h': 'Inga bussar de närmaste 24 h',
   'bus.pinnedTo': 'Nästa mot {stop}',
+  'bus.pinnedToMany': 'Nästa mot {stop}',
   'bus.chooseStop': 'Välj en hållplats',
   'bus.searchStop': 'Sök en hållplats…',
   'bus.noStop': 'Ingen hållplats hittades',

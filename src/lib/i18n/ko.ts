@@ -92,6 +92,7 @@ export const ko: Record<TranslationKey, string> = {
   'bus.footerScheduled': '예정 시각 (실시간 정보 없음)',
   'bus.none24h': '24시간 내 버스 없음',
   'bus.pinnedTo': '{stop} 방면 다음 버스',
+  'bus.pinnedToMany': '{stop} 방면 다음 버스',
   'bus.chooseStop': '정류장 선택',
   'bus.searchStop': '정류장 검색…',
   'bus.noStop': '정류장을 찾을 수 없음',
