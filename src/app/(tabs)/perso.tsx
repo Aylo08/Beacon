@@ -1,9 +1,10 @@
 // "Mon EDT": the user's default timetable (events_perso). Phones: one day,
 // swipe left/right to change day. Wide screens: Monday–Friday week. The date bar's history button (next to reload) opens
-// the timetable changes (/changes), with a dot while some are unread.
+// the timetable changes (/changes), with a dot while some are unread. Home widgets open it on a given day and class
+// (`timetableLink` in homeLinks.ts).
 import { useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import { router, useIsFocused } from 'expo-router';
+import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AgendaGrid } from '../../components/AgendaGrid';
 import { DateBar } from '../../components/DateBar';
@@ -15,6 +16,7 @@ import { OptionSheet } from '../../components/OptionSheet';
 import type { RoomEvent } from '../../lib/edt';
 import { useChangeHistory } from '../../lib/edtHistory';
 import { eventDay } from '../../lib/events';
+import { parseTimetableLink } from '../../lib/homeLinks';
 import { usePersonalData } from '../../lib/personalData';
 import { makeStyles, useAppTheme } from '../../lib/theme';
 import { addDays, dayLabel, mondayOf, shortDayLabel, todayKey } from '../../lib/time';
@@ -36,6 +38,18 @@ export default function PersonalScreen() {
   const [day, setDay] = useState(todayKey);
   const [recenter, setRecenter] = useState(0);
   const [selected, setSelected] = useState<RoomEvent | null>(null);
+  // Time to centre on a day, set by a home widget's link (else the current time / first class).
+  const [focus, setFocus] = useState<{ day: string; minutes: number } | null>(null);
+
+  // A link from a home widget: go to its day (once per link; the tab stays mounted between links).
+  const link = parseTimetableLink(useLocalSearchParams());
+  const [linkOpened, setLinkOpened] = useState<string | null>(null);
+  if (link && link.open !== linkOpened) {
+    setLinkOpened(link.open);
+    setDay(link.day);
+    setFocus(link.minutes !== undefined ? { day: link.day, minutes: link.minutes } : null);
+    setRecenter((n) => n + 1);
+  }
 
   // Wide screens: Mon–Fri of the selected day's week (+ Sat/Sun if they have classes).
   const weekDays = useMemo(() => {
@@ -49,6 +63,7 @@ export default function PersonalScreen() {
   const today = todayKey();
   const live = wide ? mondayOf(day) === mondayOf(today) : day === today;
   const goLive = useCallback(() => {
+    setFocus(null);
     setDay(todayKey());
     setRecenter((n) => n + 1);
   }, []);
@@ -67,7 +82,14 @@ export default function PersonalScreen() {
             <ActivityIndicator color={colors.textMuted} />
           </View>
         ) : wide ? (
-          <AgendaGrid active={focused} days={weekDays} events={events} onSelect={setSelected} recenter={recenter} />
+          <AgendaGrid
+            active={focused}
+            days={weekDays}
+            events={events}
+            onSelect={setSelected}
+            recenter={recenter}
+            focus={focus && weekDays.includes(focus.day) ? focus.minutes : undefined}
+          />
         ) : (
           <DayPager
             day={day}
@@ -75,7 +97,14 @@ export default function PersonalScreen() {
             renderDay={(d) => (
               <View style={styles.flex}>
                 <Text style={styles.dayTitle}>{dayLabel(d)}</Text>
-                <AgendaGrid active={focused} days={[d]} events={events} onSelect={setSelected} recenter={recenter} />
+                <AgendaGrid
+                  active={focused}
+                  days={[d]}
+                  events={events}
+                  onSelect={setSelected}
+                  recenter={recenter}
+                  focus={focus?.day === d ? focus.minutes : undefined}
+                />
               </View>
             )}
           />
