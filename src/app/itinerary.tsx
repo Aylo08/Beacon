@@ -1,11 +1,15 @@
 // "Itinéraire": journeys to the university (or any stop) over ORIZO and ZOU!, like a maps app (src/lib/journey.ts).
 // Start: the home stop (settings), the user's position or any stop; destination: the Centre-ville or Agroparc
 // campus (the stops chosen in the settings) or any stop; leaving now or later. Tapping a journey opens its
-// step-by-step summary. Opened from the bus widget and the home bus card (params `from` / `to`: stop names).
+// step-by-step summary. Opened from the bus widget (its itinerary button and journey sheet) and the home bus card
+// (params `from` / `to`: stop names). Start and destination are `Segmented` choices like the bus settings, the time
+// a ‹ › pill with LIVE like the timetables' date bar.
 import { useState } from 'react';
-import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Segmented } from '../components/Buttons';
+import { LiveButton } from '../components/DateBar';
 import { Icon, type IconName } from '../components/Icon';
 import { JourneyCard, JourneySheet } from '../components/Journey';
 import { StopPicker, type PinnedStop } from '../components/StopPicker';
@@ -103,6 +107,10 @@ export default function ItineraryScreen() {
     })),
   ];
 
+  const startIcon: IconName =
+    start.kind === 'home' ? 'home-5-line' : start.kind === 'position' ? 'focus-3-line' : 'map-pin-2-line';
+  const later = departAt !== null && departAt > now;
+
   return (
     <View style={styles.flex}>
       <ScrollView
@@ -117,78 +125,67 @@ export default function ItineraryScreen() {
           },
         ]}
       >
-        {/* Start */}
+        {/* Start and destination: the same segmented choice as the bus settings, the stop it stands for below.
+            "Autre arrêt" opens the stop picker (again when already chosen, to change it). */}
         <Text style={styles.label}>{t('itinerary.from')}</Text>
-        <View style={styles.chips}>
-          <Chip
-            icon="home-5-line"
-            label={prefs.homeStop ? `${t('itinerary.home')} · ${prefs.homeStop}` : t('itinerary.home')}
-            selected={start.kind === 'home'}
-            onPress={() => setStart({ kind: 'home' })}
-          />
-          <Chip
-            icon="focus-3-line"
-            label={t('itinerary.position')}
-            selected={start.kind === 'position'}
-            busy={locating}
-            onPress={locate}
-          />
-          <Chip
-            icon="map-pin-2-line"
-            label={start.kind === 'stop' ? start.name : t('itinerary.otherStop')}
-            selected={start.kind === 'stop'}
-            onPress={() => setPicker('start')}
-          />
-        </View>
-        {locateError && <Text style={styles.error}>{locateError}</Text>}
+        <Segmented
+          options={[
+            { value: 'home', label: t('itinerary.home'), icon: 'home-5-line' },
+            { value: 'position', label: t('itinerary.position'), icon: 'focus-3-line' },
+            { value: 'stop', label: t('itinerary.otherStop'), icon: 'map-pin-2-line' },
+          ]}
+          value={start.kind}
+          onChange={(kind) => (kind === 'home' ? setStart({ kind }) : kind === 'position' ? locate() : setPicker('start'))}
+        />
+        {locating ? (
+          <ActivityIndicator size="small" color={colors.textMuted} style={styles.caption} />
+        ) : locateError ? (
+          <Text style={[styles.error, styles.caption]}>{locateError}</Text>
+        ) : (
+          <Caption icon={startIcon} text={start.kind === 'home' ? prefs.homeStop : fromLabel} />
+        )}
 
-        {/* Destination */}
         <Text style={styles.label}>{t('itinerary.to')}</Text>
-        <View style={styles.chips}>
-          <Chip
-            icon="graduation-cap-line"
-            label={`${t('itinerary.centre')} · ${prefs.centreStop}`}
-            selected={destination.kind === 'centre'}
-            onPress={() => setDestination({ kind: 'centre' })}
-          />
-          <Chip
-            icon="graduation-cap-line"
-            label={`${t('itinerary.agroparc')} · ${prefs.campusStop}`}
-            selected={destination.kind === 'agroparc'}
-            onPress={() => setDestination({ kind: 'agroparc' })}
-          />
-          <Chip
-            icon="map-pin-2-line"
-            label={destination.kind === 'stop' ? destination.name : t('itinerary.otherStop')}
-            selected={destination.kind === 'stop'}
-            onPress={() => setPicker('destination')}
-          />
-        </View>
+        <Segmented
+          options={[
+            { value: 'centre', label: t('itinerary.centre'), icon: 'graduation-cap-line' },
+            { value: 'agroparc', label: t('itinerary.agroparc'), icon: 'graduation-cap-line' },
+            { value: 'stop', label: t('itinerary.otherStop'), icon: 'map-pin-2-line' },
+          ]}
+          value={destination.kind}
+          onChange={(kind) => (kind === 'stop' ? setPicker('destination') : setDestination({ kind }))}
+        />
+        <Caption icon={destination.kind === 'stop' ? 'map-pin-2-line' : 'graduation-cap-line'} text={toStop} />
 
-        {/* Departure time */}
+        {/* Departure time: like the timetables' date bar, ‹ time › then LIVE to come back to now */}
         <View style={styles.timeRow}>
-          <RoundButton
-            icon="subtract-line"
-            label={t('itinerary.earlierA11y')}
-            disabled={departAt === null || departAt - STEP_MS <= now}
-            onPress={() => setDepartAt(departAt !== null && departAt - STEP_MS > now ? departAt - STEP_MS : null)}
-          />
-          <Pressable
-            onPress={() => setDepartAt(null)}
-            accessibilityRole="button"
-            style={({ pressed }) => [styles.timeLabel, pressed && styles.pressed]}
-          >
-            <Icon name="time-line" size={16} color={colors.textSecondary} />
-            <Text style={styles.timeText}>
-              {departAt !== null && departAt > now ? t('itinerary.leaveAt', { time: hhmm(departAt) }) : t('itinerary.leaveNow')}
-            </Text>
-          </Pressable>
-          <RoundButton
-            icon="add-line"
-            label={t('itinerary.laterA11y')}
-            disabled={false}
-            onPress={() => setDepartAt(Math.max(departAt ?? now, now) + STEP_MS)}
-          />
+          <View style={styles.timeNav}>
+            <Pressable
+              onPress={() => setDepartAt(later && departAt - STEP_MS > now ? departAt - STEP_MS : null)}
+              disabled={!later}
+              accessibilityRole="button"
+              accessibilityLabel={t('itinerary.earlierA11y')}
+              accessibilityState={{ disabled: !later }}
+              style={[styles.navButton, styles.navLeft, !later && styles.disabled]}
+            >
+              <Icon name="arrow-left-s-line" size={20} color={colors.textSecondary} />
+            </Pressable>
+            <View style={styles.timeLabel}>
+              <Icon name="time-line" size={16} color={colors.textSecondary} />
+              <Text style={styles.timeText} numberOfLines={1}>
+                {later ? t('itinerary.leaveAt', { time: hhmm(departAt) }) : t('itinerary.leaveNow')}
+              </Text>
+            </View>
+            <Pressable
+              onPress={() => setDepartAt(Math.max(departAt ?? now, now) + STEP_MS)}
+              accessibilityRole="button"
+              accessibilityLabel={t('itinerary.laterA11y')}
+              style={[styles.navButton, styles.navRight]}
+            >
+              <Icon name="arrow-right-s-line" size={20} color={colors.textSecondary} />
+            </Pressable>
+          </View>
+          <LiveButton live={!later} onPress={() => setDepartAt(null)} />
         </View>
 
         {/* Results */}
@@ -229,7 +226,8 @@ export default function ItineraryScreen() {
         error={error}
         pinned={pinned}
         onSelect={(name) => {
-          if (name && picker === 'start') setStart({ kind: 'stop', name });
+          // A stop that is one of the quick choices selects it, for the start as for the destination.
+          if (name && picker === 'start') setStart(name === prefs.homeStop ? { kind: 'home' } : { kind: 'stop', name });
           if (name && picker === 'destination')
             setDestination(
               name === prefs.centreStop
@@ -248,106 +246,49 @@ export default function ItineraryScreen() {
   );
 }
 
-function Chip({
-  icon,
-  label,
-  selected,
-  busy,
-  onPress,
-}: {
-  icon: IconName;
-  label: string;
-  selected: boolean;
-  busy?: boolean;
-  onPress: () => void;
-}) {
+/** The stop a choice stands for, under its segmented control. Nothing for a home stop not set yet. */
+function Caption({ icon, text }: { icon: IconName; text: string | null }) {
   const styles = useStyles();
   const { colors } = useAppTheme();
-  const color = selected ? colors.inverseText : colors.textSecondary;
+  if (!text) return null;
   return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityState={{ selected, busy }}
-      style={({ pressed }) => [styles.chip, selected && styles.chipSelected, pressed && styles.pressed]}
-    >
-      {busy ? <ActivityIndicator size="small" color={color} /> : <Icon name={icon} size={16} color={color} />}
-      <Text style={[styles.chipText, selected && styles.chipTextSelected]} numberOfLines={1}>
-        {label}
+    <View style={[styles.captionRow, styles.caption]}>
+      <Icon name={icon} size={14} color={colors.textMuted} />
+      <Text style={styles.captionText} numberOfLines={1}>
+        {text}
       </Text>
-    </Pressable>
-  );
-}
-
-function RoundButton({
-  icon,
-  label,
-  disabled,
-  onPress,
-}: {
-  icon: IconName;
-  label: string;
-  disabled: boolean;
-  onPress: () => void;
-}) {
-  const styles = useStyles();
-  const { colors } = useAppTheme();
-  return (
-    <Pressable
-      onPress={onPress}
-      disabled={disabled}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ disabled }}
-      style={({ pressed }) => [styles.round, (pressed || disabled) && styles.pressed]}
-    >
-      <Icon name={icon} size={20} color={disabled ? colors.textFaint : colors.primary} />
-    </Pressable>
+    </View>
   );
 }
 
 const useStyles = makeStyles((c) => ({
   flex: { flex: 1, backgroundColor: c.bg },
   content: { gap: 10, paddingTop: 16, width: '100%', maxWidth: 720, alignSelf: 'center' },
-  label: { fontSize: 13, fontWeight: '700', color: c.textMuted, letterSpacing: 0.3, textTransform: 'uppercase' },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    maxWidth: '100%',
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 999,
-    backgroundColor: c.surfaceAlt,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: c.border,
-  },
-  chipSelected: { backgroundColor: c.inverseBg, borderColor: c.inverseBg },
-  chipText: { fontSize: 14, color: c.textSecondary, flexShrink: 1 },
-  chipTextSelected: { color: c.inverseText, fontWeight: '600' },
-  pressed: { opacity: 0.6 },
+  label: { fontSize: 13, fontWeight: '700', color: c.textMuted, letterSpacing: 0.3, textTransform: 'uppercase', marginTop: 4 },
   error: { fontSize: 12, color: c.danger },
-  timeRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 },
+  caption: { marginTop: -4, alignSelf: 'flex-start' },
+  captionRow: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 4 },
+  captionText: { fontSize: 13, color: c.textSecondary, flexShrink: 1 },
+  // Same pill as the timetables' DateBar.
+  timeRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 8 },
+  timeNav: { flex: 1, flexDirection: 'row', alignItems: 'stretch' },
+  navButton: { justifyContent: 'center', paddingHorizontal: 6, borderWidth: 1, borderColor: c.border, backgroundColor: c.bg },
+  navLeft: { borderTopLeftRadius: 999, borderBottomLeftRadius: 999, borderRightWidth: 0 },
+  navRight: { borderTopRightRadius: 999, borderBottomRightRadius: 999, borderLeftWidth: 0 },
+  disabled: { opacity: 0.4 },
   timeLabel: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    height: 40,
-    borderRadius: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderWidth: 1,
+    borderColor: c.border,
     backgroundColor: c.surfaceAlt,
   },
-  timeText: { fontSize: 15, fontWeight: '600', color: c.text },
-  round: {
-    width: 40,
-    height: 40,
-    borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: c.surfaceAlt,
-  },
+  timeText: { fontSize: 14, fontWeight: '600', color: c.text, flexShrink: 1 },
   note: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   results: { gap: 10, marginTop: 4 },
   spinner: { marginVertical: 24 },
