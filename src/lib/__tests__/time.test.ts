@@ -10,9 +10,13 @@ import {
   monthLabel,
   parisEpoch,
   parisParts,
+  savedAtLabel,
   shortDayLabel,
   todayKey,
   weekday,
+  addWeekdays,
+  isWeekend,
+  weekdayOnOrAfter,
 } from '../time';
 
 describe('parisParts', () => {
@@ -55,6 +59,19 @@ describe('day keys', () => {
     expect(weekday('2026-11-29')).toBe(0);
     expect(weekday('2026-11-30')).toBe(1);
     expect(weekday('2026-11-28')).toBe(6);
+  });
+
+  it('weekends: skipped by addWeekdays, moved to Monday by weekdayOnOrAfter', () => {
+    // 2026-11-27 = Friday, 28 = Saturday, 29 = Sunday, 30 = Monday.
+    expect(['2026-11-27', '2026-11-28', '2026-11-29', '2026-11-30'].map(isWeekend)).toEqual([false, true, true, false]);
+    expect(weekdayOnOrAfter('2026-11-28')).toBe('2026-11-30');
+    expect(weekdayOnOrAfter('2026-11-29')).toBe('2026-11-30');
+    expect(weekdayOnOrAfter('2026-11-27')).toBe('2026-11-27');
+    expect(addWeekdays('2026-11-27', 1)).toBe('2026-11-30');
+    expect(addWeekdays('2026-11-30', -1)).toBe('2026-11-27');
+    expect(addWeekdays('2026-11-26', 1)).toBe('2026-11-27');
+    expect(addWeekdays('2026-11-27', 6)).toBe('2026-12-07');
+    expect(addWeekdays('2026-11-30', 0)).toBe('2026-11-30');
   });
 
   it('mondayOf', () => {
@@ -135,4 +152,11 @@ describe('labels', () => {
     // Midnight UTC is still the previous evening in Los Angeles: the label must not shift.
     expect(dateLabel('2026-12-01')).toBe('Tuesday 1 December');
   });
+});
+
+test('savedAtLabel: the time today, the day and time before (Paris)', async () => {
+  await setLang('fr');
+  const now = Date.parse('2026-12-09T18:00:00+01:00');
+  expect(savedAtLabel(Date.parse('2026-12-09T00:30:00+01:00'), now)).toBe('00:30');
+  expect(savedAtLabel(Date.parse('2026-12-08T23:45:00+01:00'), now)).toMatch(/^Mar\.? 8 déc\.?, 23:45$/);
 });

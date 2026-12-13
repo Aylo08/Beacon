@@ -1,7 +1,7 @@
 // Date helpers pinned to Europe/Paris, whatever the device's time zone.
 // Days are handled as "YYYY-MM-DD" keys to avoid DST pitfalls.
 // Labels follow the app language (lib/i18n).
-import { getLang, intlLocale } from './i18n';
+import { getLang, intlLocale, t } from './i18n';
 
 const TZ = 'Europe/Paris';
 
@@ -47,6 +47,22 @@ export function addDays(day: string, delta: number): string {
 export function weekday(day: string): number {
   const [y, m, d] = day.split('-').map(Number);
   return new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+}
+
+/** Saturday or Sunday (the university is closed). */
+export const isWeekend = (day: string) => weekday(day) % 6 === 0;
+
+/** `day` on a weekday, else the next Monday. */
+export const weekdayOnOrAfter = (day: string) => (isWeekend(day) ? addDays(day, weekday(day) === 6 ? 2 : 1) : day);
+
+/** `delta` weekdays (Monday–Friday) away from `day`, skipping weekends. */
+export function addWeekdays(day: string, delta: number): string {
+  let d = day;
+  for (let left = Math.abs(delta); left > 0;) {
+    d = addDays(d, Math.sign(delta));
+    if (!isWeekend(d)) left--;
+  }
+  return d;
 }
 
 /** Intl formatter for the current language (built once per language: slow on mobile). */
@@ -213,4 +229,11 @@ export function dateLabel(day: string): string {
   const c = classical();
   if (c) return `${c.weekdays[weekday(day)]}, ${d} ${c.monthsOf[m - 1]}`;
   return capitalize(dateFormatter().format(new Date(Date.UTC(y, m - 1, d))));
+}
+
+/** When something was saved: "14:30" today, "Lun. 8 déc., 14:30" another day. */
+export function savedAtLabel(ms: number, now = Date.now()): string {
+  const at = parisParts(new Date(ms));
+  const time = formatMinutes(at.minutes);
+  return at.day === parisParts(new Date(now)).day ? time : t('offline.savedOn', { day: shortDayLabel(at.day), time });
 }

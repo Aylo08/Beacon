@@ -1,22 +1,25 @@
-// "Mon EDT": the user's default timetable (events_perso). Phones: one day,
-// swipe left/right to change day. Wide screens: Monday–Friday week. The date bar's history button (next to reload) opens
-// the timetable changes (/changes), with a dot while some are unread.
+// "Mon EDT": the user's default timetable (events_perso). Phones: one weekday,
+// swipe left/right to change day (weekends are skipped: the university is closed). Wide screens: Monday–Friday week. The date bar's history button (next to reload) opens
+// the timetable changes (/changes), with a dot while some are unread. Home widgets open it on a given day and class
+// (`timetableLink` in homeLinks.ts).
 import { useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import { router } from 'expo-router';
+import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AgendaGrid } from '../../components/AgendaGrid';
 import { DateBar } from '../../components/DateBar';
 import { DayPager } from '../../components/DayPager';
 import { EventSheet } from '../../components/EventSheet';
 import { Icon } from '../../components/Icon';
+import { OfflineNotice } from '../../components/OfflineNotice';
 import { OptionSheet } from '../../components/OptionSheet';
 import type { RoomEvent } from '../../lib/edt';
 import { useChangeHistory } from '../../lib/edtHistory';
 import { eventDay } from '../../lib/events';
+import { parseTimetableLink } from '../../lib/homeLinks';
 import { usePersonalData } from '../../lib/personalData';
 import { makeStyles, useAppTheme } from '../../lib/theme';
-import { addDays, dayLabel, mondayOf, shortDayLabel, todayKey } from '../../lib/time';
+import { addDays, addWeekdays, dayLabel, mondayOf, shortDayLabel, todayKey, weekdayOnOrAfter } from '../../lib/time';
 import { t } from '../../lib/i18n';
 
 const WIDE_BREAKPOINT = 768;
@@ -27,29 +30,44 @@ export default function PersonalScreen() {
   const insets = useSafeAreaInsets();
   const styles = useStyles();
   const { colors } = useAppTheme();
-  const { favoris, selected: favori, selectFavori, events, error, reload } = usePersonalData();
+  const { favoris, selected: favori, selectFavori, events, error, reload, refreshing } = usePersonalData();
   const [pickerOpen, setPickerOpen] = useState(false);
   const { unread } = useChangeHistory();
+  const focused = useIsFocused();
 
-  const [day, setDay] = useState(todayKey);
+  // Always a weekday (a weekend day → the next Monday).
+  const [day, setDayRaw] = useState(() => weekdayOnOrAfter(todayKey()));
+  const setDay = useCallback((d: string) => setDayRaw(weekdayOnOrAfter(d)), []);
   const [recenter, setRecenter] = useState(0);
   const [selected, setSelected] = useState<RoomEvent | null>(null);
+  // Time to centre on a day, set by a home widget's link (else the current time / first class).
+  const [focus, setFocus] = useState<{ day: string; minutes: number } | null>(null);
 
-  // Wide screens: Mon–Fri of the selected day's week (+ Sat/Sun if they have classes).
+  // A link from a home widget: go to its day (once per link; the tab stays mounted between links).
+  const link = parseTimetableLink(useLocalSearchParams());
+  const [linkOpened, setLinkOpened] = useState<string | null>(null);
+  if (link && link.open !== linkOpened) {
+    setLinkOpened(link.open);
+    setDay(link.day);
+    setFocus(link.minutes !== undefined ? { day: link.day, minutes: link.minutes } : null);
+    setRecenter((n) => n + 1);
+  }
+
+  // Wide screens: Mon–Fri of the selected day's week.
   const weekDays = useMemo(() => {
     const monday = mondayOf(day);
-    const week = Array.from({ length: 7 }, (_, i) => addDays(monday, i));
-    const hasEvents = (d: string) => events?.some((e) => eventDay(e) === d);
-    return week.filter((d, i) => i < 5 || hasEvents(d));
-  }, [day, events]);
+    return Array.from({ length: 5 }, (_, i) => addDays(monday, i));
+  }, [day]);
   const shownDays = wide ? weekDays : [day];
 
-  const today = todayKey();
+  // On a weekend, "now" is the next Monday.
+  const today = weekdayOnOrAfter(todayKey());
   const live = wide ? mondayOf(day) === mondayOf(today) : day === today;
   const goLive = useCallback(() => {
+    setFocus(null);
     setDay(todayKey());
     setRecenter((n) => n + 1);
-  }, []);
+  }, [setDay]);
 
   const count = events ? events.filter((e) => e.type !== 'Annulation' && shownDays.includes(eventDay(e))).length : 0;
 
@@ -65,15 +83,30 @@ export default function PersonalScreen() {
             <ActivityIndicator color={colors.textMuted} />
           </View>
         ) : wide ? (
-          <AgendaGrid days={weekDays} events={events} onSelect={setSelected} recenter={recenter} />
+          <AgendaGrid
+            active={focused}
+            days={weekDays}
+            events={events}
+            onSelect={setSelected}
+            recenter={recenter}
+            focus={focus && weekDays.includes(focus.day) ? focus.minutes : undefined}
+          />
         ) : (
           <DayPager
             day={day}
             onDayChange={setDay}
+            move={addWeekdays}
             renderDay={(d) => (
               <View style={styles.flex}>
                 <Text style={styles.dayTitle}>{dayLabel(d)}</Text>
-                <AgendaGrid days={[d]} events={events} onSelect={setSelected} recenter={recenter} />
+                <AgendaGrid
+                  active={focused}
+                  days={[d]}
+                  events={events}
+                  onSelect={setSelected}
+                  recenter={recenter}
+                  focus={focus?.day === d ? focus.minutes : undefined}
+                />
               </View>
             )}
           />
@@ -84,11 +117,13 @@ export default function PersonalScreen() {
         day={day}
         onDayChange={setDay}
         step={wide ? 7 : 1}
+        move={wide ? addDays : addWeekdays}
         dateLabel={wide ? t('perso.weekOf', { day: shortDayLabel(mondayOf(day)) }) : shortDayLabel(day)}
         dateA11yLabel={wide ? t('perso.weekOf', { day: dayLabel(mondayOf(day)) }) : dayLabel(day)}
         live={live}
         onLive={goLive}
         onRefresh={reload}
+        refreshing={refreshing}
         actions={
           <Pressable
             onPress={() => router.push('/changes')}
@@ -122,6 +157,7 @@ export default function PersonalScreen() {
           <Text style={styles.muted} numberOfLines={1}>
             {events ? t(wide ? 'perso.countWeek' : 'perso.countDay', { count }) : t('perso.loading')}
           </Text>
+          <OfflineNotice variant="inline" />
         </View>
       </View>
 

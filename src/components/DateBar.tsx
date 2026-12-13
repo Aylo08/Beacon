@@ -18,14 +18,30 @@ type Props = {
   dateA11yLabel: string;
   /** Days moved by the arrows (1 for a day view, 7 for a week view). */
   step?: number;
+  /** Moves `day` by `delta` days (default: calendar days; Mon EDT skips weekends). */
+  move?: (day: string, delta: number) => string;
   live: boolean;
   onLive: () => void;
   onRefresh: () => void;
+  /** A refresh is running: spinner in place of the refresh icon. */
+  refreshing?: boolean;
   /** Extra buttons shown just before the refresh button. */
   actions?: ReactNode;
 };
 
-export function DateBar({ day, onDayChange, dateLabel, dateA11yLabel, step = 1, live, onLive, onRefresh, actions }: Props) {
+export function DateBar({
+  day,
+  onDayChange,
+  dateLabel,
+  dateA11yLabel,
+  step = 1,
+  move = addDays,
+  live,
+  onLive,
+  onRefresh,
+  refreshing,
+  actions,
+}: Props) {
   const styles = useStyles();
   const { colors } = useAppTheme();
   const [calendarOpen, setCalendarOpen] = useState(false);
@@ -35,7 +51,7 @@ export function DateBar({ day, onDayChange, dateLabel, dateA11yLabel, step = 1, 
     <View style={styles.bar}>
       <View style={styles.dayNav}>
         <Pressable
-          onPress={() => onDayChange(addDays(day, -step))}
+          onPress={() => onDayChange(move(day, -step))}
           accessibilityRole="button"
           accessibilityLabel={week ? t('date.prevWeek') : t('date.prevDay')}
           style={[styles.navButton, styles.navLeft]}
@@ -53,7 +69,7 @@ export function DateBar({ day, onDayChange, dateLabel, dateA11yLabel, step = 1, 
           </Text>
         </Pressable>
         <Pressable
-          onPress={() => onDayChange(addDays(day, step))}
+          onPress={() => onDayChange(move(day, step))}
           accessibilityRole="button"
           accessibilityLabel={week ? t('date.nextWeek') : t('date.nextDay')}
           style={[styles.navButton, styles.navRight]}
@@ -64,7 +80,7 @@ export function DateBar({ day, onDayChange, dateLabel, dateA11yLabel, step = 1, 
       <LiveButton live={live} onPress={onLive} />
       <View style={styles.actions}>
         {actions}
-        <IconButton icon="refresh-line" label={t('common.reload')} onPress={onRefresh} />
+        <IconButton icon="refresh-line" label={t('common.reload')} onPress={onRefresh} busy={refreshing} />
       </View>
 
       <CalendarSheet
