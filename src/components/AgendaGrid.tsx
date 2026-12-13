@@ -26,12 +26,17 @@ type Props = {
   recenter: number;
   /** Minutes (since midnight) to centre instead, e.g. a class opened from a home widget. */
   focus?: number;
+  /**
+   * Safe-area inset on the right (camera cutout / rounded corner, phone in landscape): the day header and the hour
+   * lines run under it to the screen edge, the classes stop before it.
+   */
+  insetRight?: number;
 };
 
 /** Paris minutes of the day, ticking every 30 s while `active` (tab shown, app in the foreground). */
 const useNowMinutes = (active: boolean) => parisParts(new Date(useNow(30_000, active))).minutes;
 
-export function AgendaGrid({ active = true, days, events, onSelect, recenter, focus }: Props) {
+export function AgendaGrid({ active = true, days, events, onSelect, recenter, focus, insetRight = 0 }: Props) {
   const styles = useStyles();
   const { colors } = useAppTheme();
   const now = useNowMinutes(active);
@@ -63,7 +68,7 @@ export function AgendaGrid({ active = true, days, events, onSelect, recenter, fo
   return (
     <View style={styles.flex}>
       {showHeader && (
-        <View style={styles.headerRow}>
+        <View style={[styles.headerRow, { paddingRight: 8 + insetRight }]}>
           <View style={{ width: GUTTER_W }} />
           {days.map((d) => (
             <View key={d} style={[styles.headerCell, d === today && styles.headerToday]}>
@@ -76,7 +81,17 @@ export function AgendaGrid({ active = true, days, events, onSelect, recenter, fo
       )}
 
       <ScrollView ref={scrollRef} style={styles.flex} onLayout={(e) => setViewportH(e.nativeEvent.layout.height)}>
-        <View style={[styles.row, { height: GRID_H + 12 }]}>
+        <View style={[styles.row, { height: GRID_H + 12, paddingRight: 8 + insetRight }]}>
+          {/* Hour lines: across every column, to the screen edge */}
+          <View pointerEvents="none" style={[StyleSheet.absoluteFill, { left: GUTTER_W }]}>
+            {HOURS.map((h) => (
+              <View key={h} style={[styles.hourLine, { top: toY(h) }]} />
+            ))}
+            {HOURS.map((h) => (
+              <View key={`h${h}`} style={[styles.halfLine, { top: toY(h + 30) }]} />
+            ))}
+          </View>
+
           {/* Hour gutter */}
           <View style={{ width: GUTTER_W }}>
             {HOURS.map((h) => (
@@ -88,12 +103,6 @@ export function AgendaGrid({ active = true, days, events, onSelect, recenter, fo
 
           {columns.map(({ day, placed, widths }) => (
             <View key={day} style={[styles.column, showHeader && styles.columnDivider]}>
-              {HOURS.map((h) => (
-                <View key={h} style={[styles.hourLine, { top: toY(h) }]} />
-              ))}
-              {HOURS.map((h) => (
-                <View key={`h${h}`} style={[styles.halfLine, { top: toY(h + 30) }]} />
-              ))}
               {placed.map((p, i) => (
                 <EventBlock key={i} p={p} width={widths[i]} onPress={() => onSelect(p.event)} />
               ))}
@@ -162,10 +171,9 @@ function EventBlock({ p, width, onPress }: { p: PlacedEvent; width: number; onPr
 
 const useStyles = makeStyles((c) => ({
   flex: { flex: 1, backgroundColor: c.bg },
-  row: { flexDirection: 'row', paddingRight: 8, marginTop: 6 },
+  row: { flexDirection: 'row', marginTop: 6 },
   headerRow: {
     flexDirection: 'row',
-    paddingRight: 8,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderColor: c.border,
     backgroundColor: c.surfaceAlt,
