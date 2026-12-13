@@ -92,7 +92,7 @@ the release keystore from repo secrets → GitHub release with `Beacon-<tag>.apk
 | Tab / screen   | Route                      |                                                                                                                                                                                                                                                        |
 | -------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Accueil        | `src/app/(tabs)/index.tsx` | Contextual "now bar" header (class in progress, next class, lunch, bus home…), alerts (server alerts, unread timetable changes, app update), student card button, editable widgets (Aujourd'hui, Resto U, Bus, Salles favorites, Évaluations à venir). |
-| Mon EDT        | `(tabs)/perso.tsx`         | Timetable of the selected favourite: one weekday with swipe on phones, Mon–Fri grid on wide screens (weekends skipped); history button → `changes.tsx`.                                                                                                |
+| Mon EDT        | `(tabs)/perso.tsx`         | Timetable of the selected favourite: one weekday with swipe on phones in portrait, Mon–Fri grid on wide screens and in landscape (weekends skipped); history button → `changes.tsx`.                                                                   |
 | Salles         | `(tabs)/salles.tsx`        | Room availability grid (rooms × 30-min slots) with a draggable time cursor, search, campus filter, pinned rooms.                                                                                                                                       |
 | Payer          | `(tabs)/pay.tsx`           | Izly balance, QR payment, history. Tab hidden unless an Izly account is linked.                                                                                                                                                                        |
 | Carte étudiant | `src/app/card.tsx`         | Digital student card with barcode (cached offline).                                                                                                                                                                                                    |
@@ -261,6 +261,22 @@ rules that matter most:
 - Add tests for every change in `src/lib/` (and for components with behaviour), in `src/**/__tests__/`, never in
   `src/app/`. Never make real network requests: `mockFetch()` from `tests/helpers.ts`.
 - Tests run in `America/Los_Angeles`: code that uses the device's time zone instead of Paris fails.
+
+## Orientation
+
+`app.json` `orientation: "default"`, but only **Mon EDT and Salles** turn to landscape: the root stack in
+`src/app/_layout.tsx` sets each screen's native `orientation` option from `src/lib/orientation.ts` (`portrait` everywhere,
+`default` on the `(tabs)` screen while one of `LANDSCAPE_TABS` is shown). `default` follows the system auto-rotate setting on
+Android and the Control Center lock on iOS (iPads without `requireFullScreen` rotate anyway). Layouts read
+`useWindowDimensions()`, never sensors.
+
+- In landscape (window wider than tall, `useSideLayout`) the two grids put their controls in a `SideRail` on the left
+  (`DateBar vertical`, pickers, search, status line) so the grid keeps the window's height. Backgrounds run under the
+  side safe-area insets (no black bars): the rail covers the left one, and `AgendaGrid` / `RoomTimeline` take
+  `insetRight` (header and lines to the edge, content before it).
+- `Sheet` declares `supportedOrientations` from `useLandscapeAllowed()` (iOS modals are portrait-only otherwise, and a
+  landscape modal could turn a portrait screen). It caps its height to the window, so sheet contents must scroll
+  (`flexShrink: 1` on their ScrollView). Other modals stay portrait.
 
 ## Gotchas
 
