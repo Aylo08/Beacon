@@ -2,22 +2,23 @@
 // its destination. The stop is picked from the whole network (searchable), by
 // "Locate me" (the nearest stop), or by the place button: the stop of the
 // nearest place among home and the two campuses (the Centre-ville / Agroparc
-// stops chosen in the settings); its icon shows which place is nearest. Each
-// campus (the same targets as before: Centre-ville, and Agroparc, except the
-// campus the stop is at) gets the summaries of the next two journeys there
-// pinned first (src/lib/journey.ts: walks, lines, transfer waits, ORIZO +
-// ZOU!); tapping one opens the step-by-step summary, which links to the
-// itinerary screen. Without a journey, the next direct buses are pinned as
-// before. Departures of every line only fill the rows left (a stop at a
-// campus has one target). The position stays in memory. Realtime from the ORIZO GTFS-RT feed (polled every
+// stops chosen in the settings); its icon shows which place is nearest. The
+// itinerary button opens the journey planner from this stop. It stays a
+// timetable: each campus (Centre-ville, and Agroparc, except the campus the stop
+// is at) gets one row pinned first, the next journey there (src/lib/journey.ts:
+// walks, lines, transfer waits, ORIZO + ZOU!) in the size of a departure;
+// tapping it opens the step-by-step summary, which links to the itinerary
+// screen. Without a journey, the next direct bus is pinned. Departures of every
+// line fill the rows left. The position stays in memory. Realtime from the ORIZO GTFS-RT feed (polled every
 // 30 s while visible), else the timetable. ZOU! coaches (zou.ts) are listed
 // too, always with scheduled times: the widget downloads their timetable.
-import { Fragment, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useMemo, useState } from 'react';
+import { ActivityIndicator, Text, View } from 'react-native';
 import { router, useIsFocused } from 'expo-router';
 import * as Location from 'expo-location';
 import { Icon } from '../components/Icon';
-import { JourneyCard, JourneySheet } from '../components/Journey';
+import { JourneyRow, JourneySheet } from '../components/Journey';
+import { StopButton, StopRow, ToolButton } from '../components/StopControls';
 import { StopPicker, type PinnedStop } from '../components/StopPicker';
 import {
   campusChangeStop,
@@ -44,15 +45,15 @@ import { t } from '../lib/i18n';
 
 /** Rows shown, pinned ones included. */
 const ROWS = 4;
-/** Journeys (or direct buses) pinned for each campus. */
-const PER_CAMPUS = 2;
+/** Journeys (or direct buses) pinned for each campus: one, the widget is a timetable rather than a planner. */
+const PER_CAMPUS = 1;
 
 const sameDeparture = (a: Departure, b: Departure) => a.tripId === b.tripId && a.scheduled === b.scheduled;
 
 /** What is pinned for a campus: the next journey there, else (none within journey.ts's horizon) the next direct bus. */
 type Pinned = { to: string } & ({ journey: Journey; departure?: undefined } | { journey?: undefined; departure: Departure });
 
-/** The next PER_CAMPUS journeys from `from` to each of `targets` (else the next direct buses). Planned once a minute. */
+/** The next journey (PER_CAMPUS) from `from` to each of `targets` (else the next direct buses). Planned once a minute. */
 export function pinnedTo(tt: Timetable, rt: RealtimeFeed | null, from: string, targets: string[], minute: number) {
   const pinned: Pinned[] = [];
   for (const to of targets) {
@@ -157,12 +158,9 @@ export function BusWidget() {
     [timetable, rt, stop, pinned, now],
   );
   const [opened, setOpened] = useState<{ to: string; journey: Journey } | null>(null);
+  const campusName = (to: string) => (samePlace(to, centreStop) ? t('itinerary.centre') : t('itinerary.agroparc'));
   /** "Université, campus Centre-ville (arrêt St Lazare)": the arrival of a pinned journey. */
-  const campusLabel = (to: string) =>
-    t('itinerary.university', {
-      campus: samePlace(to, centreStop) ? t('itinerary.centre') : t('itinerary.agroparc'),
-      stop: to,
-    });
+  const campusLabel = (to: string) => t('itinerary.university', { campus: campusName(to), stop: to });
   const placeList = places(prefs);
   // Icon of the place button: the nearest place once a position is known, else a campus.
   const guessed = timetable && here ? nearestPlace(timetable, placeList, here) : null;
@@ -205,19 +203,8 @@ export function BusWidget() {
 
   return (
     <View style={styles.wrap}>
-      <View style={styles.toolbar}>
-        <Pressable
-          onPress={() => setPickerOpen(true)}
-          accessibilityRole="button"
-          accessibilityLabel={t('bus.stopA11y', { stop })}
-          style={({ pressed }) => [styles.stopButton, pressed && styles.pressed]}
-        >
-          <Icon name="map-pin-2-line" size={16} color={colors.textSecondary} />
-          <Text style={styles.stopText} numberOfLines={1}>
-            {stop}
-          </Text>
-          <Icon name="arrow-down-s-line" size={18} color={colors.textMuted} />
-        </Pressable>
+      <StopRow>
+        <StopButton label={stop} a11y={t('bus.stopA11y', { stop })} onPress={() => setPickerOpen(true)} />
         <ToolButton
           icon={placeIcon}
           label={t('bus.nearestPlace')}
@@ -232,7 +219,12 @@ export function BusWidget() {
           disabled={!timetable || !!locating}
           onPress={() => locate('stop')}
         />
-      </View>
+        <ToolButton
+          icon="route-line"
+          label={t('nav.itinerary')}
+          onPress={() => router.push({ pathname: '/itinerary', params: { from: stop } })}
+        />
+      </StopRow>
       {locateError && <Text style={styles.error}>{locateError}</Text>}
 
       {!pinned || !others ? (
@@ -250,6 +242,7 @@ export function BusWidget() {
             now={now}
             timetable={timetable!}
             onOpen={(to, journey) => setOpened({ to, journey })}
+            campusName={campusName}
           />
           <Text style={[styles.muted, styles.footer]}>{rt ? t('bus.footerLive') : t('bus.footerScheduled')}</Text>
         </>
@@ -286,35 +279,6 @@ export function BusWidget() {
   );
 }
 
-function ToolButton({
-  icon,
-  label,
-  busy,
-  disabled,
-  onPress,
-}: {
-  icon: 'home-5-line' | 'graduation-cap-line' | 'focus-3-line';
-  label: string;
-  busy: boolean;
-  disabled: boolean;
-  onPress: () => void;
-}) {
-  const styles = useStyles();
-  const { colors } = useAppTheme();
-  return (
-    <Pressable
-      onPress={onPress}
-      disabled={disabled}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ busy, disabled }}
-      style={({ pressed }) => [styles.locateButton, (pressed || (disabled && !busy)) && styles.pressed]}
-    >
-      {busy ? <ActivityIndicator size="small" color={colors.primary} /> : <Icon name={icon} size={20} color={colors.primary} />}
-    </Pressable>
-  );
-}
-
 function Departures({
   pinned,
   others,
@@ -322,6 +286,7 @@ function Departures({
   now,
   timetable,
   onOpen,
+  campusName,
 }: {
   pinned: Pinned[];
   others: Departure[];
@@ -330,34 +295,33 @@ function Departures({
   now: number;
   timetable: Timetable;
   onOpen: (to: string, journey: Journey) => void;
+  /** "Centre-ville" / "Agroparc" for a pinned target stop. */
+  campusName: (to: string) => string;
 }) {
   const styles = useStyles();
   const rows = withDebugLimited(others, limited);
   return (
     <View style={styles.section}>
       {pinned.length + rows.length === 0 && <Text style={styles.muted}>{t('bus.none24h')}</Text>}
-      {[...new Set(pinned.map((p) => p.to))].map((to) => {
-        const group = pinned.filter((p) => p.to === to);
-        return (
-          <View key={to} style={styles.pinned}>
-            <Text style={styles.pinnedLabel} numberOfLines={1}>
-              {t(group.length > 1 ? 'bus.pinnedToMany' : 'bus.pinnedTo', { stop: to })}
-            </Text>
-            {group.map((p, i) => (
-              <Fragment
-                key={p.journey ? `${p.journey.departure}-${p.journey.arrival}` : `${p.departure.tripId}-${p.departure.scheduled}`}
-              >
-                {i > 0 && <View style={styles.divider} />}
-                {p.journey ? (
-                  <JourneyCard journey={p.journey} tt={timetable} now={now} flat onPress={() => onOpen(to, p.journey)} />
-                ) : (
-                  <DepartureRow d={withDebugLimited([p.departure], limited)[0]} now={now} timetable={timetable} />
-                )}
-              </Fragment>
-            ))}
-          </View>
-        );
-      })}
+      {pinned.map((p) =>
+        p.journey ? (
+          <JourneyRow
+            key={`${p.to}-${p.journey.departure}-${p.journey.arrival}`}
+            journey={p.journey}
+            tt={timetable}
+            now={now}
+            title={t('bus.pinnedTo', { stop: campusName(p.to) })}
+            onPress={() => onOpen(p.to, p.journey)}
+          />
+        ) : (
+          <DepartureRow
+            key={`${p.to}-${p.departure.tripId}-${p.departure.scheduled}`}
+            d={withDebugLimited([p.departure], limited)[0]}
+            now={now}
+            timetable={timetable}
+          />
+        ),
+      )}
       {rows.map((d) => (
         <DepartureRow key={`${d.tripId}-${d.scheduled}`} d={d} now={now} timetable={timetable} />
       ))}
@@ -421,33 +385,9 @@ function DepartureRow({ d, now, timetable }: { d: Departure; now: number; timeta
   );
 }
 
-/** Height of the toolbar (stop selector and location buttons). */
-const TOOL_SIZE = 38;
-
 const useStyles = makeStyles((c) => ({
   wrap: { padding: 12, gap: 12 },
   pad: { paddingVertical: 8 },
-  toolbar: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  stopButton: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    height: TOOL_SIZE, // same as the location buttons next to it
-    paddingHorizontal: 10,
-    borderRadius: 10,
-    backgroundColor: c.surfaceAlt,
-  },
-  stopText: { flex: 1, fontSize: 14, fontWeight: '600', color: c.text },
-  locateButton: {
-    width: TOOL_SIZE,
-    height: TOOL_SIZE,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 10,
-    backgroundColor: c.surfaceAlt,
-  },
-  pressed: { opacity: 0.6 },
   error: { fontSize: 12, color: c.danger },
   section: { gap: 6 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
@@ -464,9 +404,6 @@ const useStyles = makeStyles((c) => ({
   badgeText: { fontSize: 13, fontWeight: '800' },
   badgeNet: { fontSize: 9, fontWeight: '800', opacity: 0.9 },
   times: { flex: 1 },
-  pinned: { gap: 4, padding: 8, marginHorizontal: -8, borderRadius: 10, backgroundColor: c.surfaceAlt },
-  pinnedLabel: { fontSize: 11, fontWeight: '700', color: c.primary, letterSpacing: 0.3 },
-  divider: { height: StyleSheet.hairlineWidth, marginVertical: 4, backgroundColor: c.border },
   headsign: { fontSize: 15, fontWeight: '600', color: c.text },
   time: { fontSize: 15, fontWeight: '700', color: c.text, fontVariant: ['tabular-nums'] },
   scheduled: { fontSize: 12, fontWeight: '400', color: c.textFaint, textDecorationLine: 'line-through' },

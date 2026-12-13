@@ -1,6 +1,7 @@
-// Journeys, on the itinerary screen (src/app/itinerary.tsx) and in the home bus widget: a card per option (times,
-// duration, the chain of walks, lines and transfer waits, transfers, walking distance), and the step-by-step summary
-// shown when one is tapped: walk to the first stop, wait, line and direction, stops, transfers, arrival.
+// Journeys: on the itinerary screen (src/app/itinerary.tsx) a card per option (times, duration, the chain of walks,
+// lines and transfer waits, transfers, walking distance); in the home bus widget a one-line `JourneyRow`, the size of a
+// departure. Tapping either opens the step-by-step summary: walk to the first stop, wait, line and direction, stops,
+// transfers, arrival.
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { lineColor, type Network, type Timetable } from '../lib/bus';
@@ -48,14 +49,11 @@ export function JourneyCard({
   tt,
   now,
   onPress,
-  flat,
 }: {
   journey: Journey;
   tt: Timetable;
   now: number;
   onPress: () => void;
-  /** No border or background of its own (inside another card, e.g. the bus widget). */
-  flat?: boolean;
 }) {
   const styles = useStyles();
   const { colors } = useAppTheme();
@@ -73,7 +71,7 @@ export function JourneyCard({
         duration: duration(journey.arrival - journey.departure),
         detail: `${detail}, ${leave}`,
       })}
-      style={({ pressed }) => [styles.card, flat && styles.cardFlat, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.card, pressed && styles.pressed]}
     >
       <View style={styles.cardTop}>
         <Text style={styles.cardTimes}>
@@ -101,6 +99,76 @@ export function JourneyCard({
           {leave} · {detail}
         </Text>
         {live && <View style={[styles.dot, { backgroundColor: '#22c55e' }]} />}
+      </View>
+    </Pressable>
+  );
+}
+
+/** Ride badges shown in a `JourneyRow` before the rest is summed up as "+n". */
+const ROW_BADGES = 2;
+
+/**
+ * A journey in one row, the size of a departure in the bus widget: the lines taken on the left, the destination and
+ * the times in the middle, the wait before leaving and the duration on the right. Tapping it opens its summary.
+ */
+export function JourneyRow({
+  journey,
+  tt,
+  now,
+  title,
+  onPress,
+}: {
+  journey: Journey;
+  tt: Timetable;
+  now: number;
+  /** First line, e.g. "Prochain vers Centre-ville". */
+  title: string;
+  onPress: () => void;
+}) {
+  const styles = useStyles();
+  const { colors } = useAppTheme();
+  const legs = rides(journey);
+  const mins = Math.max(0, Math.round((journey.departure - now) / 60_000));
+  const wait = mins === 0 ? t('bus.now') : mins < 60 ? t('duration.min', { m: mins }) : hhmm(journey.departure);
+  const total = duration(journey.arrival - journey.departure);
+  const detail = journeyDetail(journey);
+  const live = legs.some((r) => r.realtime);
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={`${title}, ${t('itinerary.cardA11y', {
+        start: hhmm(journey.departure),
+        end: hhmm(journey.arrival),
+        duration: total,
+        detail: `${detail}, ${t('itinerary.leaveIn', { wait: duration(journey.departure - now) })}`,
+      })}`}
+      style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+    >
+      <View style={styles.rowBadges}>
+        {legs.length === 0 ? (
+          <Icon name="walk-line" size={18} color={colors.textSecondary} />
+        ) : (
+          legs
+            .slice(0, ROW_BADGES)
+            .map((leg, i) => <LineBadge key={i} tt={tt} network={leg.network} line={leg.line} limited={leg.limited} />)
+        )}
+        {legs.length > ROW_BADGES && <Text style={styles.rowMore}>+{legs.length - ROW_BADGES}</Text>}
+      </View>
+      <View style={styles.rowMiddle}>
+        <Text style={styles.rowTitle} numberOfLines={1}>
+          {title}
+        </Text>
+        <Text style={styles.muted} numberOfLines={1}>
+          {hhmm(journey.departure)} → {hhmm(journey.arrival)} · {detail}
+        </Text>
+      </View>
+      <View style={styles.rowRight}>
+        <Text style={styles.rowWait}>{wait}</Text>
+        <View style={styles.rowStatus}>
+          {live && <View style={[styles.dot, { backgroundColor: '#22c55e' }]} />}
+          <Text style={styles.muted}>{total}</Text>
+        </View>
       </View>
     </Pressable>
   );
@@ -247,7 +315,15 @@ const useStyles = makeStyles((c) => ({
     borderColor: c.border,
     backgroundColor: c.bg,
   },
-  cardFlat: { padding: 0, borderWidth: 0, backgroundColor: 'transparent' },
+  // JourneyRow: same layout and text sizes as a departure row of the bus widget.
+  row: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 6 },
+  rowBadges: { flexDirection: 'row', alignItems: 'center', gap: 3, minWidth: 34 },
+  rowMore: { fontSize: 12, fontWeight: '700', color: c.textSecondary },
+  rowMiddle: { flex: 1 },
+  rowTitle: { fontSize: 15, fontWeight: '600', color: c.text },
+  rowRight: { alignItems: 'flex-end' },
+  rowWait: { fontSize: 15, fontWeight: '700', color: c.text, fontVariant: ['tabular-nums'] },
+  rowStatus: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   pressed: { backgroundColor: c.pressed },
   more: {
     flexShrink: 0,

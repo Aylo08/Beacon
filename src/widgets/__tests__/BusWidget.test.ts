@@ -68,7 +68,7 @@ const L5 = trip('5', '5', [
 describe('BusWidget pins', () => {
   const lines = (j?: Journey) => j?.legs.map((l) => (l.kind === 'ride' ? l.line : l.kind));
 
-  it('pins the next two journeys to each campus, transfers and ZOU! included', () => {
+  it('pins the next journey to each campus, transfers and ZOU! included', () => {
     const L5b = trip('5b', '5', [
       ['Lycée Agricole', '07:40'],
       ['Montaigne', '08:00'],
@@ -77,12 +77,10 @@ describe('BusWidget pins', () => {
     const pinned = pinnedTo(tt, null, 'Lycée Agricole', ['Université', 'Montaigne'], at('06:50'));
     expect(pinned.map((p) => [p.to, lines(p.journey)])).toEqual([
       ['Université', ['915', 'C2']],
-      ['Université', ['22']],
-      ['Montaigne', ['5']],
       ['Montaigne', ['5']],
     ]);
-    // Four journeys fill the widget: no other departures below.
-    expect(othersAfter(tt, null, 'Lycée Agricole', pinned, at('06:50'))).toEqual([]);
+    // The widget stays a timetable: two rows are left for the other departures (the 22; not the pinned 915 and 5).
+    expect(othersAfter(tt, null, 'Lycée Agricole', pinned, at('06:50')).map((d) => d.line)).toEqual(['22', '5']);
   });
 
   it('pins only the journeys there are', () => {
@@ -104,8 +102,8 @@ describe('BusWidget pins', () => {
   it('fills the rows left with the other departures, without the buses the pinned journeys take here', () => {
     const tt = timetable([ZOU915, C2, L22, L5]);
     const pinned = pinnedTo(tt, null, 'Lycée Agricole', ['Université'], at('06:50'));
-    expect(pinned.map((p) => lines(p.journey))).toEqual([['915', 'C2'], ['22']]);
+    expect(pinned.map((p) => lines(p.journey))).toEqual([['915', 'C2']]);
     const others = othersAfter(tt, null, 'Lycée Agricole', pinned, at('06:50'));
-    expect(others.map((d) => d.line)).toEqual(['5']);
+    expect(others.map((d) => d.line)).toEqual(['22', '5']);
   });
 });
