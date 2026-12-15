@@ -271,9 +271,13 @@ Android and the Control Center lock on iOS (iPads without `requireFullScreen` ro
 `useWindowDimensions()`, never sensors.
 
 - In landscape (window wider than tall, `useSideLayout`) the two grids put their controls in a `SideRail` on the left
-  (`DateBar vertical`, pickers, search, status line) so the grid keeps the window's height. Backgrounds run under the
+  so the grid keeps the window's height: on top the selector as a whole `OptionList` (timetables / campuses, scrolls
+  when long; Salles' search above it), at the bottom (`bottom`, `footer`) the `DateBar vertical` and the status line.
+  Mon EDT's week view (landscape, wide screens) is a `DayPager` moving by 7 days, labelled "Week N" (ISO, `isoWeek`). Backgrounds run under the
   side safe-area insets (no black bars): the rail covers the left one, and `AgendaGrid` / `RoomTimeline` take
-  `insetRight` (header and lines to the edge, content before it).
+  `insetRight` (header and lines to the edge, content before it). Those side insets come from `useSideInsets`
+  (`src/lib/notch.ts`): iOS reports the notch's inset on both sides in landscape, so only the notch's side (from
+  `expo-screen-orientation`'s interface orientation) keeps it, the other gets `CORNER_INSET` (rounded corners); Android insets are used as they are.
 - `Sheet` declares `supportedOrientations` from `useLandscapeAllowed()` (iOS modals are portrait-only otherwise, and a
   landscape modal could turn a portrait screen). It caps its height to the window, so sheet contents must scroll
   (`flexShrink: 1` on their ScrollView). Other modals stay portrait.
