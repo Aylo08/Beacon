@@ -6,6 +6,7 @@ import {
   dayLabel,
   formatMinutes,
   mondayOf,
+  isoWeek,
   monthGrid,
   monthLabel,
   parisEpoch,
@@ -78,6 +79,15 @@ describe('day keys', () => {
     expect(mondayOf('2026-11-30')).toBe('2026-11-30');
     expect(mondayOf('2026-12-06')).toBe('2026-11-30'); // Sunday belongs to the week before
     expect(mondayOf('2027-01-01')).toBe('2026-12-28');
+  });
+
+  it('isoWeek', () => {
+    expect(isoWeek('2026-12-15')).toBe(51);
+    expect(isoWeek('2026-01-01')).toBe(1); // Thursday: week 1 of 2026
+    expect(isoWeek('2027-01-01')).toBe(53); // Friday: last week of 2026
+    expect(isoWeek('2027-01-04')).toBe(1);
+    expect(isoWeek('2024-12-30')).toBe(1); // Monday of week 1 of 2025
+    expect(isoWeek('2021-01-03')).toBe(53); // Sunday
   });
 
   it('addMonths', () => {

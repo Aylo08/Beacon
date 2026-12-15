@@ -171,6 +171,7 @@ export const en: Record<TranslationKey, string> = {
 
   // Timetable
   'perso.weekOf': 'Week of {day}',
+  'perso.week': 'Week {week}',
   'perso.timetable': 'Timetable',
   'perso.personal': 'personal',
   'perso.pickerA11y': 'Timetable: {name}',
@@ -181,6 +182,7 @@ export const en: Record<TranslationKey, string> = {
   'perso.default': 'default',
   'event.class': 'Class',
   'agenda.swipeHint': 'Swipe left or right to change day',
+  'agenda.swipeHintWeek': 'Swipe left or right to change week',
 
   // Rooms
   'rooms.allCampuses': 'All campuses',

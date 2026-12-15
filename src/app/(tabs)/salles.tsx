@@ -1,6 +1,6 @@
 // "Salles": room availability timeline (one row per room, 30-minute columns).
-// Pinned (starred) rooms come first in their campus. In landscape the search, campus, date and status controls sit in
-// a side rail (`SideRail`) so the grid keeps the window's height. The home "Salles favorites" widget opens it on a room's campus
+// Pinned (starred) rooms come first in their campus. In landscape the controls sit in a side rail (`SideRail`) so the
+// grid keeps the window's height: search and the list of campuses on top, the date bar and the status line at the bottom. The home "Salles favorites" widget opens it on a room's campus
 // (`roomLink` in homeLinks.ts).
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -15,10 +15,11 @@ import {
   View,
 } from 'react-native';
 import { Icon } from '../../components/Icon';
+import { OptionList } from '../../components/OptionList';
 import { OptionSheet } from '../../components/OptionSheet';
 import { RoomTimeline } from '../../components/RoomTimeline';
 import { DateBar } from '../../components/DateBar';
-import { RAIL_W, SideRail, useSideLayout } from '../../components/SideRail';
+import { RailTitle, RAIL_W, SideRail, useSideLayout } from '../../components/SideRail';
 import { edt, UnauthorizedError, type Campus } from '../../lib/edt';
 import { normalizeSearch } from '../../lib/events';
 import { campusOfRoom, parseRoomLink } from '../../lib/homeLinks';
@@ -28,6 +29,7 @@ import { useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRetryWhileOffline } from '../../lib/connectivity';
 import { useSession } from '../../lib/sessionContext';
+import { useSideInsets } from '../../lib/notch';
 import { makeStyles, useAppTheme } from '../../lib/theme';
 import { dayLabel, shortDayLabel, todayKey } from '../../lib/time';
 import { useRoomEvents } from '../../lib/useRoomEvents';
@@ -65,6 +67,8 @@ function RoomsView({ token, onExpired }: { token: string; onExpired: () => void 
   const styles = useStyles();
   const { colors, scheme } = useAppTheme();
   const insets = useSafeAreaInsets();
+  // Landscape: no dead space on the side away from the notch (iOS gives both sides the notch's inset).
+  const sideInsets = useSideInsets();
   const focused = useIsFocused();
 
   // Renews the token in the background (or logs out if that fails).
@@ -180,37 +184,41 @@ function RoomsView({ token, onExpired }: { token: string; onExpired: () => void 
   ];
   const campusLabel = campus === ALL ? t('rooms.all') : campus;
 
+  const search = (
+    <View style={[styles.search, side && styles.searchSide]}>
+      <Icon name="search-line" size={18} color={colors.textMuted} />
+      <TextInput
+        style={styles.searchInput}
+        placeholder={wide && !side ? t('rooms.searchWide') : t('rooms.search')}
+        placeholderTextColor={colors.textFaint}
+        value={query}
+        onChangeText={setQuery}
+        autoCapitalize="none"
+        autoCorrect={false}
+        returnKeyType="search"
+        keyboardAppearance={scheme}
+      />
+      {!!query && (
+        <Pressable
+          onPress={() => setQuery('')}
+          hitSlop={10}
+          accessibilityRole="button"
+          accessibilityLabel={t('rooms.clearSearch')}
+        >
+          <Icon name="close-circle-fill" size={18} color={colors.textFaint} />
+        </Pressable>
+      )}
+    </View>
+  );
+
   const filterBar = (
-    <View style={side ? styles.filterColumn : [styles.filterBar, wide ? styles.filterBarTop : styles.filterBarBottom]}>
-      <View style={[styles.search, side && styles.searchSide]}>
-        <Icon name="search-line" size={18} color={colors.textMuted} />
-        <TextInput
-          style={styles.searchInput}
-          placeholder={wide && !side ? t('rooms.searchWide') : t('rooms.search')}
-          placeholderTextColor={colors.textFaint}
-          value={query}
-          onChangeText={setQuery}
-          autoCapitalize="none"
-          autoCorrect={false}
-          returnKeyType="search"
-          keyboardAppearance={scheme}
-        />
-        {!!query && (
-          <Pressable
-            onPress={() => setQuery('')}
-            hitSlop={10}
-            accessibilityRole="button"
-            accessibilityLabel={t('rooms.clearSearch')}
-          >
-            <Icon name="close-circle-fill" size={18} color={colors.textFaint} />
-          </Pressable>
-        )}
-      </View>
+    <View style={[styles.filterBar, wide ? styles.filterBarTop : styles.filterBarBottom]}>
+      {search}
       <Pressable
         onPress={() => setCampusOpen(true)}
         accessibilityRole="button"
         accessibilityLabel={t('rooms.campusA11y', { campus: campusLabel })}
-        style={[styles.campusButton, side && styles.campusButtonSide]}
+        style={styles.campusButton}
       >
         <Icon name="map-pin-2-line" size={16} color={colors.textSecondary} />
         <Text style={styles.campusText} numberOfLines={1}>
@@ -245,8 +253,8 @@ function RoomsView({ token, onExpired }: { token: string; onExpired: () => void 
           pinned={pinnedCodes}
           onTogglePin={togglePinnedRoom}
           onReach={onReach}
-          width={side ? width - RAIL_W - insets.left : width - insets.left - insets.right}
-          insetRight={side ? insets.right : 0}
+          width={side ? width - RAIL_W - sideInsets.left : width - insets.left - insets.right}
+          insetRight={side ? sideInsets.right : 0}
         />
       )}
     </View>
@@ -299,9 +307,17 @@ function RoomsView({ token, onExpired }: { token: string; onExpired: () => void 
     // right inset. No KeyboardAvoidingView: the keyboard covers the grid, not the search field at the top of the rail.
     return (
       <View style={[styles.flex, styles.row, { paddingTop: insets.top }]}>
-        <SideRail insetLeft={insets.left} footer={status}>
-          {filterBar}
-          {dateBar}
+        <SideRail insetLeft={sideInsets.left} bottom={dateBar} footer={status}>
+          {search}
+          <RailTitle>{t('rooms.campus')}</RailTitle>
+          <OptionList
+            compact
+            style={styles.railList}
+            label={t('rooms.campus')}
+            options={campusOptions}
+            value={campus}
+            onSelect={setCampus}
+          />
         </SideRail>
         {timeline}
         {campusSheet}
@@ -342,7 +358,6 @@ const useStyles = makeStyles((c) => ({
     paddingVertical: 8,
     backgroundColor: c.bg,
   },
-  filterColumn: { gap: 8 },
   filterBarTop: { borderBottomWidth: StyleSheet.hairlineWidth, borderColor: c.border },
   filterBarBottom: { borderTopWidth: StyleSheet.hairlineWidth, borderColor: c.border },
   search: {
@@ -368,7 +383,7 @@ const useStyles = makeStyles((c) => ({
     borderColor: c.border,
     borderRadius: 8,
   },
-  campusButtonSide: { maxWidth: undefined },
+  railList: { flexGrow: 0, flexShrink: 1 },
   campusText: { fontSize: 14, color: c.text, flexShrink: 1 },
 
   row: { flexDirection: 'row' },
