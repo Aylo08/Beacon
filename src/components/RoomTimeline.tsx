@@ -42,6 +42,9 @@ const HEADER_H = 28;
 /** Rows loaded below the visible ones, so they're ready when scrolled to. */
 const PRELOAD_ROWS = 15;
 const MIN_ROW_H = LANE_H + ROW_PAD * 2;
+/** Width of the room names column: phones (and phones in landscape, next to a side rail), wider windows. */
+const NAME_W = 92;
+const NAME_W_WIDE = 132;
 
 type Props = {
   /** Whether the screen is shown: the current-time cursor only ticks then. Default true. */
@@ -63,6 +66,13 @@ type Props = {
    * screen only loads those rooms. Over-estimates (rows are at least one lane high).
    */
   onReach?: (rows: number) => void;
+  /** Width the timeline is laid out in (default: the window's), e.g. without a side rail. */
+  width?: number;
+  /**
+   * Safe-area inset on the right (phone in landscape): the grid runs under it to the screen edge, and can scroll
+   * that much further so 20:00 isn't hidden behind the cutout.
+   */
+  insetRight?: number;
 };
 
 type RowLayout = { room: Salle; state: RoomEventsState; placed: PlacedEvent[]; height: number };
@@ -94,10 +104,14 @@ export function RoomTimeline({
   pinned,
   onTogglePin,
   onReach,
+  width: widthProp,
+  insetRight = 0,
 }: Props) {
-  const { width } = useWindowDimensions();
-  const nameW = width < 600 ? 112 : 170;
-  const slotW = Math.max(MIN_SLOT_W, Math.floor((width - nameW - 2) / SLOTS));
+  const window = useWindowDimensions();
+  const width = widthProp ?? window.width;
+  // Room names stay narrow: the hours are what the grid is for.
+  const nameW = width < 600 ? NAME_W : NAME_W_WIDE;
+  const slotW = Math.max(MIN_SLOT_W, Math.floor((width - nameW - insetRight - 2) / SLOTS));
   const gridW = slotW * SLOTS;
   const toX = (min: number) => ((min - DAY_START) / SLOT_MIN) * slotW;
   const { colors } = useAppTheme();
@@ -296,6 +310,7 @@ export function RoomTimeline({
           scrollEventThrottle={16}
           showsHorizontalScrollIndicator={false}
           bounces={false}
+          contentContainerStyle={{ paddingRight: insetRight }}
         >
           <Pressable
             style={{ width: gridW }}
@@ -371,7 +386,7 @@ const useStyles = makeStyles((c) => ({
   },
   headerText: { fontSize: 11, fontWeight: '600', color: c.textSecondary },
   namesColumn: { borderRightWidth: StyleSheet.hairlineWidth, borderColor: c.border, backgroundColor: c.bg, zIndex: 1 },
-  nameCell: { paddingHorizontal: 8, justifyContent: 'center' },
+  nameCell: { paddingHorizontal: 6, justifyContent: 'center' },
   free: { backgroundColor: c.free },
   busy: { backgroundColor: c.busy },
   rowBorder: { borderBottomWidth: StyleSheet.hairlineWidth, borderColor: c.border },

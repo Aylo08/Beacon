@@ -1,5 +1,6 @@
 // Bottom date bar: ‹ [date → calendar] ›, LIVE, optional extra actions, refresh.
-// Sits above the tab bar, so it needs no safe-area padding of its own.
+// Sits above the tab bar, so it needs no safe-area padding of its own. `vertical`: the same controls stacked for
+// a side rail (phone in landscape, `SideRail`): the date row, then LIVE and the buttons.
 import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { makeStyles, useAppTheme } from '../lib/theme';
@@ -27,6 +28,8 @@ type Props = {
   refreshing?: boolean;
   /** Extra buttons shown just before the refresh button. */
   actions?: ReactNode;
+  /** Stacked layout for a side rail, without the bar's border and background. */
+  vertical?: boolean;
 };
 
 export function DateBar({
@@ -41,6 +44,7 @@ export function DateBar({
   onRefresh,
   refreshing,
   actions,
+  vertical,
 }: Props) {
   const styles = useStyles();
   const { colors } = useAppTheme();
@@ -48,8 +52,8 @@ export function DateBar({
   const week = step === 7;
 
   return (
-    <View style={styles.bar}>
-      <View style={styles.dayNav}>
+    <View style={vertical ? styles.column : styles.bar}>
+      <View style={[styles.dayNav, vertical && styles.dayNavVertical]}>
         <Pressable
           onPress={() => onDayChange(move(day, -step))}
           accessibilityRole="button"
@@ -62,7 +66,7 @@ export function DateBar({
           onPress={() => setCalendarOpen(true)}
           accessibilityRole="button"
           accessibilityLabel={t('date.pick', { date: dateA11yLabel })}
-          style={styles.dateButton}
+          style={[styles.dateButton, vertical && styles.dateButtonVertical]}
         >
           <Text style={styles.dateText} numberOfLines={1}>
             {dateLabel}
@@ -77,10 +81,12 @@ export function DateBar({
           <Icon name="arrow-right-s-line" size={20} color={colors.textSecondary} />
         </Pressable>
       </View>
-      <LiveButton live={live} onPress={onLive} />
-      <View style={styles.actions}>
-        {actions}
-        <IconButton icon="refresh-line" label={t('common.reload')} onPress={onRefresh} busy={refreshing} />
+      <View style={vertical ? styles.controlsRow : styles.contents}>
+        <LiveButton live={live} onPress={onLive} />
+        <View style={styles.actions}>
+          {actions}
+          <IconButton icon="refresh-line" label={t('common.reload')} onPress={onRefresh} busy={refreshing} />
+        </View>
       </View>
 
       <CalendarSheet
@@ -125,7 +131,12 @@ const useStyles = makeStyles((c) => ({
     borderColor: c.border,
     backgroundColor: c.bg,
   },
+  column: { gap: 10 },
+  // Lets LIVE and the buttons take part in the bar's row as if they were its own children.
+  contents: { display: 'contents' },
+  controlsRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   dayNav: { flexDirection: 'row', alignItems: 'stretch', flexShrink: 1 },
+  dayNavVertical: { flexShrink: 0 },
   navButton: { justifyContent: 'center', paddingHorizontal: 6, borderWidth: 1, borderColor: c.border, backgroundColor: c.bg },
   navLeft: { borderTopLeftRadius: 999, borderBottomLeftRadius: 999, borderRightWidth: 0 },
   navRight: { borderTopRightRadius: 999, borderBottomRightRadius: 999, borderLeftWidth: 0 },
@@ -138,6 +149,7 @@ const useStyles = makeStyles((c) => ({
     backgroundColor: c.surfaceAlt,
     flexShrink: 1,
   },
+  dateButtonVertical: { flex: 1, alignItems: 'center' },
   dateText: { fontSize: 14, fontWeight: '600', color: c.text },
   live: {
     flexDirection: 'row',

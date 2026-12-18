@@ -173,6 +173,7 @@ export const fr = {
 
   // Timetable
   'perso.weekOf': 'Semaine du {day}',
+  'perso.week': 'Semaine {week}',
   'perso.timetable': 'Emploi du temps',
   'perso.personal': 'personnel',
   'perso.pickerA11y': 'Emploi du temps : {name}',
@@ -183,6 +184,7 @@ export const fr = {
   'perso.default': 'par défaut',
   'event.class': 'Cours',
   'agenda.swipeHint': 'Balayez vers la gauche ou la droite pour changer de jour',
+  'agenda.swipeHintWeek': 'Balayez vers la gauche ou la droite pour changer de semaine',
 
   // Rooms
   'rooms.allCampuses': 'Tous les campus',

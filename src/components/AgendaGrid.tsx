@@ -1,5 +1,7 @@
 // Vertical agenda: hours down the side, one column per day (1 on phones, a
-// week on wide screens). Overlapping classes share their column side by side.
+// week on wide screens). Overlapping classes share their column side by side. The hour height follows the grid's
+// visible height (`hourHeight`): compact on a phone (in landscape most of all), roomier on a tablet or an unfolded
+// foldable, so about the same part of the day shows everywhere.
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { RoomEvent } from '../lib/edt';
@@ -10,10 +12,23 @@ import { useNow } from '../lib/useLive';
 import { DAY_END, DAY_START } from './RoomTimeline';
 import { t } from '../lib/i18n';
 
-const HOUR_H = 56;
 const GUTTER_W = 46;
-const toY = (min: number) => ((min - DAY_START) / 60) * HOUR_H;
-const GRID_H = toY(DAY_END);
+/** Hours shown on one screen of grid: the hour height is the visible height divided by this, within the bounds below. */
+const HOURS_PER_SCREEN = 13;
+const MIN_HOUR_H = 40;
+const MAX_HOUR_H = 84;
+
+/** Height of an hour (pt) in a grid `viewportH` tall. */
+export function hourHeight(viewportH: number): number {
+  return Math.round(Math.min(MAX_HOUR_H, Math.max(MIN_HOUR_H, viewportH / HOURS_PER_SCREEN)));
+}
+
+/** Text lines a class block of `height` pt has room for: title lines, the time / room line, the group line. */
+export function blockLines(height: number): { title: 1 | 2; meta: boolean; sublabel: boolean } {
+  return { title: height >= 58 ? 2 : 1, meta: height >= 34, sublabel: height >= 80 };
+}
+
+const yOf = (hourH: number) => (min: number) => ((min - DAY_START) / 60) * hourH;
 const HOURS = Array.from({ length: (DAY_END - DAY_START) / 60 }, (_, i) => DAY_START + i * 60);
 
 type Props = {
@@ -26,12 +41,17 @@ type Props = {
   recenter: number;
   /** Minutes (since midnight) to centre instead, e.g. a class opened from a home widget. */
   focus?: number;
+  /**
+   * Safe-area inset on the right (camera cutout / rounded corner, phone in landscape): the day header and the hour
+   * lines run under it to the screen edge, the classes stop before it.
+   */
+  insetRight?: number;
 };
 
 /** Paris minutes of the day, ticking every 30 s while `active` (tab shown, app in the foreground). */
 const useNowMinutes = (active: boolean) => parisParts(new Date(useNow(30_000, active))).minutes;
 
-export function AgendaGrid({ active = true, days, events, onSelect, recenter, focus }: Props) {
+export function AgendaGrid({ active = true, days, events, onSelect, recenter, focus, insetRight = 0 }: Props) {
   const styles = useStyles();
   const { colors } = useAppTheme();
   const now = useNowMinutes(active);
@@ -51,10 +71,13 @@ export function AgendaGrid({ active = true, days, events, onSelect, recenter, fo
   // Centre `focus`, else the current time (or the first class of the day) when opened / on LIVE.
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const [viewportH, setViewportH] = useState(0);
+  const hourH = hourHeight(viewportH);
+  const toY = yOf(hourH);
+  const gridH = toY(DAY_END);
   useEffect(() => {
     if (!viewportH) return;
     const target = focus ?? (days.includes(today) && nowVisible ? now : (columns[0]?.placed[0]?.startMin ?? DAY_START));
-    const y = Math.min(Math.max(0, toY(target) - viewportH / 2), Math.max(0, GRID_H - viewportH));
+    const y = Math.min(Math.max(0, toY(target) - viewportH / 2), Math.max(0, gridH - viewportH));
     scrollRef.current?.scrollTo({ y, animated: recenter > 0 });
     // Only on open / LIVE / resize / changing day, not every minute.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -63,7 +86,7 @@ export function AgendaGrid({ active = true, days, events, onSelect, recenter, fo
   return (
     <View style={styles.flex}>
       {showHeader && (
-        <View style={styles.headerRow}>
+        <View style={[styles.headerRow, { paddingRight: 8 + insetRight }]}>
           <View style={{ width: GUTTER_W }} />
           {days.map((d) => (
             <View key={d} style={[styles.headerCell, d === today && styles.headerToday]}>
@@ -76,48 +99,58 @@ export function AgendaGrid({ active = true, days, events, onSelect, recenter, fo
       )}
 
       <ScrollView ref={scrollRef} style={styles.flex} onLayout={(e) => setViewportH(e.nativeEvent.layout.height)}>
-        <View style={[styles.row, { height: GRID_H + 12 }]}>
-          {/* Hour gutter */}
-          <View style={{ width: GUTTER_W }}>
-            {HOURS.map((h) => (
-              <Text key={h} style={[styles.hourLabel, { top: toY(h) }]}>
-                {formatMinutes(h)}
-              </Text>
-            ))}
-          </View>
-
-          {columns.map(({ day, placed, widths }) => (
-            <View key={day} style={[styles.column, showHeader && styles.columnDivider]}>
+        {/* Drawn once the height (so the scale) is known, rather than redrawn at another scale. */}
+        {viewportH > 0 && (
+          <View style={[styles.row, { height: gridH + 12, paddingRight: 8 + insetRight }]}>
+            {/* Hour lines: across every column, to the screen edge */}
+            <View pointerEvents="none" style={[StyleSheet.absoluteFill, { left: GUTTER_W }]}>
               {HOURS.map((h) => (
                 <View key={h} style={[styles.hourLine, { top: toY(h) }]} />
               ))}
               {HOURS.map((h) => (
                 <View key={`h${h}`} style={[styles.halfLine, { top: toY(h + 30) }]} />
               ))}
-              {placed.map((p, i) => (
-                <EventBlock key={i} p={p} width={widths[i]} onPress={() => onSelect(p.event)} />
-              ))}
-              {day === today && nowVisible && (
-                <View pointerEvents="none" style={[styles.nowLine, { top: toY(now), backgroundColor: colors.live }]}>
-                  <View style={[styles.nowDot, { backgroundColor: colors.live }]} />
-                </View>
-              )}
             </View>
-          ))}
-        </View>
+
+            {/* Hour gutter */}
+            <View style={{ width: GUTTER_W }}>
+              {HOURS.map((h) => (
+                <Text key={h} style={[styles.hourLabel, { top: toY(h) }]}>
+                  {formatMinutes(h)}
+                </Text>
+              ))}
+            </View>
+
+            {columns.map(({ day, placed, widths }) => (
+              <View key={day} style={[styles.column, showHeader && styles.columnDivider]}>
+                {placed.map((p, i) => (
+                  <EventBlock key={i} p={p} width={widths[i]} hourH={hourH} onPress={() => onSelect(p.event)} />
+                ))}
+                {day === today && nowVisible && (
+                  <View pointerEvents="none" style={[styles.nowLine, { top: toY(now), backgroundColor: colors.live }]}>
+                    <View style={[styles.nowDot, { backgroundColor: colors.live }]} />
+                  </View>
+                )}
+              </View>
+            ))}
+          </View>
+        )}
       </ScrollView>
     </View>
   );
 }
 
-function EventBlock({ p, width, onPress }: { p: PlacedEvent; width: number; onPress: () => void }) {
+type BlockProps = { p: PlacedEvent; width: number; hourH: number; onPress: () => void };
+
+function EventBlock({ p, width, hourH, onPress }: BlockProps) {
   const styles = useStyles();
   const { colors } = useAppTheme();
   const c = eventColors(colors, p.event.type);
   const cancelled = p.event.type === 'Annulation';
   const room = titleField(p.event.title, 'Salle', 'Salles');
+  const toY = yOf(hourH);
   const height = toY(p.endMin) - toY(p.startMin);
-  const compact = height < 44;
+  const lines = blockLines(height);
 
   return (
     <Pressable
@@ -139,19 +172,19 @@ function EventBlock({ p, width, onPress }: { p: PlacedEvent; width: number; onPr
     >
       <Text
         style={[styles.blockTitle, { color: c.text }, cancelled && styles.cancelled]}
-        numberOfLines={compact ? 1 : 2}
+        numberOfLines={lines.title}
         maxFontSizeMultiplier={1.2}
       >
         {p.event.type ? `${p.event.type} · ` : ''}
         {p.label}
       </Text>
-      {!compact && (
+      {lines.meta && (
         <Text style={[styles.blockMeta, { color: c.text }]} numberOfLines={1} maxFontSizeMultiplier={1.2}>
           {formatMinutes(p.startMin)}–{formatMinutes(p.endMin)}
           {room ? ` · ${room}` : ''}
         </Text>
       )}
-      {height >= 80 && !!p.sublabel && (
+      {lines.sublabel && !!p.sublabel && (
         <Text style={[styles.blockMeta, { color: c.text }]} numberOfLines={2} maxFontSizeMultiplier={1.2}>
           {p.sublabel}
         </Text>
@@ -162,10 +195,9 @@ function EventBlock({ p, width, onPress }: { p: PlacedEvent; width: number; onPr
 
 const useStyles = makeStyles((c) => ({
   flex: { flex: 1, backgroundColor: c.bg },
-  row: { flexDirection: 'row', paddingRight: 8, marginTop: 6 },
+  row: { flexDirection: 'row', marginTop: 6 },
   headerRow: {
     flexDirection: 'row',
-    paddingRight: 8,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderColor: c.border,
     backgroundColor: c.surfaceAlt,
