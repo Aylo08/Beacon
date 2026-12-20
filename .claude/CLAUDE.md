@@ -284,8 +284,8 @@ Android and the Control Center lock on iOS (iPads without `requireFullScreen` ro
 
 ## Gotchas
 
-- Expo Go doesn't work (native modules like `expo-file-system`, `expo-localization`, `expo-location`):
-  use a development build. After adding a native module or changing a config plugin, run
+- Expo Go runs the base app, but not what needs Beacon's own native config (remote push notifications,
+  config plugins, permission texts…): test those in a development build. After adding a native module or changing a config plugin, run
   `npx expo prebuild --clean` and rebuild. If prebuild fails with ENOTEMPTY, delete `ios/` / `android/` first.
 - **Android dev builds reload when you type "r" twice quickly in a WebView** (e.g. the Izly email field):
   React Native's double-R reload shortcut only ignores native text fields. Dev-only, not an app bug.
