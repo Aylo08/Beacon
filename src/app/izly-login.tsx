@@ -15,7 +15,7 @@ import { isDemoToken } from '../lib/demo';
 import { IZLY_HOST, IZLY_LOGON_URL, IZLY_ORIGIN, izlySignIn, linkDemoIzly } from '../lib/izly';
 import { useSession } from '../lib/sessionContext';
 import { apiUrl, pageHost } from '../lib/mockApi';
-import { allowOnly, newMessageNonce, postScript, trustedMessage } from '../lib/webview';
+import { allowOnly, newMessageNonce, ORIGIN_WHITELIST, postScript, trustedMessage } from '../lib/webview';
 import { makeStyles, useAppTheme } from '../lib/theme';
 import { t } from '../lib/i18n';
 
@@ -159,6 +159,7 @@ function IzlyLoginPage() {
         key={attempt}
         source={{ uri: apiUrl(IZLY_LOGON_URL) }} // the development mock API's page when it's on
         incognito // clean Izly session (and no leftover cookies) each time
+        originWhitelist={ORIGIN_WHITELIST} // every URL goes through allowOnly below
         injectedJavaScriptBeforeContentLoaded={hideConsent(pageHost(IZLY_LOGON_URL))}
         injectedJavaScript={pageScript(nonce, pageHost(IZLY_LOGON_URL))}
         onMessage={onMessage}

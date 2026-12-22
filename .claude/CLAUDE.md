@@ -240,7 +240,7 @@ anonymous statistics, static content and timetable change pushes (`edtPush.ts` a
   focus, never a bare `setInterval`.
 - **Theme**: `makeStyles((c) => ({…}))` from `src/lib/theme.tsx` → `useStyles()`; colours come from the
   palette (light / OLED dark), never hard-coded per screen.
-- **WebViews** (login, student card, Izly) must use `allowOnly(req, HOSTS)` in `onShouldStartLoadWithRequest`
+- **WebViews** (login, student card, Izly) must set `originWhitelist={ORIGIN_WHITELIST}` and use `allowOnly(req, HOSTS)` in `onShouldStartLoadWithRequest`
   and `trustedMessage(e, [host])` for messages (`src/lib/webview.ts`).
 - **Widgets**: add a component in `src/widgets/`, register it in `registry.ts` (`title()` /
   `description()` are functions returning `t(...)`).
