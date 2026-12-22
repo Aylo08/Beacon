@@ -95,7 +95,7 @@
         {
           "locationAlwaysAndWhenInUsePermission": false,
           "locationAlwaysPermission": false,
-          "locationWhenInUsePermission": "Beacon utilise votre position uniquement quand vous appuyez sur « Me localiser », pour choisir l’arrêt de bus le plus proche. Elle n’est ni enregistrée ni envoyée.",
+          "locationWhenInUsePermission": "Beacon utilise votre position quand vous appuyez sur « Me localiser », pour choisir l’arrêt de bus le plus proche, et, si vous l’activez, pour adapter l’accueil à l’endroit où vous êtes. Elle n’est ni enregistrée ni envoyée.",
           "motionUsagePermission": false,
           "locationFullAccuracyPermission": false
         }

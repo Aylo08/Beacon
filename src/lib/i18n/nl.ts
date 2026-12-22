@@ -318,7 +318,7 @@ export const nl: Record<TranslationKey, string> = {
   'onboarding.prefsBody': 'Stel Beacon naar wens in. Alles kun je later wijzigen in de instellingen.',
   'onboarding.locationTitle': 'Locatie',
   'onboarding.locationBody':
-    'Alleen gebruikt wanneer je op ‘Mijn locatie’ tikt in de Bus-widget, om de dichtstbijzijnde halte te kiezen. Je locatie wordt nooit opgeslagen of verstuurd.',
+    'Gebruikt wanneer je op ‘Mijn locatie’ tikt in de Bus-widget, om de dichtstbijzijnde halte te kiezen, en, als je de optie hieronder aanzet, om Start aan te passen aan waar je bent. Je locatie wordt nooit opgeslagen of verstuurd.',
   'onboarding.locationAllow': 'Locatie toestaan',
   'onboarding.locationGranted': 'Locatie toegestaan',
   'onboarding.locationDenied': 'Locatie geweigerd. Je kunt dit aanzetten in de instellingen van je telefoon.',
@@ -421,4 +421,16 @@ export const nl: Record<TranslationKey, string> = {
   'settings.edtInstantError.invalid': 'De Beacon-server heeft het verzoek geweigerd. Werk Beacon bij en probeer het opnieuw.',
   'settings.edtNotifyDenied': 'Meldingen geblokkeerd: sta ze toe voor Beacon in de telefooninstellingen.',
   'settings.edtNotifyRestricted': 'Vernieuwen op de achtergrond staat uit voor Beacon: zet het aan in de telefooninstellingen.',
+  'now.startedAgo': '{wait} geleden begonnen',
+  'now.startsIn': 'Begint over {wait}',
+  'now.placeCampus': 'Campus {name}',
+  'now.placeOffCampus': 'Niet op de campus',
+  'now.placeA11y': 'Aangepast aan je locatie: {place}',
+  'now.noStopNearby': 'Geen halte in de buurt met een bus naar deze campus',
+  'now.library': 'Bibliotheek {name}',
+  'settings.location': 'Locatie',
+  'settings.locationContext': 'Start aanpassen aan mijn locatie',
+  'settings.locationContextHint':
+    'Bovenaan Start wordt rekening gehouden met waar je bent: op de campus het lokaal van je volgende les in plaats van de bus; elders de bus vanaf je halte of de dichtstbijzijnde; rond lunchtijd het dichtstbijzijnde studentenrestaurant. Je locatie wordt elke minuut gelezen zolang Start open is en nooit opgeslagen of verstuurd.',
+  'settings.locationContextDenied': 'Locatie geweigerd: sta die toe voor Beacon in de instellingen van je telefoon.',
 };

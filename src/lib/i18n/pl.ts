@@ -319,7 +319,7 @@ export const pl: Record<TranslationKey, string> = {
   'onboarding.prefsBody': 'Dostosuj Beacon do siebie. Wszystko można później zmienić w ustawieniach.',
   'onboarding.locationTitle': 'Lokalizacja',
   'onboarding.locationBody':
-    'Używana tylko, gdy dotkniesz „Zlokalizuj mnie” w widżecie Autobus, aby wybrać najbliższy przystanek. Twoja lokalizacja nie jest zapisywana ani wysyłana.',
+    'Używana, gdy dotkniesz „Zlokalizuj mnie” w widżecie Autobus, aby wybrać najbliższy przystanek, a jeśli włączysz poniższą opcję, aby dopasować Start do miejsca, w którym jesteś. Twoja lokalizacja nie jest zapisywana ani wysyłana.',
   'onboarding.locationAllow': 'Zezwól na lokalizację',
   'onboarding.locationGranted': 'Lokalizacja dozwolona',
   'onboarding.locationDenied': 'Odmówiono dostępu do lokalizacji. Możesz go włączyć w ustawieniach telefonu.',
@@ -420,4 +420,16 @@ export const pl: Record<TranslationKey, string> = {
   'settings.edtInstantError.invalid': 'Serwer Beacon odrzucił żądanie. Zaktualizuj Beacon i spróbuj ponownie.',
   'settings.edtNotifyDenied': 'Powiadomienia zablokowane: zezwól na nie dla Beacon w ustawieniach telefonu.',
   'settings.edtNotifyRestricted': 'Odświeżanie w tle jest wyłączone dla Beacon: włącz je w ustawieniach telefonu.',
+  'now.startedAgo': 'Zaczęły się {wait} temu',
+  'now.startsIn': 'Zaczynają się za {wait}',
+  'now.placeCampus': 'Kampus {name}',
+  'now.placeOffCampus': 'Poza kampusem',
+  'now.placeA11y': 'Dopasowane do Twojej lokalizacji: {place}',
+  'now.noStopNearby': 'Brak pobliskiego przystanku z autobusem do tego kampusu',
+  'now.library': 'Biblioteka {name}',
+  'settings.location': 'Lokalizacja',
+  'settings.locationContext': 'Dopasuj Start do mojej lokalizacji',
+  'settings.locationContextHint':
+    'Górna część ekranu Start uwzględnia, gdzie jesteś: na kampusie salę następnych zajęć zamiast autobusu; gdzie indziej autobus z Twojego lub najbliższego przystanku; w porze obiadu najbliższą stołówkę studencką. Lokalizacja jest odczytywana co minutę, gdy Start jest widoczny, i nigdy nie jest zapisywana ani wysyłana.',
+  'settings.locationContextDenied': 'Odmówiono dostępu do lokalizacji: zezwól na nią dla Beacon w ustawieniach telefonu.',
 };

@@ -1,9 +1,13 @@
 // DEVELOPMENT ONLY — imported behind `__DEV__` (see the home screen), so it is
 // not part of release bundles. Fakes now-bar scenarios: a fake clock plus fake
-// classes / travel slots / holidays, with rooms mapped to campuses.
+// classes / travel slots / holidays, with rooms mapped to campuses, and where
+// you are for the location context (any scenario, the real one included).
 import { Pressable, Text, View } from 'react-native';
+import { loadTimetable } from '../lib/bus';
+import { useBusPrefs } from '../lib/busPrefs';
 import type { RoomEvent } from '../lib/edt';
-import { type NowOverride, setLimitedBuses, setNowOverride, useDebug } from '../lib/debugOverride';
+import { type NowOverride, setLimitedBuses, setNowOverride, setPlaceOverride, useDebug } from '../lib/debugOverride';
+import { fakePlace, type FakePlace } from '../lib/placeContext';
 import { makeStyles } from '../lib/theme';
 import { addDays, parisEpoch, todayKey, weekday } from '../lib/time';
 
@@ -221,9 +225,25 @@ const SCENARIOS: Scenario[] = [
   },
 ];
 
+const PLACES: { kind: FakePlace | 'unknown'; label: string }[] = [
+  { kind: 'home', label: 'Près de l’arrêt domicile' },
+  { kind: 'centre', label: 'Campus Centre-ville' },
+  { kind: 'agroparc', label: 'Campus Agroparc' },
+  { kind: 'away', label: 'Ailleurs (gare)' },
+  { kind: 'unknown', label: 'Inconnue' },
+];
+
+async function pickPlace(kind: FakePlace | 'unknown', label: string, homeStop: string | null) {
+  if (kind === 'unknown') return setPlaceOverride({ label, place: null });
+  const tt = homeStop ? await loadTimetable().catch(() => null) : null;
+  const home = (homeStop && tt?.stopCoords[homeStop]) || null;
+  setPlaceOverride({ label, place: fakePlace(kind, home, Date.now()) });
+}
+
 export function DebugPanel() {
   const styles = useStyles();
-  const { override, limitedBuses } = useDebug();
+  const { override, limitedBuses, placeOverride } = useDebug();
+  const { homeStop } = useBusPrefs();
   return (
     <View style={styles.card}>
       <Text style={styles.title}>Debug · barre « maintenant »</Text>
@@ -238,9 +258,24 @@ export function DebugPanel() {
           />
         ))}
       </View>
+      <Text style={styles.subtitle}>Position</Text>
+      <View style={styles.chips}>
+        <Chip label="Réelle" selected={!placeOverride} onPress={() => setPlaceOverride(null)} />
+        {PLACES.map((p) => (
+          <Chip
+            key={p.kind}
+            label={p.label}
+            selected={placeOverride?.label === p.label}
+            onPress={() => pickPlace(p.kind, p.label, homeStop)}
+          />
+        ))}
+      </View>
       <View style={styles.chips}>
         <Chip label="Bus DIRECT" selected={limitedBuses} onPress={() => setLimitedBuses(!limitedBuses)} />
       </View>
+      <Text style={styles.hint}>
+        « Position » remplace la vraie position (contexte de localisation), même si l’option est désactivée dans les réglages.
+      </Text>
       <Text style={styles.hint}>« Bus DIRECT » marque un départ sur deux comme direct (widget Bus et barre « maintenant »).</Text>
       <Text style={styles.hint}>
         Salles fictives : « {ROOM_AGROPARC} » (Agroparc) et « {ROOM_CENTRE} ». Le bus et l’affluence utilisent les vraies données
@@ -267,6 +302,7 @@ function Chip({ label, selected, onPress }: { label: string; selected: boolean; 
 const useStyles = makeStyles((c) => ({
   card: { borderWidth: 1, borderStyle: 'dashed', borderColor: c.borderStrong, borderRadius: 14, padding: 12, gap: 10 },
   title: { fontSize: 13, fontWeight: '700', color: c.text },
+  subtitle: { fontSize: 12, fontWeight: '600', color: c.textSecondary },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   chip: { borderWidth: 1, borderColor: c.border, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 },
   chipOn: { backgroundColor: c.inverseBg, borderColor: c.inverseBg },

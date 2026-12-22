@@ -317,7 +317,7 @@ export const it: Record<TranslationKey, string> = {
   'onboarding.prefsBody': 'Configura Beacon come preferisci. Tutto si può cambiare in seguito nelle impostazioni.',
   'onboarding.locationTitle': 'Posizione',
   'onboarding.locationBody':
-    'Usata solo quando tocchi «Localizzami» nel widget Bus, per scegliere la fermata più vicina. La tua posizione non viene mai salvata né inviata.',
+    'Usata quando tocchi «Localizzami» nel widget Bus, per scegliere la fermata più vicina, e, se attivi l’opzione qui sotto, per adattare la Home a dove sei. La tua posizione non viene mai salvata né inviata.',
   'onboarding.locationAllow': 'Consenti la posizione',
   'onboarding.locationGranted': 'Posizione consentita',
   'onboarding.locationDenied': 'Posizione negata. Puoi attivarla nelle impostazioni del telefono.',
@@ -420,4 +420,16 @@ export const it: Record<TranslationKey, string> = {
   'settings.edtNotifyDenied': 'Notifiche bloccate: consentile per Beacon nelle impostazioni del telefono.',
   'settings.edtNotifyRestricted':
     'L’aggiornamento in background è disattivato per Beacon: attivalo nelle impostazioni del telefono.',
+  'now.startedAgo': 'Iniziata {wait} fa',
+  'now.startsIn': 'Inizia tra {wait}',
+  'now.placeCampus': 'Campus {name}',
+  'now.placeOffCampus': 'Fuori dal campus',
+  'now.placeA11y': 'Adattato alla tua posizione: {place}',
+  'now.noStopNearby': 'Nessuna fermata vicina con un bus per questo campus',
+  'now.library': 'Biblioteca {name}',
+  'settings.location': 'Posizione',
+  'settings.locationContext': 'Adatta la Home alla mia posizione',
+  'settings.locationContextHint':
+    'La parte alta della Home tiene conto di dove sei: al campus, l’aula della prossima lezione invece del bus; altrove, il bus dalla tua fermata o da quella più vicina; all’ora di pranzo, la mensa universitaria più vicina. La posizione viene letta ogni minuto mentre la Home è aperta e non viene mai salvata né inviata.',
+  'settings.locationContextDenied': 'Posizione negata: consentila per Beacon nelle impostazioni del telefono.',
 };

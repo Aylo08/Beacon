@@ -344,7 +344,7 @@ export const en: Record<TranslationKey, string> = {
   'onboarding.prefsBody': 'Set Beacon up the way you like. Everything can be changed later in Settings.',
   'onboarding.locationTitle': 'Location',
   'onboarding.locationBody':
-    'Only used when you tap “Locate me” in the Bus widget, to pick the nearest stop. Your location is never stored or sent.',
+    'Used when you tap “Locate me” in the Bus widget, to pick the nearest stop, and, if you turn on the option below, to adapt Home to where you are. Your location is never stored or sent.',
   'onboarding.locationAllow': 'Allow location',
   'onboarding.locationGranted': 'Location allowed',
   'onboarding.locationDenied': 'Location denied. You can turn it on in the phone’s Settings.',
@@ -445,4 +445,16 @@ export const en: Record<TranslationKey, string> = {
   'settings.edtInstantError.invalid': 'The Beacon server refused the request. Update Beacon, then try again.',
   'settings.edtNotifyDenied': 'Notifications are blocked: allow them for Beacon in the phone settings.',
   'settings.edtNotifyRestricted': 'Background refresh is off for Beacon: turn it on in the phone settings.',
+  'now.startedAgo': 'Started {wait} ago',
+  'now.startsIn': 'Starts in {wait}',
+  'now.placeCampus': '{name} campus',
+  'now.placeOffCampus': 'Off campus',
+  'now.placeA11y': 'Shown for where you are: {place}',
+  'now.noStopNearby': 'No stop nearby with a bus to this campus',
+  'now.library': '{name} library',
+  'settings.location': 'Location',
+  'settings.locationContext': 'Adapt Home to where I am',
+  'settings.locationContextHint':
+    'The top of Home takes into account where you are: on campus, the room of your next class rather than the bus; elsewhere, the bus from your stop or the nearest one; at lunchtime, the nearest university restaurant. Your location is read every minute while Home is shown, never stored or sent.',
+  'settings.locationContextDenied': 'Location is blocked: allow it for Beacon in the phone settings.',
 };

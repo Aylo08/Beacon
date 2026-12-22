@@ -381,6 +381,54 @@ export function nearestStop(tt: Timetable, names: string[], here: [number, numbe
   return best;
 }
 
+// Stop → index in `targets` of the first target a trip from it reaches (per timetable and target list).
+const servingCache = new WeakMap<Timetable, Map<string, Map<string, number>>>();
+function servedTargets(tt: Timetable, targets: string[]): Map<string, number> {
+  const key = targets.join('\n');
+  let byKey = servingCache.get(tt);
+  if (!byKey) servingCache.set(tt, (byKey = new Map()));
+  let served = byKey.get(key);
+  if (served) return served;
+  served = new Map();
+  for (const trip of tt.trips) {
+    // Walk the trip backwards: every stop before a call at a target can reach it.
+    let best = -1;
+    for (let k = trip.stops.length - 1; k >= 0; k--) {
+      const name = tt.stopNames[trip.stops[k][0]];
+      const i = targets.indexOf(name);
+      if (i >= 0) {
+        best = best < 0 ? i : Math.min(best, i);
+        continue;
+      }
+      if (best < 0 || targets.some((x) => samePlace(x, name))) continue;
+      const known = served.get(name);
+      if (known === undefined || best < known) served.set(name, best);
+    }
+  }
+  byKey.set(key, served);
+  return served;
+}
+
+/**
+ * The stop nearest to `here`, within `maxM`, with a bus that later calls at one of `targets` (one place's stops,
+ * preferred first), and the target it goes to. The targets themselves aren't candidates. Null when none.
+ */
+export function nearestStopServing(
+  tt: Timetable,
+  here: [number, number],
+  targets: string[],
+  maxM = Infinity,
+): { from: string; to: string; distance: number } | null {
+  let best: { from: string; to: string; distance: number } | null = null;
+  for (const [from, i] of servedTargets(tt, targets)) {
+    const c = tt.stopCoords[from];
+    if (!c) continue;
+    const distance = distanceM(here, c);
+    if (distance <= maxM && (!best || distance < best.distance)) best = { from, to: targets[i], distance };
+  }
+  return best;
+}
+
 type Leg = { trip: BusTrip; dep: StopTime; arr: StopTime };
 
 // Legs only depend on the timetable and the stops: computed once, not on every clock tick / realtime update.

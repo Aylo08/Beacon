@@ -1,4 +1,4 @@
-// "Réglages": theme and language, bus stops, timetable notifications, Izly account, anonymous statistics
+// "Réglages": theme and language, bus stops, timetable notifications, location context, Izly account, anonymous statistics
 // (only in builds with a Beacon server), updates (Android), university account, about (unofficial-app
 // notice, privacy policy). The "Développement" section only
 // exists in development builds (`__DEV__` is false and dropped in release).
@@ -27,6 +27,7 @@ import { debugShowUpdatePrompt, updatesSupported } from '../lib/appUpdate';
 import { privacyPolicyAvailable } from '../lib/legal';
 import { isDemoToken } from '../lib/demo';
 import { EdtNotifySettings } from '../components/EdtNotifySettings';
+import { LocationContextSettings } from '../components/LocationContextSettings';
 import { checkTimetable, debugSimulateChange, debugTriggerTask, useEdtNotifyMode } from '../lib/edtBackground';
 
 export default function SettingsScreen() {
@@ -62,6 +63,10 @@ export default function SettingsScreen() {
 
       <Section title={t('settings.notifications')}>
         <EdtNotifySettings />
+      </Section>
+
+      <Section title={t('settings.location')}>
+        <LocationContextSettings />
       </Section>
 
       <Section title={t('settings.izly')}>

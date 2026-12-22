@@ -318,7 +318,7 @@ export const de: Record<TranslationKey, string> = {
   'onboarding.prefsBody': 'Richte Beacon nach deinem Geschmack ein. Alles lässt sich später in den Einstellungen ändern.',
   'onboarding.locationTitle': 'Standort',
   'onboarding.locationBody':
-    'Nur verwendet, wenn du im Bus-Widget auf „Mich orten“ tippst, um die nächste Haltestelle zu wählen. Dein Standort wird weder gespeichert noch gesendet.',
+    'Wird verwendet, wenn du im Bus-Widget auf „Mich orten“ tippst, um die nächste Haltestelle zu wählen, und, wenn du die Option unten aktivierst, um Start an deinen Standort anzupassen. Dein Standort wird weder gespeichert noch gesendet.',
   'onboarding.locationAllow': 'Standort erlauben',
   'onboarding.locationGranted': 'Standort erlaubt',
   'onboarding.locationDenied': 'Standort abgelehnt. Du kannst ihn in den Einstellungen des Telefons aktivieren.',
@@ -424,4 +424,16 @@ export const de: Record<TranslationKey, string> = {
   'settings.edtNotifyDenied': 'Benachrichtigungen blockiert: Erlauben Sie sie für Beacon in den Telefoneinstellungen.',
   'settings.edtNotifyRestricted':
     'Hintergrundaktualisierung ist für Beacon deaktiviert: Aktivieren Sie sie in den Telefoneinstellungen.',
+  'now.startedAgo': 'Hat vor {wait} begonnen',
+  'now.startsIn': 'Beginnt in {wait}',
+  'now.placeCampus': 'Campus {name}',
+  'now.placeOffCampus': 'Nicht auf dem Campus',
+  'now.placeA11y': 'An deinen Standort angepasst: {place}',
+  'now.noStopNearby': 'Keine Haltestelle in der Nähe mit einem Bus zu diesem Campus',
+  'now.library': 'Bibliothek {name}',
+  'settings.location': 'Standort',
+  'settings.locationContext': 'Start an meinen Standort anpassen',
+  'settings.locationContextHint':
+    'Der obere Bereich von Start berücksichtigt, wo du bist: auf dem Campus der Raum deines nächsten Kurses statt des Busses; anderswo der Bus von deiner Haltestelle oder der nächstgelegenen; mittags die nächste Mensa. Dein Standort wird jede Minute abgefragt, solange Start angezeigt wird, und weder gespeichert noch gesendet.',
+  'settings.locationContextDenied': 'Standortzugriff verweigert: Erlaube ihn für Beacon in den Telefoneinstellungen.',
 };

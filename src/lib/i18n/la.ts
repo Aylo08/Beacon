@@ -319,7 +319,7 @@ export const la: Record<TranslationKey, string> = {
   'onboarding.prefsBody': 'Beacon ad libitum tuum compone. Omnia postea in optionibus mutari possunt.',
   'onboarding.locationTitle': 'Situs',
   'onboarding.locationBody':
-    'Adhibetur tantum cum «Me inveni» in tabella laophori tangis, ut statio proxima eligatur. Situs tuus numquam servatur neque mittitur.',
+    'Adhibetur cum «Me inveni» in tabella laophori tangis, ut statio proxima eligatur, et, si optionem infra accendis, ut Domus ad locum ubi es accommodetur. Situs tuus numquam servatur neque mittitur.',
   'onboarding.locationAllow': 'Situm permitte',
   'onboarding.locationGranted': 'Situs permissus',
   'onboarding.locationDenied': 'Situs negatus. In optionibus telephoni eum permittere potes.',
@@ -421,4 +421,16 @@ export const la: Record<TranslationKey, string> = {
   'settings.edtInstantError.invalid': 'Servitor Beacon petitionem reiecit. Beacon renova, deinde iterum conare.',
   'settings.edtNotifyDenied': 'Nuntii prohibiti sunt: eos Beacon permitte in optionibus telephoni.',
   'settings.edtNotifyRestricted': 'Renovatio in recessu Beacon exstincta est: eam accende in optionibus telephoni.',
+  'now.startedAgo': 'Coepit ante {wait}',
+  'now.startsIn': 'Incipit post {wait}',
+  'now.placeCampus': 'Campus {name}',
+  'now.placeOffCampus': 'Extra campum',
+  'now.placeA11y': 'Ad situm tuum accommodatum: {place}',
+  'now.noStopNearby': 'Nulla statio prope est cum laophoro ad hunc campum',
+  'now.library': 'Bibliotheca {name}',
+  'settings.location': 'Situs',
+  'settings.locationContext': 'Domum ad situm meum accommoda',
+  'settings.locationContextHint':
+    'Pars summa Domus respicit ubi sis: in campo conclave proximae lectionis pro laophoro; alibi laophorum a statione tua vel proxima; hora prandii mensam universitatis proximam. Situs tuus singulis minutis legitur dum Domus ostenditur, numquam servatur neque mittitur.',
+  'settings.locationContextDenied': 'Situs negatus: eum Beacon permitte in optionibus telephoni.',
 };

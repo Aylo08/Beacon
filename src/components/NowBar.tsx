@@ -1,78 +1,32 @@
-// Home header ("now bar"): today's date and what matters right now, on a
-// background that follows the context (see HeroBackground). Class, restaurant
-// and bus views share one layout: text on the left, the key number on the right.
-//  - class in progress → colour of its type, subject, room · hours, ring of the time left;
-//  - no class today / weekend / public holiday → orange, "Bonne journée";
-//  - no class left today → night sky, "Bonne nuit", bus back to the home stop;
-//  - next class starts within 15 min (first class, after lunch; 10 min when
-//    waiting between classes) → colour of its type, ring filling up until it
-//    starts (no bus: you're already on campus or on your way);
-//  - between classes while the restaurants are open → rose, Crous attendance (ring = share served);
-//  - otherwise (travel slot, before the first class, waiting) → teal: bus
-//    between campuses / from the home stop (route left, next departure right),
-//    else countdown to the next class.
-// When a bus is shown while the restaurants are open, both restaurants'
-// attendance is shown under it as chips. A strip of today's classes closes the
-// bar, except when a bus or the restaurant fills it. A debug override (dev builds) can fake it all.
+// Home header ("now bar"): today's date and what matters right now, on a background that follows the context
+// (see HeroBackground). What to show comes from src/lib/nowPlan.ts (the timetable, and where you are when the
+// location context is on); this file draws it. Class, restaurant and bus views share one layout: text on the
+// left, the key number on the right (ring of the time left / until the class, restaurant attendance, next
+// departure). A bus shown while the restaurants are open gets their attendance as chips under it. A strip of
+// today's classes closes the bar, except when a bus or the restaurant fills it. When the place changed what is
+// shown, a tag next to the date says where you are. A debug override (dev builds) can fake it all.
 import { useEffect, useMemo, useState } from 'react';
 import type { EdgeInsets } from 'react-native-safe-area-context';
 import { ActivityIndicator, Text, View } from 'react-native';
-import { campusChangeStop, nextDepartures, samePlace, type CampusStop, type Departure, type Timetable } from '../lib/bus';
+import { nextDepartures, type Departure, type Timetable } from '../lib/bus';
 import { useBusPrefs } from '../lib/busPrefs';
-import { attendancePercent, campusOfRoom, isRestoOpen, RESTOS, restoForCampus, spansLunch, type Attendance } from '../lib/crous';
-import type { RoomEvent } from '../lib/edt';
-import { normalizeSearch, titleField } from '../lib/events';
+import { attendancePercent, campusOfRoom, RESTOS, type Attendance } from '../lib/crous';
+import { LIBRARIES, type Flow, type LibraryStatus, hoursLabel } from '../lib/libraries';
+import { dayContext, planNow, resolveBus, toItems, type BusPlan, type Item } from '../lib/nowPlan';
 import { usePersonalData } from '../lib/personalData';
+import { usePlace, type Place, type Site } from '../lib/placeContext';
 import { useSession } from '../lib/sessionContext';
 import { makeStyles, useAppTheme } from '../lib/theme';
 import { useDebug, withDebugLimited } from '../lib/debugOverride';
-import { dateLabel, formatMinutes, parisParts, weekday } from '../lib/time';
+import { dateLabel, formatMinutes, parisParts } from '../lib/time';
 import { useRealtime, useTimetable } from '../lib/useBus';
-import { useAttendance, useNow } from '../lib/useLive';
+import { useAttendance, useLibrary, useNow } from '../lib/useLive';
 import Svg, { Circle } from 'react-native-svg';
 import { HeroBackground, type HeroMode } from './HeroBackground';
 import { Icon } from './Icon';
 import { t, type TranslationKey } from '../lib/i18n';
 
 const TICK_MS = 15_000;
-/** How long before a class the bar switches to announcing it: first class / end of lunch… */
-const SOON_MS = 15 * 60_000;
-/** …and when simply waiting between classes. */
-const SOON_WAITING_MS = 10 * 60_000;
-
-type Item = {
-  start: number;
-  end: number;
-  day: string;
-  startMin: number;
-  endMin: number;
-  subject: string;
-  room?: string;
-  type: string;
-};
-
-const toItem = (e: RoomEvent): Item => {
-  const s = new Date(e.start);
-  const end = new Date(e.end);
-  const sp = parisParts(s);
-  return {
-    start: s.getTime(),
-    end: end.getTime(),
-    day: sp.day,
-    startMin: sp.minutes,
-    endMin: parisParts(end).minutes,
-    subject: titleField(e.title, 'Matière') ?? e.title.split('\n')[0] ?? e.type,
-    room: titleField(e.title, 'Salle', 'Salles'),
-    type: e.type,
-  };
-};
-
-const toItems = (events: RoomEvent[] | null) =>
-  (events ?? [])
-    .filter((e) => e.type !== 'Annulation')
-    .map(toItem)
-    .filter((i) => i.end - i.start < 12 * 3600_000) // skip all-day markers (holidays)
-    .sort((a, b) => a.start - b.start);
 
 /** 35 → "35 min", 95 → "1 h 35", 1600 → "1 j 2 h" */
 export function formatDuration(totalMin: number) {
@@ -85,6 +39,9 @@ export function formatDuration(totalMin: number) {
 }
 
 const hhmm = (ms: number) => formatMinutes(parisParts(new Date(ms)).minutes);
+
+/** Campus names, as on the campus signs (not translated). */
+const SITE_NAMES: Record<Site, string> = { centre: 'Centre-ville', agroparc: 'Agroparc' };
 
 /** Campus name of each room (via the room list), resolved lazily. undefined = still loading. */
 function useRoomCampuses(token: string | null | undefined, rooms: (string | undefined)[], overrides?: Record<string, string>) {
@@ -106,30 +63,11 @@ function useRoomCampuses(token: string | null | undefined, rooms: (string | unde
   return (room: string | undefined): string | null | undefined => (room ? (overrides?.[room] ?? known[room]) : null);
 }
 
-/**
- * Bus stop serving a campus: the chosen Centre-ville stop for Centre-ville, the chosen Agroparc stop
- * otherwise (`campusChange`: the Agroparc stop with a bus to Centre-ville, see campusChangeStop).
- */
-function stopForCampus(
-  campus: string | null | undefined,
-  stops: { centreStop: string; campusStop: CampusStop },
-  campusChange = false,
-): string | null {
-  if (!campus) return null;
-  const c = normalizeSearch(campus);
-  if (c.includes('nondefini')) return null;
-  if (c.includes('centre')) return stops.centreStop;
-  return campusChange ? campusChangeStop(stops.campusStop) : stops.campusStop;
-}
-
-type BusPlan = { kind: 'travel' | 'toCampus' | 'home'; from: string; to: string; context?: string; arriveBy?: number };
-
 export function NowBar({ focused, insets }: { focused: boolean; insets: EdgeInsets }) {
   const data = usePersonalData();
-  const { override } = useDebug();
+  const { override, placeOverride } = useDebug();
   const { token } = useSession();
   const busPrefs = useBusPrefs();
-  const { homeStop } = busPrefs;
   const styles = useStyles();
   const { colors } = useAppTheme();
   const realNow = useNow(TICK_MS, focused);
@@ -143,94 +81,43 @@ export function NowBar({ focused, insets }: { focused: boolean; insets: EdgeInse
 
   const items = useMemo(() => toItems(events), [events]);
   const travelItems = useMemo(() => toItems(travel), [travel]);
-
-  const current = items.find((i) => i.start <= now && now < i.end);
-  const next = items.find((i) => i.start > now);
-  const todays = items.filter((i) => i.day === today);
-  const first = todays[0];
-  const last = todays.at(-1);
-  const beforeFirst = !!first && now < first.start;
-  const afterLast = !!last && now >= last.end;
-  // Class about to start (today): announced in big, bus / lunch shrink to one line.
-  // Lunch break: the gap since the previous class overlaps the restaurants' hours.
-  const prevToday = [...todays].reverse().find((i) => i.end <= now);
-  const afterLunch = !!next && !!prevToday && spansLunch(prevToday.endMin, next.startMin);
-  const soonMs = beforeFirst || afterLunch || isRestoOpen(now) ? SOON_MS : SOON_WAITING_MS;
-  const soon = !current && next && next.day === today && next.start - now <= soonMs ? next : null;
-  const holidayToday = (holidays ?? []).some((h) => Date.parse(h.start) <= now && now < Date.parse(h.end));
-
-  // Travel slot: previous class (ended around its start) → next class (starts around its end).
-  const slot = travelItems.find((i) => i.start <= now && now < i.end);
-  const slotPrev = slot && [...todays].reverse().find((i) => i.end <= slot.start + 5 * 60_000);
-  const slotNext = slot && todays.find((i) => i.start >= slot.end - 5 * 60_000);
-
-  // Last class today (else today's next one) → which restaurant to show.
-  const lunchRef = [...todays].reverse().find((i) => i.end <= now) ?? todays.find((i) => i.start > now);
-
-  const campusOf = useRoomCampuses(
-    token,
-    [slotPrev?.room, slotNext?.room, first?.room, last?.room, lunchRef?.room],
-    override?.campuses,
-  );
-
-  // Which bus (if any) to show.
-  let bus: BusPlan | null = null;
-  let needsHomeStop = false;
-  if (!current) {
-    const travelFrom = slot && stopForCampus(campusOf(slotPrev?.room), busPrefs, true);
-    const travelTo = slot && stopForCampus(campusOf(slotNext?.room), busPrefs, true);
-    if (slot && travelFrom && travelTo && !samePlace(travelFrom, travelTo)) {
-      bus = { kind: 'travel', from: travelFrom, to: travelTo, context: slotNext?.subject, arriveBy: slotNext?.start };
-    } else if (beforeFirst || afterLast) {
-      const campus = stopForCampus(campusOf((beforeFirst ? first : last)?.room), busPrefs);
-      if (!homeStop) needsHomeStop = true;
-      else if (campus && !samePlace(campus, homeStop)) {
-        bus = beforeFirst
-          ? { kind: 'toCampus', from: homeStop, to: campus, context: first!.subject, arriveBy: first!.start }
-          : { kind: 'home', from: campus, to: homeStop };
-      }
-    }
-  }
-  // Lunch only between classes (on campus): before the first / after the last class, the bus wins.
-  // Not either once the next class is about to start.
-  const lunch = !current && !soon && !bus && !beforeFirst && !afterLast && isRestoOpen(now);
+  const day = dayContext(now, items, travelItems, holidays);
+  const campusOf = useRoomCampuses(token, day.rooms, override?.campuses);
+  // Where you are (location context, opt-in); the debug panel can fake it.
+  const realPlace = usePlace(focused && !placeOverride, busPrefs.homeStop);
+  const place = placeOverride ? placeOverride.place : realPlace;
+  const plan = planNow(day, campusOf, busPrefs, place);
+  const { view } = plan;
 
   const loading = data.loading && !events;
-  const mode: HeroMode = loading
-    ? 'loading'
-    : current || soon
-      ? 'class'
-      : holidayToday || todays.length === 0
-        ? 'free'
-        : afterLast
-          ? 'night'
-          : lunch
-            ? 'lunch'
-            : 'waiting';
+  const mode: HeroMode = loading ? 'loading' : plan.mode;
 
-  // Not fetched while a class is about to start: that view doesn't show the bus.
-  const showBus = !!bus && !soon;
+  const showBus = !loading && !!plan.bus;
   const rt = useRealtime(focused && showBus);
   const { timetable, error: busError } = useTimetable(focused && showBus, rt);
+  // From your position: the nearest stop with a line there (undefined while the timetable loads).
+  const bus = plan.bus && resolveBus(plan.bus, timetable, busPrefs.homeStop);
 
-  const lunchCampus = campusOf(lunchRef?.room);
-  const restoId = lunch && lunchCampus !== undefined ? restoForCampus(lunchCampus) : null;
-  const { attendance, error: crousError } = useAttendance(restoId, lunch && focused);
-  // Bus + restaurants open at the same time: show both restaurants under the bus.
-  // Not at the end of the day: you're heading home, the restaurants don't matter.
-  const busAndLunch = !!bus && bus.kind !== 'home' && !soon && isRestoOpen(now);
-  const restoA = useAttendance(busAndLunch ? RESTOS[0].id : null, busAndLunch && focused);
-  const restoB = useAttendance(busAndLunch ? RESTOS[1].id : null, busAndLunch && focused);
+  const lunch = !loading && view.kind === 'lunch';
+  const { attendance, error: crousError } = useAttendance(lunch ? plan.restoId : null, lunch && focused);
 
-  const compactNext = next && <NextLine next={next} now={now} compact />;
-  const busBlock = bus && (
+  const compactNext = plan.compactNext && <NextLine next={plan.compactNext} now={now} compact />;
+  const library = plan.libraryId && <LibraryLine id={plan.libraryId} active={focused} />;
+  const busBlock = plan.bus && (
     <>
-      <BusCard plan={bus} timetable={timetable} error={busError} rt={rt} now={now} />
-      {busAndLunch && (
+      {bus ? (
+        <BusCard plan={bus} timetable={timetable} error={busError} rt={rt} now={now} />
+      ) : bus === undefined && !busError ? (
+        <ActivityIndicator color={colors.onAccent} style={styles.spinner} />
+      ) : (
+        <Text style={styles.detail}>{busError ? t('bus.unavailable', { error: busError }) : t('now.noStopNearby')}</Text>
+      )}
+      {plan.restoChips.length > 0 && (
         <View style={styles.restos}>
           <Icon name="restaurant-line" size={14} color={colors.onAccent} />
-          <RestoChip label={RESTOS[0].label} attendance={restoA.attendance} failed={!!restoA.error} />
-          <RestoChip label={RESTOS[1].label} attendance={restoB.attendance} failed={!!restoB.error} />
+          {plan.restoChips.map((id) => (
+            <LiveRestoChip key={id} id={id} active={focused} />
+          ))}
         </View>
       )}
     </>
@@ -239,7 +126,8 @@ export function NowBar({ focused, insets }: { focused: boolean; insets: EdgeInse
   let content;
   if (loading) {
     content = <ActivityIndicator color={colors.onAccent} style={styles.spinner} />;
-  } else if (current) {
+  } else if (view.kind === 'class') {
+    const current = view.item;
     const progress = Math.min(1, Math.max(0, (now - current.start) / (current.end - current.start)));
     content = (
       <View
@@ -263,30 +151,53 @@ export function NowBar({ focused, insets }: { focused: boolean; insets: EdgeInse
         </View>
       </View>
     );
-  } else if (soon) {
+  } else if (view.kind === 'soon') {
+    const soon = view.item;
     const wait = formatDuration((soon.start - now) / 60000);
     content = (
-      <View
-        accessibilityLabel={`${t('now.soonA11y', { wait, subject: soon.subject })}${soon.room ? t('now.soonRoomA11y', { room: soon.room }) : ''}`}
-      >
-        <View style={styles.classRow}>
-          <View style={styles.classText}>
-            <Text style={styles.kicker}>
-              {t('now.next')}
-              {soon.type ? ` · ${soon.type.toUpperCase()}` : ''}
-            </Text>
-            <Text style={styles.subject} numberOfLines={2}>
-              {soon.subject}
-            </Text>
-            <ClassMeta item={soon} />
+      <>
+        <View
+          accessibilityLabel={`${t('now.soonA11y', { wait, subject: soon.subject })}${soon.room ? t('now.soonRoomA11y', { room: soon.room }) : ''}`}
+        >
+          <View style={styles.classRow}>
+            <View style={styles.classText}>
+              <Text style={styles.kicker}>
+                {t('now.next')}
+                {soon.type ? ` · ${soon.type.toUpperCase()}` : ''}
+              </Text>
+              <Text style={styles.subject} numberOfLines={2}>
+                {soon.subject}
+              </Text>
+              <ClassMeta item={soon} />
+            </View>
+            {/* Fills up as the class gets closer. */}
+            <Ring progress={1 - (soon.start - now) / view.window} label={wait} />
           </View>
-          {/* Fills up as the class gets closer. */}
-          <Ring progress={1 - (soon.start - now) / soonMs} label={wait} />
         </View>
-      </View>
+        {library}
+      </>
     );
-  } else if (mode === 'free') {
-    const wd = weekday(today);
+  } else if (view.kind === 'toClass') {
+    const item = view.item;
+    content = (
+      <>
+        <Text style={styles.kicker}>
+          {view.started ? t('now.inProgress') : t('now.next')}
+          {item.type ? ` · ${item.type.toUpperCase()}` : ''}
+        </Text>
+        <Text style={styles.subject} numberOfLines={2}>
+          {item.subject}
+        </Text>
+        <ClassMeta item={item} />
+        <Text style={styles.detail}>
+          {view.started
+            ? t('now.startedAgo', { wait: formatDuration((now - item.start) / 60000) })
+            : t('now.startsIn', { wait: formatDuration((item.start - now) / 60000) })}
+        </Text>
+        <View style={styles.section}>{busBlock}</View>
+      </>
+    );
+  } else if (view.kind === 'free') {
     content = (
       <>
         <View style={styles.row}>
@@ -294,11 +205,12 @@ export function NowBar({ focused, insets }: { focused: boolean; insets: EdgeInse
           <Text style={styles.greeting}>{t('now.goodDay')}</Text>
         </View>
         <Text style={styles.detail}>
-          {holidayToday ? t('now.holiday') : wd === 0 || wd === 6 ? t('now.weekend') : t('now.noClassToday')}
+          {view.reason === 'holiday' ? t('now.holiday') : view.reason === 'weekend' ? t('now.weekend') : t('now.noClassToday')}
         </Text>
+        {library}
       </>
     );
-  } else if (mode === 'night') {
+  } else if (view.kind === 'night') {
     const late = nowMin >= 18 * 60 || nowMin < 5 * 60;
     content = (
       <>
@@ -308,12 +220,12 @@ export function NowBar({ focused, insets }: { focused: boolean; insets: EdgeInse
         </View>
         <Text style={styles.detail}>{t('now.noMoreClasses')}</Text>
         {busBlock ? <View style={styles.section}>{busBlock}</View> : compactNext}
-        {needsHomeStop && <HomeStopHint />}
+        {plan.needsHomeStop && <HomeStopHint />}
       </>
     );
-  } else if (bus) {
+  } else if (view.kind === 'bus') {
     content = busBlock;
-  } else if (lunch) {
+  } else if (view.kind === 'lunch') {
     const percent = attendance && attendancePercent(attendance);
     content = (
       <>
@@ -356,11 +268,11 @@ export function NowBar({ focused, insets }: { focused: boolean; insets: EdgeInse
         {compactNext}
       </>
     );
-  } else if (next) {
+  } else if (view.kind === 'next') {
     content = (
       <>
-        <NextLine next={next} now={now} compact={false} />
-        {needsHomeStop && <HomeStopHint />}
+        <NextLine next={view.item} now={now} compact={false} />
+        {plan.needsHomeStop && <HomeStopHint />}
       </>
     );
   } else {
@@ -369,19 +281,72 @@ export function NowBar({ focused, insets }: { focused: boolean; insets: EdgeInse
 
   return (
     <View style={[styles.hero, { paddingTop: insets.top + 10, paddingLeft: insets.left + 16, paddingRight: insets.right + 16 }]}>
-      <HeroBackground mode={mode} classType={(current ?? soon)?.type} />
+      <HeroBackground mode={mode} classType={plan.classType} />
       <View style={styles.inner}>
         <View style={styles.dateRow}>
           <Text style={styles.date}>{dateLabel(today)}</Text>
+          {!loading && plan.located && place && <PlaceTag place={place} />}
           {override && <Text style={styles.debugTag}>DEBUG · {override.label}</Text>}
         </View>
         <View style={styles.content}>{content}</View>
-        {!loading && mode !== 'free' && todays.length > 0 && (current || soon || (!bus && !lunch)) && (
-          <DayStrip items={todays} now={now} />
-        )}
+        {!loading && plan.showStrip && <DayStrip items={plan.todays} now={now} />}
       </View>
     </View>
   );
+}
+
+/** Where you are, when it changed what the bar shows: "◎ Campus Agroparc" / "◎ Hors campus". */
+function PlaceTag({ place }: { place: Place }) {
+  const styles = useStyles();
+  const { colors } = useAppTheme();
+  const label = place.site ? t('now.placeCampus', { name: SITE_NAMES[place.site] }) : t('now.placeOffCampus');
+  return (
+    <View style={styles.placeTag} accessible accessibilityLabel={t('now.placeA11y', { place: label })}>
+      <Icon name="focus-3-line" size={12} color={colors.onAccent} />
+      <Text style={styles.placeText} numberOfLines={1}>
+        {label}
+      </Text>
+    </View>
+  );
+}
+
+const FLOW_LABEL: Record<Flow, TranslationKey> = {
+  FLUID: 'library.flowFluid',
+  MODERATE: 'library.flowModerate',
+  DENSE: 'library.flowDense',
+};
+
+/** The campus library in one line: "📖 BU Agroparc · 45 % · Ferme à 19:00". */
+function LibraryLine({ id, active }: { id: string; active: boolean }) {
+  const styles = useStyles();
+  const { colors } = useAppTheme();
+  const { status, error } = useLibrary(id, active);
+  const library = LIBRARIES.find((l) => l.id === id);
+  if (!library || (!status && error)) return null;
+  const parts = [t('now.library', { name: library.label })];
+  if (status) parts.push(libraryState(status), hoursLabel(status));
+  return (
+    <View style={[styles.row, styles.libraryLine]}>
+      <Icon name="book-open-line" size={14} color={colors.onAccent} />
+      <Text style={[styles.detail, styles.flex1]} numberOfLines={1}>
+        {[...new Set(parts)].join(' · ')}
+      </Text>
+      {!status && <ActivityIndicator color={colors.onAccent} />}
+    </View>
+  );
+}
+
+function libraryState(status: LibraryStatus) {
+  if (!status.open) return t('library.closed');
+  if (status.occupancy !== null) return t('library.percent', { percent: status.occupancy });
+  return status.flow ? t(FLOW_LABEL[status.flow]) : t('library.open');
+}
+
+/** A restaurant's chip under the bus, with its own attendance poll. */
+function LiveRestoChip({ id, active }: { id: string; active: boolean }) {
+  const { attendance, error } = useAttendance(id, active);
+  const label = RESTOS.find((r) => r.id === id)?.label ?? id;
+  return <RestoChip label={label} attendance={attendance} failed={!!error} />;
 }
 
 /** Pin + room, then the class hours: "📍 S2.05 · 14:00 – 15:30". */
@@ -652,6 +617,19 @@ const useStyles = makeStyles((c) => ({
     borderRadius: 4,
     overflow: 'hidden',
   },
+  placeTag: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    flexShrink: 1,
+    backgroundColor: 'rgba(255,255,255,0.15)',
+    borderRadius: 999,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+  },
+  placeText: { fontSize: 11, fontWeight: '700', color: c.onAccent, opacity: 0.9, flexShrink: 1 },
+  libraryLine: { marginTop: 6, gap: 6 },
+  flex1: { flex: 1 },
   content: { gap: 3 },
   section: { gap: 3, marginTop: 8 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },

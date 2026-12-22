@@ -315,7 +315,7 @@ export const ar: Record<TranslationKey, string> = {
   'onboarding.prefsBody': 'اضبط Beacon كما تحب. يمكن تغيير كل شيء لاحقًا في الإعدادات.',
   'onboarding.locationTitle': 'الموقع',
   'onboarding.locationBody':
-    'يُستخدم فقط عند الضغط على «حدّد موقعي» في أداة الحافلة، لاختيار أقرب محطة. لا يُحفظ موقعك ولا يُرسل أبدًا.',
+    'يُستخدم عند الضغط على «حدّد موقعي» في أداة الحافلة لاختيار أقرب محطة، وإذا فعّلت الخيار أدناه، لتكييف الرئيسية مع المكان الذي أنت فيه. لا يُحفظ موقعك ولا يُرسل أبدًا.',
   'onboarding.locationAllow': 'السماح بالموقع',
   'onboarding.locationGranted': 'تم السماح بالموقع',
   'onboarding.locationDenied': 'تم رفض الموقع. يمكنك تفعيله من إعدادات الهاتف.',
@@ -414,4 +414,16 @@ export const ar: Record<TranslationKey, string> = {
   'settings.edtInstantError.invalid': 'رفض خادم Beacon الطلب. حدّث Beacon ثم حاول مجددًا.',
   'settings.edtNotifyDenied': 'الإشعارات محظورة: اسمح بها لتطبيق Beacon في إعدادات الهاتف.',
   'settings.edtNotifyRestricted': 'التحديث في الخلفية معطّل لتطبيق Beacon: فعّله في إعدادات الهاتف.',
+  'now.startedAgo': 'بدأت منذ {wait}',
+  'now.startsIn': 'تبدأ بعد {wait}',
+  'now.placeCampus': 'حرم {name}',
+  'now.placeOffCampus': 'خارج الحرم الجامعي',
+  'now.placeA11y': 'معروض حسب موقعك: {place}',
+  'now.noStopNearby': 'لا توجد محطة قريبة فيها حافلة إلى هذا الحرم',
+  'now.library': 'مكتبة {name}',
+  'settings.location': 'الموقع',
+  'settings.locationContext': 'تكييف الرئيسية مع موقعي',
+  'settings.locationContextHint':
+    'يأخذ أعلى الرئيسية مكانك في الحسبان: في الحرم الجامعي قاعة المحاضرة التالية بدل الحافلة، وفي مكان آخر الحافلة من محطتك أو من أقرب محطة، ووقت الغداء أقرب مطعم جامعي. يُقرأ موقعك كل دقيقة ما دامت الرئيسية معروضة، ولا يُحفظ ولا يُرسل أبدًا.',
+  'settings.locationContextDenied': 'تم رفض الوصول إلى الموقع: اسمح به لتطبيق Beacon في إعدادات الهاتف.',
 };

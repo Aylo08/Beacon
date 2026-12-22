@@ -317,7 +317,7 @@ export const nb: Record<TranslationKey, string> = {
   'onboarding.prefsBody': 'Sett opp Beacon slik du vil. Alt kan endres senere i innstillingene.',
   'onboarding.locationTitle': 'Posisjon',
   'onboarding.locationBody':
-    'Brukes bare når du trykker på «Finn meg» i Buss-widgeten, for å velge nærmeste holdeplass. Posisjonen din blir aldri lagret eller sendt.',
+    'Brukes når du trykker på «Finn meg» i Buss-widgeten, for å velge nærmeste holdeplass, og, hvis du slår på valget nedenfor, for å tilpasse Hjem til der du er. Posisjonen din blir aldri lagret eller sendt.',
   'onboarding.locationAllow': 'Tillat posisjon',
   'onboarding.locationGranted': 'Posisjon tillatt',
   'onboarding.locationDenied': 'Posisjon avslått. Du kan slå den på i telefonens innstillinger.',
@@ -418,4 +418,16 @@ export const nb: Record<TranslationKey, string> = {
   'settings.edtInstantError.invalid': 'Beacon-serveren avviste forespørselen. Oppdater Beacon, og prøv igjen.',
   'settings.edtNotifyDenied': 'Varsler er blokkert: tillat dem for Beacon i telefonens innstillinger.',
   'settings.edtNotifyRestricted': 'Bakgrunnsoppdatering er slått av for Beacon: slå den på i telefonens innstillinger.',
+  'now.startedAgo': 'Startet for {wait} siden',
+  'now.startsIn': 'Starter om {wait}',
+  'now.placeCampus': 'Campus {name}',
+  'now.placeOffCampus': 'Utenfor campus',
+  'now.placeA11y': 'Tilpasset der du er: {place}',
+  'now.noStopNearby': 'Ingen holdeplass i nærheten med buss til dette campuset',
+  'now.library': 'Biblioteket {name}',
+  'settings.location': 'Posisjon',
+  'settings.locationContext': 'Tilpass Hjem til der jeg er',
+  'settings.locationContextHint':
+    'Øverst på Hjem tas det hensyn til hvor du er: på campus rommet for neste time i stedet for bussen; andre steder bussen fra holdeplassen din eller den nærmeste; ved lunsjtid den nærmeste studentkantinen. Posisjonen leses av hvert minutt mens Hjem vises, og blir aldri lagret eller sendt.',
+  'settings.locationContextDenied': 'Posisjon avslått: tillat den for Beacon i telefonens innstillinger.',
 };

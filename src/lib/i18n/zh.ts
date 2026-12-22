@@ -310,7 +310,8 @@ export const zh: Record<TranslationKey, string> = {
   'onboarding.prefsTitle': '你的偏好',
   'onboarding.prefsBody': '按你的喜好设置 Beacon。以后都可以在设置中更改。',
   'onboarding.locationTitle': '位置',
-  'onboarding.locationBody': '仅在你点击公交小组件中的“定位”时使用，用于选择最近的车站。你的位置不会被保存或发送。',
+  'onboarding.locationBody':
+    '在你点击公交小组件中的“定位”时用于选择最近的车站；如果你打开下面的选项，还会根据你所在的位置调整首页。你的位置不会被保存或发送。',
   'onboarding.locationAllow': '允许访问位置',
   'onboarding.locationGranted': '已允许访问位置',
   'onboarding.locationDenied': '已拒绝访问位置。你可以在手机设置中开启。',
@@ -409,4 +410,16 @@ export const zh: Record<TranslationKey, string> = {
   'settings.edtInstantError.invalid': 'Beacon 服务器拒绝了请求。请更新 Beacon 后重试。',
   'settings.edtNotifyDenied': '通知已被阻止：请在手机设置中允许 Beacon 发送通知。',
   'settings.edtNotifyRestricted': 'Beacon 的后台刷新已关闭：请在手机设置中开启。',
+  'now.startedAgo': '已开始 {wait}',
+  'now.startsIn': '{wait}后开始',
+  'now.placeCampus': '{name}校区',
+  'now.placeOffCampus': '不在校区',
+  'now.placeA11y': '根据你的位置显示：{place}',
+  'now.noStopNearby': '附近没有开往该校区的公交站',
+  'now.library': '{name}图书馆',
+  'settings.location': '位置',
+  'settings.locationContext': '根据我的位置调整首页',
+  'settings.locationContextHint':
+    '首页顶部会考虑你所在的位置：在校区时显示下一节课的教室而不是公交；在其他地方时显示从你的车站或最近车站出发的公交；午餐时间显示最近的学生食堂。首页显示期间每分钟读取一次位置，位置不会被保存或发送。',
+  'settings.locationContextDenied': '位置权限被拒绝：请在手机设置中允许 Beacon 访问位置。',
 };
