@@ -319,7 +319,7 @@ export const fi: Record<TranslationKey, string> = {
   'onboarding.prefsBody': 'Muokkaa Beacon mieleiseksesi. Kaikkea voi muuttaa myöhemmin asetuksissa.',
   'onboarding.locationTitle': 'Sijainti',
   'onboarding.locationBody':
-    'Käytetään, kun napautat ”Paikanna minut” Bussi-widgetissä, lähimmän pysäkin valitsemiseksi, ja, jos otat alla olevan valinnan käyttöön, Kodin mukauttamiseksi sijaintiisi. Sijaintiasi ei koskaan tallenneta eikä lähetetä.',
+    'Käytetään, kun napautat ”Paikanna minut” Bussi-widgetissä, lähimmän pysäkin valitsemiseksi, ja, jos otat alla toiminnon {name} käyttöön, Kodin mukauttamiseksi sijaintiisi. Sijaintiasi ei koskaan tallenneta eikä lähetetä.',
   'onboarding.locationAllow': 'Salli sijainti',
   'onboarding.locationGranted': 'Sijainti sallittu',
   'onboarding.locationDenied': 'Sijainti estetty. Voit sallia sen puhelimen asetuksista.',
@@ -427,9 +427,9 @@ export const fi: Record<TranslationKey, string> = {
   'now.placeA11y': 'Sijaintisi mukaan: {place}',
   'now.noStopNearby': 'Lähellä ei ole pysäkkiä, josta pääsee bussilla tälle kampukselle',
   'now.library': 'Kirjasto {name}',
+  'now.busFrom': 'Pysäkiltä {stop} · {distance} m kävelyä',
   'settings.location': 'Sijainti',
-  'settings.locationContext': 'Mukauta Koti sijaintiini',
-  'settings.locationContextHint':
-    'Kodin yläosa ottaa huomioon, missä olet: kampuksella seuraavan tunnin sali bussin sijaan; muualla bussi omalta tai lähimmältä pysäkiltä; lounasaikaan lähin opiskelijaravintola. Sijainti luetaan kerran minuutissa, kun Koti on näkyvissä, eikä sitä koskaan tallenneta eikä lähetetä.',
+  'settings.locationContext': 'Käytä toimintoa {name}',
+  'settings.locationContextHint': 'Koti mukautuu sijaintiisi. Sijaintiasi ei koskaan tallenneta eikä lähetetä.',
   'settings.locationContextDenied': 'Sijainti estetty: salli se Beaconille puhelimen asetuksista.',
 };

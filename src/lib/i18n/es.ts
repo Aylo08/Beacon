@@ -318,7 +318,7 @@ export const es: Record<TranslationKey, string> = {
   'onboarding.prefsBody': 'Configura Beacon a tu gusto. Todo se puede cambiar después en los ajustes.',
   'onboarding.locationTitle': 'Ubicación',
   'onboarding.locationBody':
-    'Se usa cuando tocas «Localizarme» en el widget Autobús, para elegir la parada más cercana, y, si activas la opción de abajo, para adaptar Inicio a dónde estás. Tu ubicación nunca se guarda ni se envía.',
+    'Se usa cuando tocas «Localizarme» en el widget Autobús, para elegir la parada más cercana, y, si activas {name} abajo, para adaptar Inicio a dónde estás. Tu ubicación nunca se guarda ni se envía.',
   'onboarding.locationAllow': 'Permitir la ubicación',
   'onboarding.locationGranted': 'Ubicación permitida',
   'onboarding.locationDenied': 'Ubicación denegada. Puedes activarla en los ajustes del teléfono.',
@@ -428,9 +428,9 @@ export const es: Record<TranslationKey, string> = {
   'now.placeA11y': 'Adaptado a tu ubicación: {place}',
   'now.noStopNearby': 'No hay ninguna parada cerca con autobús a este campus',
   'now.library': 'Biblioteca {name}',
+  'now.busFrom': 'Desde {stop} · {distance} m a pie',
   'settings.location': 'Ubicación',
-  'settings.locationContext': 'Adaptar Inicio a mi ubicación',
-  'settings.locationContextHint':
-    'La parte superior de Inicio tiene en cuenta dónde estás: en el campus, el aula de tu próxima clase en lugar del autobús; en otro sitio, el autobús desde tu parada o la más cercana; a la hora de comer, el comedor universitario más cercano. Tu ubicación se consulta cada minuto mientras se muestra Inicio y nunca se guarda ni se envía.',
+  'settings.locationContext': 'Usar {name}',
+  'settings.locationContextHint': 'Inicio se adapta a dónde estás. Tu ubicación nunca se guarda ni se envía.',
   'settings.locationContextDenied': 'Ubicación denegada: permítela para Beacon en los ajustes del teléfono.',
 };

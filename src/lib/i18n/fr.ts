@@ -347,7 +347,7 @@ export const fr = {
   'onboarding.prefsBody': 'Réglez Beacon à votre goût. Tout reste modifiable dans les réglages.',
   'onboarding.locationTitle': 'Localisation',
   'onboarding.locationBody':
-    'Utilisée quand vous touchez « Me localiser » dans le widget Bus, pour choisir l’arrêt le plus proche, et, si vous activez l’option ci-dessous, pour adapter l’accueil à l’endroit où vous êtes. Votre position n’est ni enregistrée ni envoyée.',
+    'Utilisée quand vous touchez « Me localiser » dans le widget Bus, pour choisir l’arrêt le plus proche, et, si vous activez {name} ci-dessous, pour adapter l’accueil à l’endroit où vous êtes. Votre position n’est ni enregistrée ni envoyée.',
   'onboarding.locationAllow': 'Autoriser la localisation',
   'onboarding.locationGranted': 'Localisation autorisée',
   'onboarding.locationDenied': 'Localisation refusée. Vous pouvez l’activer dans les réglages du téléphone.',
@@ -457,10 +457,10 @@ export const fr = {
   'now.placeA11y': 'Affichage adapté à votre position : {place}',
   'now.noStopNearby': 'Aucun arrêt proche avec un bus vers ce campus',
   'now.library': 'BU {name}',
+  'now.busFrom': 'Depuis {stop} · {distance} m à pied',
   'settings.location': 'Localisation',
-  'settings.locationContext': 'Adapter l’accueil à ma position',
-  'settings.locationContextHint':
-    'Le haut de l’accueil tient compte de l’endroit où vous êtes : sur le campus, la salle du prochain cours plutôt que le bus ; ailleurs, le bus depuis votre arrêt ou l’arrêt le plus proche ; à l’heure du déjeuner, le resto U le plus proche. Position relevée chaque minute tant que l’accueil est affiché, jamais enregistrée ni envoyée.',
+  'settings.locationContext': 'Utiliser {name}',
+  'settings.locationContextHint': 'L’accueil s’adapte à l’endroit où vous êtes. Votre position n’est ni enregistrée ni envoyée.',
   'settings.locationContextDenied': 'Localisation refusée : autorisez-la pour Beacon dans les réglages du téléphone.',
 } as const;
 

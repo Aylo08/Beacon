@@ -315,7 +315,7 @@ export const ko: Record<TranslationKey, string> = {
   'onboarding.prefsBody': '원하는 대로 Beacon을 설정하세요. 모든 항목은 나중에 설정에서 바꿀 수 있습니다.',
   'onboarding.locationTitle': '위치',
   'onboarding.locationBody':
-    '버스 위젯에서 ‘내 위치’를 누를 때 가장 가까운 정류장을 고르고, 아래 옵션을 켜면 홈을 현재 위치에 맞추는 데 사용됩니다. 위치는 저장되거나 전송되지 않습니다.',
+    '버스 위젯에서 ‘내 위치’를 누를 때 가장 가까운 정류장을 고르고, 아래에서 {name}를 켜면 홈을 현재 위치에 맞추는 데 사용됩니다. 위치는 저장되거나 전송되지 않습니다.',
   'onboarding.locationAllow': '위치 허용',
   'onboarding.locationGranted': '위치 허용됨',
   'onboarding.locationDenied': '위치가 거부되었습니다. 휴대폰 설정에서 켤 수 있습니다.',
@@ -422,9 +422,9 @@ export const ko: Record<TranslationKey, string> = {
   'now.placeA11y': '현재 위치에 맞춘 표시: {place}',
   'now.noStopNearby': '근처에 이 캠퍼스로 가는 버스 정류장이 없습니다',
   'now.library': '{name} 도서관',
+  'now.busFrom': '{stop}에서 · 도보 {distance}m',
   'settings.location': '위치',
-  'settings.locationContext': '홈을 내 위치에 맞추기',
-  'settings.locationContextHint':
-    '홈 상단이 현재 위치를 고려합니다. 캠퍼스에서는 버스 대신 다음 수업 강의실을, 다른 곳에서는 내 정류장이나 가장 가까운 정류장에서 출발하는 버스를, 점심시간에는 가장 가까운 학생식당을 보여 줍니다. 위치는 홈이 표시되는 동안 1분마다 확인되며 저장되거나 전송되지 않습니다.',
+  'settings.locationContext': '{name} 사용',
+  'settings.locationContextHint': '홈이 현재 위치에 맞게 바뀝니다. 위치는 저장되거나 전송되지 않습니다.',
   'settings.locationContextDenied': '위치 접근이 거부되었습니다. 휴대폰 설정에서 Beacon에 허용해 주세요.',
 };

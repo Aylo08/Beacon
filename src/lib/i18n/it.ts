@@ -317,7 +317,7 @@ export const it: Record<TranslationKey, string> = {
   'onboarding.prefsBody': 'Configura Beacon come preferisci. Tutto si può cambiare in seguito nelle impostazioni.',
   'onboarding.locationTitle': 'Posizione',
   'onboarding.locationBody':
-    'Usata quando tocchi «Localizzami» nel widget Bus, per scegliere la fermata più vicina, e, se attivi l’opzione qui sotto, per adattare la Home a dove sei. La tua posizione non viene mai salvata né inviata.',
+    'Usata quando tocchi «Localizzami» nel widget Bus, per scegliere la fermata più vicina, e, se attivi {name} qui sotto, per adattare la Home a dove sei. La tua posizione non viene mai salvata né inviata.',
   'onboarding.locationAllow': 'Consenti la posizione',
   'onboarding.locationGranted': 'Posizione consentita',
   'onboarding.locationDenied': 'Posizione negata. Puoi attivarla nelle impostazioni del telefono.',
@@ -427,9 +427,9 @@ export const it: Record<TranslationKey, string> = {
   'now.placeA11y': 'Adattato alla tua posizione: {place}',
   'now.noStopNearby': 'Nessuna fermata vicina con un bus per questo campus',
   'now.library': 'Biblioteca {name}',
+  'now.busFrom': 'Da {stop} · {distance} m a piedi',
   'settings.location': 'Posizione',
-  'settings.locationContext': 'Adatta la Home alla mia posizione',
-  'settings.locationContextHint':
-    'La parte alta della Home tiene conto di dove sei: al campus, l’aula della prossima lezione invece del bus; altrove, il bus dalla tua fermata o da quella più vicina; all’ora di pranzo, la mensa universitaria più vicina. La posizione viene letta ogni minuto mentre la Home è aperta e non viene mai salvata né inviata.',
+  'settings.locationContext': 'Usa {name}',
+  'settings.locationContextHint': 'La Home si adatta a dove sei. La tua posizione non viene mai salvata né inviata.',
   'settings.locationContextDenied': 'Posizione negata: consentila per Beacon nelle impostazioni del telefono.',
 };

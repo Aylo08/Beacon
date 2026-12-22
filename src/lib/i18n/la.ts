@@ -319,7 +319,7 @@ export const la: Record<TranslationKey, string> = {
   'onboarding.prefsBody': 'Beacon ad libitum tuum compone. Omnia postea in optionibus mutari possunt.',
   'onboarding.locationTitle': 'Situs',
   'onboarding.locationBody':
-    'Adhibetur cum «Me inveni» in tabella laophori tangis, ut statio proxima eligatur, et, si optionem infra accendis, ut Domus ad locum ubi es accommodetur. Situs tuus numquam servatur neque mittitur.',
+    'Adhibetur cum «Me inveni» in tabella laophori tangis, ut statio proxima eligatur, et, si {name} infra accendis, ut Domus ad locum ubi es accommodetur. Situs tuus numquam servatur neque mittitur.',
   'onboarding.locationAllow': 'Situm permitte',
   'onboarding.locationGranted': 'Situs permissus',
   'onboarding.locationDenied': 'Situs negatus. In optionibus telephoni eum permittere potes.',
@@ -428,9 +428,9 @@ export const la: Record<TranslationKey, string> = {
   'now.placeA11y': 'Ad situm tuum accommodatum: {place}',
   'now.noStopNearby': 'Nulla statio prope est cum laophoro ad hunc campum',
   'now.library': 'Bibliotheca {name}',
+  'now.busFrom': 'A {stop} · {distance} m pedibus',
   'settings.location': 'Situs',
-  'settings.locationContext': 'Domum ad situm meum accommoda',
-  'settings.locationContextHint':
-    'Pars summa Domus respicit ubi sis: in campo conclave proximae lectionis pro laophoro; alibi laophorum a statione tua vel proxima; hora prandii mensam universitatis proximam. Situs tuus singulis minutis legitur dum Domus ostenditur, numquam servatur neque mittitur.',
+  'settings.locationContext': 'Utere {name}',
+  'settings.locationContextHint': 'Domus ad locum ubi es accommodatur. Situs tuus numquam servatur neque mittitur.',
   'settings.locationContextDenied': 'Situs negatus: eum Beacon permitte in optionibus telephoni.',
 };

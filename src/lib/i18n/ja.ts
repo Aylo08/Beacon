@@ -315,7 +315,7 @@ export const ja: Record<TranslationKey, string> = {
   'onboarding.prefsBody': 'お好みに合わせて Beacon を設定しましょう。あとから設定ですべて変更できます。',
   'onboarding.locationTitle': '位置情報',
   'onboarding.locationBody':
-    'バスウィジェットで「現在地」をタップしたときに最寄りのバス停を選ぶため、また下のオプションをオンにした場合はホームを現在地に合わせるために使います。位置情報が保存・送信されることはありません。',
+    'バスウィジェットで「現在地」をタップしたときに最寄りのバス停を選ぶため、また下の{name}をオンにした場合はホームを現在地に合わせるために使います。位置情報が保存・送信されることはありません。',
   'onboarding.locationAllow': '位置情報を許可',
   'onboarding.locationGranted': '位置情報は許可されています',
   'onboarding.locationDenied': '位置情報が拒否されました。スマートフォンの設定で許可できます。',
@@ -423,9 +423,9 @@ export const ja: Record<TranslationKey, string> = {
   'now.placeA11y': '現在地に合わせて表示：{place}',
   'now.noStopNearby': '近くにこのキャンパス行きのバス停がありません',
   'now.library': '{name}図書館',
+  'now.busFrom': '{stop}から · 徒歩{distance} m',
   'settings.location': '位置情報',
-  'settings.locationContext': 'ホームを現在地に合わせる',
-  'settings.locationContextHint':
-    'ホーム上部の表示が現在地を考慮します。キャンパスではバスの代わりに次の授業の教室を、それ以外の場所では自宅または最寄りのバス停からのバスを、昼食時には最寄りの学食を表示します。位置情報はホームの表示中に1分ごとに取得され、保存・送信されることはありません。',
+  'settings.locationContext': '{name}を使う',
+  'settings.locationContextHint': 'ホームが現在地に合わせて変わります。位置情報が保存・送信されることはありません。',
   'settings.locationContextDenied': '位置情報が許可されていません。スマートフォンの設定で Beacon に許可してください。',
 };

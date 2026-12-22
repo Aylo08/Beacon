@@ -1,4 +1,4 @@
-// "Réglages": theme and language, bus stops, timetable notifications, location context, Izly account, anonymous statistics
+// "Réglages": theme and language, location (Dynamic Location Context and bus stops), timetable notifications, Izly account, anonymous statistics
 // (only in builds with a Beacon server), updates (Android), university account, about (unofficial-app
 // notice, privacy policy). The "Développement" section only
 // exists in development builds (`__DEV__` is false and dropped in release).
@@ -57,16 +57,13 @@ export default function SettingsScreen() {
         <LanguagePicker />
       </Section>
 
-      <Section>
-        <BusSettings />
+      <Section title={t('settings.location')}>
+        <LocationContextSettings />
+        <BusSettings titled={false} />
       </Section>
 
       <Section title={t('settings.notifications')}>
         <EdtNotifySettings />
-      </Section>
-
-      <Section title={t('settings.location')}>
-        <LocationContextSettings />
       </Section>
 
       <Section title={t('settings.izly')}>

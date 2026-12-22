@@ -315,7 +315,7 @@ export const ar: Record<TranslationKey, string> = {
   'onboarding.prefsBody': 'اضبط Beacon كما تحب. يمكن تغيير كل شيء لاحقًا في الإعدادات.',
   'onboarding.locationTitle': 'الموقع',
   'onboarding.locationBody':
-    'يُستخدم عند الضغط على «حدّد موقعي» في أداة الحافلة لاختيار أقرب محطة، وإذا فعّلت الخيار أدناه، لتكييف الرئيسية مع المكان الذي أنت فيه. لا يُحفظ موقعك ولا يُرسل أبدًا.',
+    'يُستخدم عند الضغط على «حدّد موقعي» في أداة الحافلة لاختيار أقرب محطة، وإذا فعّلت {name} أدناه، لتكييف الرئيسية مع المكان الذي أنت فيه. لا يُحفظ موقعك ولا يُرسل أبدًا.',
   'onboarding.locationAllow': 'السماح بالموقع',
   'onboarding.locationGranted': 'تم السماح بالموقع',
   'onboarding.locationDenied': 'تم رفض الموقع. يمكنك تفعيله من إعدادات الهاتف.',
@@ -421,9 +421,9 @@ export const ar: Record<TranslationKey, string> = {
   'now.placeA11y': 'معروض حسب موقعك: {place}',
   'now.noStopNearby': 'لا توجد محطة قريبة فيها حافلة إلى هذا الحرم',
   'now.library': 'مكتبة {name}',
+  'now.busFrom': 'من {stop} · {distance} م سيرًا',
   'settings.location': 'الموقع',
-  'settings.locationContext': 'تكييف الرئيسية مع موقعي',
-  'settings.locationContextHint':
-    'يأخذ أعلى الرئيسية مكانك في الحسبان: في الحرم الجامعي قاعة المحاضرة التالية بدل الحافلة، وفي مكان آخر الحافلة من محطتك أو من أقرب محطة، ووقت الغداء أقرب مطعم جامعي. يُقرأ موقعك كل دقيقة ما دامت الرئيسية معروضة، ولا يُحفظ ولا يُرسل أبدًا.',
+  'settings.locationContext': 'استخدام {name}',
+  'settings.locationContextHint': 'تتكيّف الرئيسية مع المكان الذي أنت فيه. لا يُحفظ موقعك ولا يُرسل أبدًا.',
   'settings.locationContextDenied': 'تم رفض الوصول إلى الموقع: اسمح به لتطبيق Beacon في إعدادات الهاتف.',
 };

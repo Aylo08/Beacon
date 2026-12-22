@@ -16,7 +16,8 @@
 //  - class in progress, or starting soon, but you're not on its campus → that class and the bus to it;
 //  - on (or within a short walk of) the next class's campus → no bus, that class and its room in big, even
 //    hours ahead (and the campus library when the gap is long), or the campus restaurant at meal time;
-//  - on the other campus → the bus between campuses, even outside a travel slot;
+//  - on the other campus → the bus between campuses, even outside a travel slot (both restaurants under it at
+//    meal time: eat here before leaving or there after arriving);
 //  - off campus with a class later today → the bus to its campus, from the home stop within 500 m of it, else
 //    from the nearest stop with a line to that campus (resolved with the timetable: `resolveBus`);
 //  - meal time with no class left today → the restaurant nearest to you, wherever you are;
@@ -101,8 +102,15 @@ export type BusRequest = {
   arriveBy?: number;
 };
 
-/** A bus between two stops, as the bus card shows it. */
-export type BusPlan = { kind: BusRequest['kind']; from: string; to: string; context?: string; arriveBy?: number };
+/** A bus between two stops, as the bus card shows it. `walkM`: from your position to `from` (the nearest stop). */
+export type BusPlan = {
+  kind: BusRequest['kind'];
+  from: string;
+  to: string;
+  context?: string;
+  arriveBy?: number;
+  walkM?: number;
+};
 
 export type NowView =
   /** Class in progress. */
@@ -376,7 +384,8 @@ function locatedPlan(day: Day, campusOf: CampusOf, prefs: BusPrefs, place: Place
       view: { kind: 'bus' },
       mode: 'waiting',
       bus,
-      restoChips: meal ? [SITE_RESTO[nearestSite(place)]] : [],
+      // On the other campus: eat here before leaving or there after arriving. Elsewhere: the nearest one.
+      restoChips: !meal ? [] : place.site ? RESTOS.map((r) => r.id) : [SITE_RESTO[nearestSite(place)]],
     });
   }
 
@@ -424,6 +433,6 @@ export function resolveBus(req: BusRequest, tt: Timetable | null, homeStop: stri
   if (req.origin.kind === 'stop') return { kind, from: req.origin.name, to: req.to, context, arriveBy };
   if (!tt) return undefined;
   const near = nearestStopServing(tt, req.origin.coords, req.targets, MAX_WALK_M);
-  if (near) return { kind, from: near.from, to: near.to, context, arriveBy };
+  if (near) return { kind, from: near.from, to: near.to, context, arriveBy, walkM: Math.round(near.distance) };
   return homeStop && !samePlace(homeStop, req.to) ? { kind, from: homeStop, to: req.to, context, arriveBy } : null;
 }

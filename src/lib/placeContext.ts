@@ -13,6 +13,9 @@ import { getPref, setPref } from './prefs';
 import { createStore } from './store';
 import { useNow } from './useLive';
 
+/** The feature's name in the app, as a brand: never translated. */
+export const LOCATION_CONTEXT_NAME = 'Dynamic Location Context';
+
 export type Site = 'centre' | 'agroparc';
 export const SITES: readonly Site[] = ['centre', 'agroparc'];
 

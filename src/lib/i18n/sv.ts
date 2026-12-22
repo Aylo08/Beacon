@@ -316,7 +316,7 @@ export const sv: Record<TranslationKey, string> = {
   'onboarding.prefsBody': 'Ställ in Beacon som du vill. Allt kan ändras senare i inställningarna.',
   'onboarding.locationTitle': 'Plats',
   'onboarding.locationBody':
-    'Används när du trycker på ”Hitta mig” i Buss-widgeten, för att välja närmaste hållplats, och, om du slår på alternativet nedan, för att anpassa Hem efter var du är. Din plats sparas eller skickas aldrig.',
+    'Används när du trycker på ”Hitta mig” i Buss-widgeten, för att välja närmaste hållplats, och, om du slår på {name} nedan, för att anpassa Hem efter var du är. Din plats sparas eller skickas aldrig.',
   'onboarding.locationAllow': 'Tillåt plats',
   'onboarding.locationGranted': 'Plats tillåten',
   'onboarding.locationDenied': 'Plats nekad. Du kan aktivera den i telefonens inställningar.',
@@ -424,9 +424,9 @@ export const sv: Record<TranslationKey, string> = {
   'now.placeA11y': 'Anpassat efter din plats: {place}',
   'now.noStopNearby': 'Ingen hållplats i närheten med buss till det här campuset',
   'now.library': 'Biblioteket {name}',
+  'now.busFrom': 'Från {stop} · {distance} m promenad',
   'settings.location': 'Plats',
-  'settings.locationContext': 'Anpassa Hem efter var jag är',
-  'settings.locationContextHint':
-    'Överst på Hem tas hänsyn till var du är: på campus salen för nästa lektion i stället för bussen; någon annanstans bussen från din hållplats eller den närmaste; vid lunch den närmaste studentrestaurangen. Din plats läses av varje minut medan Hem visas och sparas eller skickas aldrig.',
+  'settings.locationContext': 'Använd {name}',
+  'settings.locationContextHint': 'Hem anpassas efter var du är. Din plats sparas eller skickas aldrig.',
   'settings.locationContextDenied': 'Platsåtkomst nekad: tillåt den för Beacon i telefonens inställningar.',
 };

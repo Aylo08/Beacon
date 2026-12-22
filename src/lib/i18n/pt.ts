@@ -318,7 +318,7 @@ export const pt: Record<TranslationKey, string> = {
   'onboarding.prefsBody': 'Configura o Beacon a teu gosto. Tudo pode ser alterado mais tarde nas definições.',
   'onboarding.locationTitle': 'Localização',
   'onboarding.locationBody':
-    'Usada quando tocas em «Localizar-me» no widget Autocarro, para escolher a paragem mais próxima, e, se ativares a opção abaixo, para adaptar o Início ao sítio onde estás. A tua localização nunca é guardada nem enviada.',
+    'Usada quando tocas em «Localizar-me» no widget Autocarro, para escolher a paragem mais próxima, e, se ativares o {name} abaixo, para adaptar o Início ao sítio onde estás. A tua localização nunca é guardada nem enviada.',
   'onboarding.locationAllow': 'Permitir a localização',
   'onboarding.locationGranted': 'Localização permitida',
   'onboarding.locationDenied': 'Localização recusada. Podes ativá-la nas definições do telemóvel.',
@@ -429,9 +429,9 @@ export const pt: Record<TranslationKey, string> = {
   'now.placeA11y': 'Adaptado à tua localização: {place}',
   'now.noStopNearby': 'Nenhuma paragem perto com autocarro para este campus',
   'now.library': 'Biblioteca {name}',
+  'now.busFrom': 'De {stop} · {distance} m a pé',
   'settings.location': 'Localização',
-  'settings.locationContext': 'Adaptar o Início à minha localização',
-  'settings.locationContextHint':
-    'O topo do Início tem em conta onde estás: no campus, a sala da próxima aula em vez do autocarro; noutro sítio, o autocarro a partir da tua paragem ou da mais próxima; à hora de almoço, a cantina universitária mais próxima. A localização é lida a cada minuto enquanto o Início está aberto e nunca é guardada nem enviada.',
+  'settings.locationContext': 'Usar o {name}',
+  'settings.locationContextHint': 'O Início adapta-se ao sítio onde estás. A tua localização nunca é guardada nem enviada.',
   'settings.locationContextDenied': 'Localização recusada: permite-a para o Beacon nas definições do telemóvel.',
 };

@@ -33,7 +33,7 @@ function load() {
   return mod.LocationContextSettings;
 }
 
-const toggle = () => screen.getByRole('switch', { name: t('settings.locationContext') });
+const toggle = () => screen.getByRole('switch', { name: t('settings.locationContext', { name: 'Dynamic Location Context' }) });
 
 test('turning it on asks for the location permission', async () => {
   const LocationContextSettings = load();

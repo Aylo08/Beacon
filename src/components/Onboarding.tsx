@@ -16,6 +16,7 @@ import { t } from '../lib/i18n';
 import { DEMO_TOKEN } from '../lib/demo';
 import { linkDemoIzly, useIzlyLinked } from '../lib/izly';
 import { completeOnboarding } from '../lib/onboarding';
+import { LOCATION_CONTEXT_NAME } from '../lib/placeContext';
 import { useSession } from '../lib/sessionContext';
 import { BRAND, makeStyles, useAppTheme } from '../lib/theme';
 import { BusSettings } from './BusSettings';
@@ -164,7 +165,7 @@ function PrefsStep({ onBack }: { onBack: () => void }) {
       </Card>
 
       <Card title={t('onboarding.locationTitle')}>
-        <Text style={styles.hint}>{t('onboarding.locationBody')}</Text>
+        <Text style={styles.hint}>{t('onboarding.locationBody', { name: LOCATION_CONTEXT_NAME })}</Text>
         {permission === 'granted' ? (
           <View style={styles.done}>
             <Icon name="check-line" size={18} color={colors.freeText} />

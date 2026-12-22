@@ -249,6 +249,13 @@ describe('with the place', () => {
     expect(p).toMatchObject({ view: { kind: 'bus' }, restoChips: [RESTO_AGROPARC], located: true });
   });
 
+  it('meal time on the other campus before a class: the bus and both restaurants (here or there)', () => {
+    const p = plan(at(12), onCampus('centre'), {
+      events: [ev(at(8), at(10), 'Droit', ROOM_CENTRE), ev(at(14), at(16), 'Réseaux', ROOM_CERI)],
+    });
+    expect(p).toMatchObject({ view: { kind: 'bus' }, bus: { kind: 'travel' }, restoChips: RESTOS.map((r) => r.id) });
+  });
+
   it('after the last class: off campus, no bus home; on the other campus, the bus home from there', () => {
     const events = [ev(at(16), at(18), 'Réseaux', ROOM_CERI)];
     expect(plan(at(19), offCampus(false), { events })).toMatchObject({ view: { kind: 'night' }, bus: null, located: true });
@@ -325,10 +332,14 @@ describe('resolveBus', () => {
 
   it('from a position: the nearest stop with a bus there, within walking distance, else the home stop', () => {
     expect(resolveBus(req(COORDS), null, 'Home')).toBeUndefined(); // timetable loading
-    expect(resolveBus(req(COORDS), tt, 'Home')).toMatchObject({ from: 'Gare', to: 'Université' });
+    const near = resolveBus(req(COORDS), tt, 'Home');
+    expect(near).toMatchObject({ from: 'Gare', to: 'Université' });
+    expect(near?.walkM).toBeGreaterThan(0); // the walk to it is shown (not for a stop you already know)
+    expect(near?.walkM).toBeLessThan(MAX_WALK_M);
     const nowhere: [number, number] = [44.2, 5]; // > MAX_WALK_M from every stop
     expect(MAX_WALK_M).toBeLessThan(20_000);
-    expect(resolveBus(req(nowhere), tt, 'Home')).toMatchObject({ from: 'Home', to: 'Université' });
+    expect(resolveBus(req(nowhere), tt, 'Home')).toEqual(expect.objectContaining({ from: 'Home', to: 'Université' }));
+    expect(resolveBus(req(nowhere), tt, 'Home')?.walkM).toBeUndefined();
     expect(resolveBus(req(nowhere), tt, null)).toBeNull();
   });
 });

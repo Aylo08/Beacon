@@ -106,7 +106,14 @@ export function NowBar({ focused, insets }: { focused: boolean; insets: EdgeInse
   const busBlock = plan.bus && (
     <>
       {bus ? (
-        <BusCard plan={bus} timetable={timetable} error={busError} rt={rt} now={now} />
+        <>
+          <BusCard plan={bus} timetable={timetable} error={busError} rt={rt} now={now} />
+          {bus.walkM != null && (
+            <Text style={styles.detail} numberOfLines={1}>
+              {t('now.busFrom', { stop: bus.from, distance: bus.walkM })}
+            </Text>
+          )}
+        </>
       ) : bus === undefined && !busError ? (
         <ActivityIndicator color={colors.onAccent} style={styles.spinner} />
       ) : (
@@ -303,9 +310,7 @@ function PlaceTag({ place }: { place: Place }) {
   return (
     <View style={styles.placeTag} accessible accessibilityLabel={t('now.placeA11y', { place: label })}>
       <Icon name="focus-3-line" size={12} color={colors.onAccent} />
-      <Text style={styles.placeText} numberOfLines={1}>
-        {label}
-      </Text>
+      <Text style={styles.placeText}>{label}</Text>
     </View>
   );
 }
@@ -512,8 +517,8 @@ function BusCard({
     <View style={styles.bus}>
       <View style={styles.row}>
         <Icon name="bus-line" size={16} color={colors.onAccent} />
-        <Text style={styles.route} numberOfLines={1}>
-          {plan.from} → {plan.to}
+        <Text style={styles.route} numberOfLines={1} accessibilityLabel={`${plan.from} → ${plan.to}`}>
+          → {plan.to}
         </Text>
         {d ? (
           <View style={styles.busNext}>
@@ -621,13 +626,13 @@ const useStyles = makeStyles((c) => ({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    flexShrink: 1,
+    flexShrink: 0,
     backgroundColor: 'rgba(255,255,255,0.15)',
     borderRadius: 999,
     paddingHorizontal: 8,
     paddingVertical: 2,
   },
-  placeText: { fontSize: 11, fontWeight: '700', color: c.onAccent, opacity: 0.9, flexShrink: 1 },
+  placeText: { fontSize: 11, fontWeight: '700', color: c.onAccent, opacity: 0.9 },
   libraryLine: { marginTop: 6, gap: 6 },
   flex1: { flex: 1 },
   content: { gap: 3 },

@@ -344,7 +344,7 @@ export const en: Record<TranslationKey, string> = {
   'onboarding.prefsBody': 'Set Beacon up the way you like. Everything can be changed later in Settings.',
   'onboarding.locationTitle': 'Location',
   'onboarding.locationBody':
-    'Used when you tap “Locate me” in the Bus widget, to pick the nearest stop, and, if you turn on the option below, to adapt Home to where you are. Your location is never stored or sent.',
+    'Used when you tap “Locate me” in the Bus widget, to pick the nearest stop, and, if you turn on {name} below, to adapt Home to where you are. Your location is never stored or sent.',
   'onboarding.locationAllow': 'Allow location',
   'onboarding.locationGranted': 'Location allowed',
   'onboarding.locationDenied': 'Location denied. You can turn it on in the phone’s Settings.',
@@ -452,9 +452,9 @@ export const en: Record<TranslationKey, string> = {
   'now.placeA11y': 'Shown for where you are: {place}',
   'now.noStopNearby': 'No stop nearby with a bus to this campus',
   'now.library': '{name} library',
+  'now.busFrom': 'From {stop} · {distance} m walk',
   'settings.location': 'Location',
-  'settings.locationContext': 'Adapt Home to where I am',
-  'settings.locationContextHint':
-    'The top of Home takes into account where you are: on campus, the room of your next class rather than the bus; elsewhere, the bus from your stop or the nearest one; at lunchtime, the nearest university restaurant. Your location is read every minute while Home is shown, never stored or sent.',
+  'settings.locationContext': 'Use {name}',
+  'settings.locationContextHint': 'Home adapts to where you are. Your location is never stored or sent.',
   'settings.locationContextDenied': 'Location is blocked: allow it for Beacon in the phone settings.',
 };
