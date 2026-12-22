@@ -9,6 +9,7 @@ import { Linking } from 'react-native';
 import type { ShouldStartLoadRequest, WebViewMessageEvent } from 'react-native-webview/lib/WebViewTypes';
 import { hostOf } from './http';
 import { isMockUrl } from './mockApi';
+import { randomHex } from './random';
 
 /**
  * `onShouldStartLoadWithRequest` helper: true for https pages on `hosts` (and for
@@ -27,13 +28,7 @@ export function allowOnly(req: ShouldStartLoadRequest, hosts: readonly string[])
 }
 
 /** A random per-WebView secret for `postScript` / `trustedMessage` (keep it with `useState(newMessageNonce)`). */
-export function newMessageNonce(): string {
-  const bytes = new Uint8Array(16);
-  const c = (globalThis as { crypto?: { getRandomValues?: (a: Uint8Array) => Uint8Array } }).crypto;
-  if (c?.getRandomValues) c.getRandomValues(bytes);
-  else for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
-  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
-}
+export const newMessageNonce = (): string => randomHex(16);
 
 /** Source of a JS function `(message) => void` posting `message` (an object) to the app, signed with `nonce`. */
 export const postScript = (nonce: string) =>

@@ -1,5 +1,7 @@
 import { Linking } from 'react-native';
 import type { ShouldStartLoadRequest, WebViewMessageEvent } from 'react-native-webview/lib/WebViewTypes';
+import { getRandomValues } from 'expo-crypto';
+import { likeHermes } from '../../../tests/helpers';
 import { allowOnly, newMessageNonce, postScript, trustedMessage } from '../webview';
 
 const HOSTS = ['cas.univ-avignon.fr'];
@@ -42,6 +44,16 @@ describe('message nonce', () => {
     const a = newMessageNonce();
     expect(a).toMatch(/^[0-9a-f]{32}$/);
     expect(newMessageNonce()).not.toBe(a);
+  });
+
+  it('comes from the OS random source, also where crypto.getRandomValues is missing (Hermes)', () => {
+    const restore = likeHermes();
+    try {
+      expect(newMessageNonce()).toMatch(/^[0-9a-f]{32}$/);
+      expect(getRandomValues).toHaveBeenCalledTimes(1);
+    } finally {
+      restore();
+    }
   });
 
   it('postScript signs messages with the nonce', () => {

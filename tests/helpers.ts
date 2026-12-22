@@ -63,3 +63,18 @@ export function freshModule<T>(load: () => T, { platform }: { platform?: 'ios' |
   });
   return mod;
 }
+
+/**
+ * Like the app's runtime: Hermes has no `crypto.getRandomValues` (Jest runs on Node, which has one), and
+ * Math.random must never be used for secrets, so it throws here.
+ */
+export function likeHermes(): () => void {
+  const crypto = Object.getOwnPropertyDescriptor(globalThis, 'crypto');
+  Object.defineProperty(globalThis, 'crypto', { value: undefined, configurable: true, writable: true });
+  jest.spyOn(Math, 'random').mockImplementation(() => {
+    throw new Error('Math.random used for a secret');
+  });
+  return () => {
+    if (crypto) Object.defineProperty(globalThis, 'crypto', crypto);
+  };
+}

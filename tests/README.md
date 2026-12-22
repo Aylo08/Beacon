@@ -21,7 +21,10 @@ Jest (`jest-expo` preset) + React Native Testing Library: `npm test`, `npm run t
 - Native wrappers get in-memory mocks (`jest.config.js` → `tests/mocks/`): keychain (`__store` from
   `expo-secure-store`), files (`__files` / `__dirs` from `expo-file-system`), `expo/fetch` → global fetch,
   `expo-notifications` (`scheduled` lists the scheduled notifications), `expo-network` (`__emit(state)` plays a
-  connectivity change). They are reset before each test.
+  connectivity change), `expo-crypto` (`getRandomValues` from Node's Web Crypto, a `jest.fn`). They are reset
+  before each test.
+- Secrets (nonces, IDs): `likeHermes()` hides `crypto.getRandomValues` and makes `Math.random` throw, like the app's
+  runtime should be treated; call the function it returns to undo.
 - Network: `mockFetch(handler)` from `tests/helpers.ts`. Never make a real request (university servers included).
 - Modules that keep state (caches, "already loaded"): load a fresh copy with `freshModule(() => require(…))`
   (option `platform: 'android'`), and call `mockFetch` after it. `flush()` lets async work run.

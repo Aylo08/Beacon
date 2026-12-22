@@ -231,6 +231,8 @@ anonymous statistics, static content and timetable change pushes (`edtPush.ts` a
   Keep values small; larger caches go to files in `Paths.document`. Preferences: `src/lib/prefs.ts`.
   `setItem` records every key in an index so the dev "Effacer toutes les données" button
   (`src/debug/wipe.ts`: keychain, files, cookies, server statistics, then reload → onboarding) finds them all.
+- **Random secrets and IDs** (nonces, install IDs): `randomHex()` from `src/lib/random.ts` (`expo-crypto`). Hermes has no
+  `crypto.getRandomValues` and `Math.random` is predictable: never use them for anything secret.
 - **Shared state outside React**: `createStore(initial)` from `src/lib/store.ts` (`useSyncExternalStore`).
 - **Polling** (live data: Crous, libraries, bus realtime): `createPoller(fetcher, ms)` from `src/lib/poller.ts`, one
   request per key for every component watching it, paused in the background. Keep intervals ≥ 30 s: every request
