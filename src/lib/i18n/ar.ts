@@ -328,6 +328,7 @@ export const ar: Record<TranslationKey, string> = {
   'pay.authPrompt': 'عرض رمز QR للدفع عبر Izly',
   'settings.payLock': 'التأكيد قبل الدفع',
   'settings.payLockHint': 'Face ID أو Touch ID أو البصمة أو رمز الجهاز قبل عرض رمز QR للدفع.',
+  'settings.payLockOffPrompt': 'إيقاف التأكيد قبل الدفع',
   'settings.about': 'حول التطبيق',
   'privacy.loadFailed': 'تعذّر تحميل سياسة الخصوصية. تحقّق من اتصالك وحاول مرة أخرى.',
   'privacy.offlineCopy': 'غير متصل: آخر نسخة تم تنزيلها.',

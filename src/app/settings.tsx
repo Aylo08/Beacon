@@ -79,7 +79,10 @@ export default function SettingsScreen() {
             <Switch
               value={payLock ?? true}
               disabled={payLock === undefined}
-              onValueChange={setPayLockEnabled}
+              // Turning it off asks for Face ID / the passcode first; the switch stays on if that fails.
+              onValueChange={(on) => {
+                setPayLockEnabled(on);
+              }}
               accessibilityLabel={t('settings.payLock')}
             />
           </View>

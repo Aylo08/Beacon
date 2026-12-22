@@ -357,6 +357,7 @@ export const en: Record<TranslationKey, string> = {
   'pay.authPrompt': 'Show the Izly payment QR code',
   'settings.payLock': 'Confirm before paying',
   'settings.payLockHint': 'Face ID, Touch ID, fingerprint or device passcode before showing the payment QR code.',
+  'settings.payLockOffPrompt': 'Turn off confirmation before paying',
   'settings.about': 'About',
   'privacy.loadFailed': 'Couldn’t load the privacy policy. Check your connection and try again.',
   'privacy.offlineCopy': 'Offline: last downloaded version.',

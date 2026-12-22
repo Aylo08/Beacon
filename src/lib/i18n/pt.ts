@@ -332,6 +332,7 @@ export const pt: Record<TranslationKey, string> = {
   'settings.payLock': 'Confirmar antes de pagar',
   'settings.payLockHint':
     'Face ID, Touch ID, impressão digital ou código do dispositivo antes de mostrar o código QR de pagamento.',
+  'settings.payLockOffPrompt': 'Desativar a confirmação antes de pagar',
   'settings.about': 'Sobre',
   'privacy.loadFailed': 'Não foi possível carregar a política de privacidade. Verifique a ligação e tente novamente.',
   'privacy.offlineCopy': 'Sem ligação: última versão transferida.',

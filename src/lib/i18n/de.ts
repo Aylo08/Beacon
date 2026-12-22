@@ -331,6 +331,7 @@ export const de: Record<TranslationKey, string> = {
   'pay.authPrompt': 'Izly-Zahlungs-QR-Code anzeigen',
   'settings.payLock': 'Vor dem Bezahlen bestätigen',
   'settings.payLockHint': 'Face ID, Touch ID, Fingerabdruck oder Gerätecode, bevor der Zahlungs-QR-Code angezeigt wird.',
+  'settings.payLockOffPrompt': 'Bestätigung vor dem Bezahlen ausschalten',
   'settings.about': 'Über Beacon',
   'privacy.loadFailed': 'Die Datenschutzerklärung konnte nicht geladen werden. Prüfe deine Verbindung und versuche es erneut.',
   'privacy.offlineCopy': 'Offline: zuletzt heruntergeladene Version.',

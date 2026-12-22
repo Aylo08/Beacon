@@ -360,6 +360,7 @@ export const fr = {
   'pay.authPrompt': 'Afficher le QR code de paiement Izly',
   'settings.payLock': 'Confirmer avant de payer',
   'settings.payLockHint': 'Face ID, Touch ID, empreinte ou code de l’appareil avant d’afficher le QR code de paiement.',
+  'settings.payLockOffPrompt': 'Désactiver la confirmation avant de payer',
   'settings.about': 'À propos',
   'privacy.loadFailed': 'Impossible de charger la politique de confidentialité. Vérifiez votre connexion et réessayez.',
   'privacy.offlineCopy': 'Hors ligne : dernière version téléchargée.',

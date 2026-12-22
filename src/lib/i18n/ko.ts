@@ -328,6 +328,7 @@ export const ko: Record<TranslationKey, string> = {
   'pay.authPrompt': 'Izly 결제 QR 코드 표시',
   'settings.payLock': '결제 전에 확인',
   'settings.payLockHint': '결제 QR 코드를 표시하기 전에 Face ID, Touch ID, 지문 또는 기기 암호로 확인합니다.',
+  'settings.payLockOffPrompt': '결제 전 확인 끄기',
   'settings.about': '정보',
   'privacy.loadFailed': '개인정보 처리방침을 불러올 수 없습니다. 연결을 확인하고 다시 시도하세요.',
   'privacy.offlineCopy': '오프라인: 마지막으로 다운로드한 버전입니다.',

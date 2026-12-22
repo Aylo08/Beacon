@@ -329,6 +329,7 @@ export const sv: Record<TranslationKey, string> = {
   'pay.authPrompt': 'Visa Izlys QR-kod för betalning',
   'settings.payLock': 'Bekräfta innan du betalar',
   'settings.payLockHint': 'Face ID, Touch ID, fingeravtryck eller enhetens lösenkod innan QR-koden för betalning visas.',
+  'settings.payLockOffPrompt': 'Stäng av bekräftelse före betalning',
   'settings.about': 'Om Beacon',
   'privacy.loadFailed': 'Det gick inte att läsa in integritetspolicyn. Kontrollera anslutningen och försök igen.',
   'privacy.offlineCopy': 'Offline: senast hämtade version.',
