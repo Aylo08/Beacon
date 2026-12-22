@@ -333,6 +333,7 @@ export const grc: Record<TranslationKey, string> = {
   'pay.authPrompt': 'Τὸ σημεῖον QR τῆς Izly πληρωμῆς δεῖξον',
   'settings.payLock': 'Πρὸ τῆς πληρωμῆς βεβαίωσον',
   'settings.payLockHint': 'Face ID, Touch ID, δακτύλου ἴχνος ἢ σύνθημα τῆς συσκευῆς πρὶν δειχθῆναι τὸ σημεῖον QR τῆς πληρωμῆς.',
+  'settings.payLockOffPrompt': 'Τὴν πρὸ τῆς πληρωμῆς βεβαίωσιν παῦσον',
   'settings.about': 'Περὶ τῆς ἐφαρμογῆς',
   'privacy.loadFailed': 'Οὐκ ἐδυνήθη ὁ περὶ τοῦ ἀπορρήτου λόγος φορτωθῆναι. Σκόπει τὴν σύνδεσιν καὶ αὖθις πείρασον.',
   'privacy.offlineCopy': 'Ἄνευ συνδέσεως· ἡ ὑστάτη καταχθεῖσα ἔκδοσις.',

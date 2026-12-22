@@ -332,6 +332,7 @@ export const fi: Record<TranslationKey, string> = {
   'pay.authPrompt': 'Näytä Izly-maksun QR-koodi',
   'settings.payLock': 'Vahvista ennen maksamista',
   'settings.payLockHint': 'Face ID, Touch ID, sormenjälki tai laitteen pääsykoodi ennen maksun QR-koodin näyttämistä.',
+  'settings.payLockOffPrompt': 'Poista vahvistus ennen maksamista käytöstä',
   'settings.about': 'Tietoja',
   'privacy.loadFailed': 'Tietosuojakäytäntöä ei voitu ladata. Tarkista yhteys ja yritä uudelleen.',
   'privacy.offlineCopy': 'Ei yhteyttä: viimeksi ladattu versio.',

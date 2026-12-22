@@ -333,6 +333,7 @@ export const la: Record<TranslationKey, string> = {
   'settings.payLock': 'Ante solutionem confirma',
   'settings.payLockHint':
     'Face ID, Touch ID, vestigium digiti aut tessera instrumenti priusquam signum QR solutionis ostenditur.',
+  'settings.payLockOffPrompt': 'Confirmationem ante solutionem remove',
   'settings.about': 'De applicatione',
   'privacy.loadFailed': 'Ratio secreti servandi onerari non potuit. Conexionem inspice et iterum conare.',
   'privacy.offlineCopy': 'Sine conexione: ultima versio deducta.',

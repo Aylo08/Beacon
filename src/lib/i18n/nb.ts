@@ -330,6 +330,7 @@ export const nb: Record<TranslationKey, string> = {
   'pay.authPrompt': 'Vis Izly-QR-koden for betaling',
   'settings.payLock': 'Bekreft før du betaler',
   'settings.payLockHint': 'Face ID, Touch ID, fingeravtrykk eller enhetens kode før QR-koden for betaling vises.',
+  'settings.payLockOffPrompt': 'Slå av bekreftelse før betaling',
   'settings.about': 'Om Beacon',
   'privacy.loadFailed': 'Kunne ikke laste inn personvernerklæringen. Sjekk tilkoblingen og prøv igjen.',
   'privacy.offlineCopy': 'Frakoblet: sist nedlastede versjon.',

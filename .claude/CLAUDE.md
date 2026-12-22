@@ -54,8 +54,10 @@ Never answer from memory.
 `.github/workflows/android-release.yml` runs on every push to `main` (and manually): a `checks` job
 (`checks.yml`) next to the build; the `release` job needs both, so failing checks → the APK is still built
 (run artifact `apk`) but there's no release and no Discord post. Build: `npm ci` →
-`expo prebuild -p android --clean` → `./gradlew assembleRelease` (arm64-v8a + armeabi-v7a) → signed with
-the release keystore from repo secrets → GitHub release with `Beacon-<tag>.apk`.
+`expo prebuild -p android --clean` → `./gradlew assembleRelease` (arm64-v8a + armeabi-v7a) → `sign` job: signed with
+the release keystore from repo secrets → `release` job: GitHub release with `Beacon-<tag>.apk`. Least privilege:
+the workflow token is read-only and not kept by `checkout`; only `release` gets `contents: write`, and only `sign`
+(no checkout, no dependencies) gets the keystore secrets. Keep it that way: `build` runs third-party code.
 
 - Tag = `v<expo.version in app.json>` (or `v<version>-build.<run>` if the tag already exists): **bump
   `expo.version` before merging a new version into `main`**.
@@ -83,7 +85,7 @@ the release keystore from repo secrets → GitHub release with `Beacon-<tag>.apk
   (manual) builds an x86 + x86_64 APK as the run artifact `apk-x86`, debug-signed, never released.
 - **Android auto-update** (`src/lib/appUpdate.ts`): once a day the app reads GitHub's latest release
   (`api.github.com/repos/GeoffreyGx/Beacon/releases/latest`), compares the `versionCode N` in the notes
-  with its own, downloads the `.apk` asset, checks GitHub's SHA-256 digest and opens the Android installer
+  with its own, downloads the `.apk` asset, checks GitHub's SHA-256 digest (a release without one is ignored) and opens the Android installer
   (`REQUEST_INSTALL_PACKAGES` in `app.json`). Keep that notes line and the APK asset; don't mark
   releases as prerelease. Off in dev builds; switch + manual check in Réglages → Mises à jour.
 
@@ -203,7 +205,9 @@ anonymous statistics, static content and timetable change pushes (`edtPush.ts` a
   installs unused for 400 days or 25 months old; no other use, no third party. Breaking one of these means
   asking for consent instead. Changing the payload means changing `onboarding.privacyAnalytics`
   and `settings.analyticsHint` in every language.
-- `src/lib/content.ts`: manifest + file cache (`/v1/content/manifest.json`), synced by `alerts.ts`.
+- `src/lib/content.ts`: manifest + file cache (`/v1/content/manifest.json`), synced by `alerts.ts`. Files are only
+  downloaded from the server (a `url` on another origin → `/v1/content/files/<name>`, so keep that route) and kept
+  only when their size and SHA-256 match the manifest.
   The onboarding privacy text says Beacon downloads announcements and sends nothing about the user:
   keep it true if content ever sends more than the request itself.
 - `src/lib/alerts.ts`: every manifest file named `alert-*.json` is a home-screen alert
@@ -231,6 +235,8 @@ anonymous statistics, static content and timetable change pushes (`edtPush.ts` a
   Keep values small; larger caches go to files in `Paths.document`. Preferences: `src/lib/prefs.ts`.
   `setItem` records every key in an index so the dev "Effacer toutes les données" button
   (`src/debug/wipe.ts`: keychain, files, cookies, server statistics, then reload → onboarding) finds them all.
+- **Random secrets and IDs** (nonces, install IDs): `randomHex()` from `src/lib/random.ts` (`expo-crypto`). Hermes has no
+  `crypto.getRandomValues` and `Math.random` is predictable: never use them for anything secret.
 - **Shared state outside React**: `createStore(initial)` from `src/lib/store.ts` (`useSyncExternalStore`).
 - **Polling** (live data: Crous, libraries, bus realtime): `createPoller(fetcher, ms)` from `src/lib/poller.ts`, one
   request per key for every component watching it, paused in the background. Keep intervals ≥ 30 s: every request
@@ -238,7 +244,7 @@ anonymous statistics, static content and timetable change pushes (`edtPush.ts` a
   focus, never a bare `setInterval`.
 - **Theme**: `makeStyles((c) => ({…}))` from `src/lib/theme.tsx` → `useStyles()`; colours come from the
   palette (light / OLED dark), never hard-coded per screen.
-- **WebViews** (login, student card, Izly) must use `allowOnly(req, HOSTS)` in `onShouldStartLoadWithRequest`
+- **WebViews** (login, student card, Izly) must set `originWhitelist={ORIGIN_WHITELIST}` and use `allowOnly(req, HOSTS)` in `onShouldStartLoadWithRequest`
   and `trustedMessage(e, [host])` for messages (`src/lib/webview.ts`).
 - **Widgets**: add a component in `src/widgets/`, register it in `registry.ts` (`title()` /
   `description()` are functions returning `t(...)`).

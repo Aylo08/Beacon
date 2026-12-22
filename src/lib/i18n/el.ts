@@ -332,6 +332,7 @@ export const el: Record<TranslationKey, string> = {
   'pay.authPrompt': 'Εμφάνιση του κωδικού QR πληρωμής Izly',
   'settings.payLock': 'Επιβεβαίωση πριν από την πληρωμή',
   'settings.payLockHint': 'Face ID, Touch ID, δακτυλικό αποτύπωμα ή κωδικός της συσκευής πριν εμφανιστεί ο κωδικός QR πληρωμής.',
+  'settings.payLockOffPrompt': 'Απενεργοποίηση επιβεβαίωσης πριν από την πληρωμή',
   'settings.about': 'Σχετικά',
   'privacy.loadFailed': 'Δεν ήταν δυνατή η φόρτωση της πολιτικής απορρήτου. Ελέγξτε τη σύνδεσή σας και δοκιμάστε ξανά.',
   'privacy.offlineCopy': 'Εκτός σύνδεσης: τελευταία έκδοση που λήφθηκε.',

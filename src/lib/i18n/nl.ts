@@ -332,6 +332,7 @@ export const nl: Record<TranslationKey, string> = {
   'settings.payLock': 'Bevestigen voor het betalen',
   'settings.payLockHint':
     'Face ID, Touch ID, vingerafdruk of toegangscode van het apparaat voordat de betaal-QR-code wordt getoond.',
+  'settings.payLockOffPrompt': 'Bevestigen voor het betalen uitzetten',
   'settings.about': 'Over Beacon',
   'privacy.loadFailed': 'Het privacybeleid kon niet worden geladen. Controleer je verbinding en probeer het opnieuw.',
   'privacy.offlineCopy': 'Offline: laatst gedownloade versie.',

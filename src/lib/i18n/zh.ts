@@ -323,6 +323,7 @@ export const zh: Record<TranslationKey, string> = {
   'pay.authPrompt': '显示 Izly 付款二维码',
   'settings.payLock': '付款前确认',
   'settings.payLockHint': '显示付款二维码前，使用面容 ID、触控 ID、指纹或设备密码进行确认。',
+  'settings.payLockOffPrompt': '关闭付款前确认',
   'settings.about': '关于',
   'privacy.loadFailed': '无法加载隐私政策。请检查网络连接后重试。',
   'privacy.offlineCopy': '离线：显示上次下载的版本。',

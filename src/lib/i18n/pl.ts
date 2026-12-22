@@ -332,6 +332,7 @@ export const pl: Record<TranslationKey, string> = {
   'pay.authPrompt': 'Pokaż kod QR płatności Izly',
   'settings.payLock': 'Potwierdź przed płatnością',
   'settings.payLockHint': 'Face ID, Touch ID, odcisk palca lub kod urządzenia przed pokazaniem kodu QR płatności.',
+  'settings.payLockOffPrompt': 'Wyłącz potwierdzanie przed płatnością',
   'settings.about': 'O aplikacji',
   'privacy.loadFailed': 'Nie udało się wczytać polityki prywatności. Sprawdź połączenie i spróbuj ponownie.',
   'privacy.offlineCopy': 'Offline: ostatnio pobrana wersja.',
