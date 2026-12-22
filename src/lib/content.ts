@@ -5,7 +5,9 @@
 //   GET <file.url>                → the file (`?v=<sha256>`, cacheable forever)
 //
 // `syncContent()` polls the manifest with If-None-Match (304 when nothing changed), downloads only
-// the files whose sha256 differs from the cached copy and deletes the ones removed from the
+// the files whose sha256 differs from the cached copy (from the Beacon server only: a `url` on another
+// origin is replaced by the server's own /v1/content/files/<name>), keeps a download only when its size
+// and SHA-256 are the manifest's, and deletes the ones removed from the
 // manifest. Files live in Paths.document/content/, the cached manifest is written last, so an
 // interrupted sync is simply redone next time. Server unreachable, erroring, slow (timeouts) or
 // answering garbage: the sync gives up and the previous files and manifest stay in use. `meta` is free-form JSON (min app version,
@@ -15,13 +17,15 @@
 // keep it true.
 import { useEffect } from 'react';
 import { Directory, File, Paths } from 'expo-file-system';
-import { beaconApiAvailable, beaconRequest } from './beaconApi';
+import { beaconApiAvailable, beaconRequest, isBeaconUrl } from './beaconApi';
 import { createStore } from './store';
 
 /** Highest manifest `schema` this app understands. Newer manifests are ignored. */
 const SCHEMA = 1;
 /** Same rule as the server: also guarantees a file name can't escape the content folder. */
 const NAME_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/;
+/** A SHA-256 as the server writes it (hex): a file without one can't be checked, so it isn't downloaded. */
+const SHA256_RE = /^[0-9a-f]{64}$/i;
 
 export type ManifestFile = { url: string; sha256: string; size: number; contentType: string; updatedAt: string };
 export type Manifest = {
@@ -36,6 +40,12 @@ type Cached = { etag: string | null; manifest: Manifest };
 const dir = () => new Directory(Paths.document, 'content');
 const manifestFile = () => new File(Paths.document, 'content-manifest.json');
 const contentFile = (name: string) => new File(dir(), name);
+
+/** Where to download a manifest file: its `url` when it is on the Beacon server, else the server's own path for it. */
+function downloadUrl(name: string, entry: ManifestFile): string {
+  if (typeof entry.url === 'string' && isBeaconUrl(entry.url)) return entry.url;
+  return `/v1/content/files/${encodeURIComponent(name)}?v=${entry.sha256}`;
+}
 
 /** Manifest currently on disk (undefined until read, null if none). */
 const store = createStore<{ manifest: Manifest | null | undefined }>({ manifest: undefined });
@@ -97,14 +107,17 @@ async function doSync(): Promise<Manifest | null> {
 
     const folder = dir();
     if (!folder.exists) folder.create({ intermediates: true, idempotent: true });
-    const names = Object.keys(manifest.files).filter((n) => NAME_RE.test(n));
+    const names = Object.keys(manifest.files).filter((n) => {
+      const entry = manifest.files[n] as Partial<ManifestFile> | null;
+      return NAME_RE.test(n) && typeof entry?.sha256 === 'string' && SHA256_RE.test(entry.sha256);
+    });
 
     for (const name of names) {
       const entry = manifest.files[name];
       const local = contentFile(name);
       if (local.exists && cached?.manifest.files[name]?.sha256 === entry.sha256) continue;
       const bytes = await beaconRequest(
-        entry.url,
+        downloadUrl(name, entry),
         {},
         {
           timeoutMs: 30_000,
@@ -119,6 +132,11 @@ async function doSync(): Promise<Manifest | null> {
       // Write next to it, then rename: a reader never sees a half-written file.
       const part = new File(folder, `.${name}.part`);
       await part.write(bytes);
+      // Same size but other bytes (a proxy rewriting it, a corrupted copy): not the file the manifest lists.
+      if ((await part.digest('SHA-256')) !== entry.sha256.toLowerCase()) {
+        part.delete();
+        throw new Error(`content ${name}: sha256 mismatch`);
+      }
       await part.move(local, { overwrite: true });
     }
     // Drop files the server removed (and leftovers: `.part` files of an interrupted sync).

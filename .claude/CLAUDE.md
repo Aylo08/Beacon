@@ -203,7 +203,9 @@ anonymous statistics, static content and timetable change pushes (`edtPush.ts` a
   installs unused for 400 days or 25 months old; no other use, no third party. Breaking one of these means
   asking for consent instead. Changing the payload means changing `onboarding.privacyAnalytics`
   and `settings.analyticsHint` in every language.
-- `src/lib/content.ts`: manifest + file cache (`/v1/content/manifest.json`), synced by `alerts.ts`.
+- `src/lib/content.ts`: manifest + file cache (`/v1/content/manifest.json`), synced by `alerts.ts`. Files are only
+  downloaded from the server (a `url` on another origin → `/v1/content/files/<name>`, so keep that route) and kept
+  only when their size and SHA-256 match the manifest.
   The onboarding privacy text says Beacon downloads announcements and sends nothing about the user:
   keep it true if content ever sends more than the request itself.
 - `src/lib/alerts.ts`: every manifest file named `alert-*.json` is a home-screen alert
