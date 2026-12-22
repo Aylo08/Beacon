@@ -1,8 +1,12 @@
 # Builds a release APK on every push to main and publishes it as a GitHub release.
 #
-# - Jobs: `checks` (checks.yml: type check, lint, format, unit tests) and `build` run side by side; `release`
-#   needs both. If the checks fail, the APK is still built (kept as the run's `apk` artifact) but nothing is
-#   released, and discord-release.yml announces nothing, since this workflow fails.
+# - Jobs: `checks` (checks.yml: type check, lint, format, unit tests) and `build` run side by side, `sign` signs
+#   what `build` made, and `release` needs all three. If the checks fail, the APK is still built and signed (kept
+#   as the run's `apk` artifact) but nothing is released, and discord-release.yml announces nothing, since this
+#   workflow fails.
+# - Least privilege: `build` runs third-party code (npm packages, Expo prebuild, Gradle plugins), so it gets a
+#   read-only token that isn't left in .git/config, and never sees the signing key. Only `sign` (no checkout, no
+#   dependencies) reads the keystore secrets, and only `release` can write to the repo (tag + release).
 # - Tag: v<expo.version from app.json>. If that tag already exists (several merges without a
 #   version bump), the tag becomes v<version>-build.<run number>.
 # - Changelog: commit subjects since the previous release tag (whole history for the first one).
@@ -24,7 +28,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: android-release
@@ -47,6 +51,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0 # full history + tags for the changelog
+          persist-credentials: false # nothing later in this job may use the token
 
       - uses: actions/setup-node@v7
         with:
@@ -95,28 +100,6 @@ jobs:
           EXPO_PUBLIC_BEACON_API_URL: ${{ vars.BEACON_API_URL }}
         run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
 
-      - name: Sign APK
-        env:
-          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-          TAG: ${{ steps.version.outputs.tag }}
-        run: |
-          APK="Beacon-$TAG.apk"
-          cp android/app/build/outputs/apk/release/app-release.apk "$APK"
-          if [ -n "$KEYSTORE_BASE64" ]; then
-            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
-            APKSIGNER=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner
-            "$APKSIGNER" sign --ks "$RUNNER_TEMP/release.jks" --ks-pass env:KEYSTORE_PASSWORD \
-              --ks-key-alias "$KEY_ALIAS" --key-pass env:KEY_PASSWORD "$APK"
-            "$APKSIGNER" verify "$APK"
-            rm "$RUNNER_TEMP/release.jks"
-          else
-            echo "::warning::No signing secrets: the APK is debug-signed."
-          fi
-          echo "APK=$APK" >> "$GITHUB_ENV"
-
       - name: Changelog
         env:
           VERSION: ${{ steps.version.outputs.version }}
@@ -138,6 +121,59 @@ jobs:
           } > notes.md
           cat notes.md
 
+      # At the workspace root, so the artifact has both files side by side.
+      - name: Collect the APK
+        run: cp android/app/build/outputs/apk/release/app-release.apk app-release.apk
+
+      - name: Keep the APK (not signed with the release key yet) and notes for the sign job
+        uses: actions/upload-artifact@v7
+        with:
+          name: apk-unsigned
+          path: |
+            app-release.apk
+            notes.md
+          if-no-files-found: error
+          retention-days: 1
+
+  # Signs the APK with the release key. No checkout and no dependencies: only GitHub's own actions and the
+  # runner's apksigner (Android SDK of the ubuntu image) run next to the keystore.
+  sign:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions: {}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: apk-unsigned
+
+      - uses: actions/setup-java@v6 # apksigner is a Java program
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Sign APK
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          TAG: ${{ needs.build.outputs.tag }}
+        run: |
+          APK="Beacon-$TAG.apk"
+          mv app-release.apk "$APK"
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            APKSIGNER=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner
+            "$APKSIGNER" sign --ks "$RUNNER_TEMP/release.jks" --ks-pass env:KEYSTORE_PASSWORD \
+              --ks-key-alias "$KEY_ALIAS" --key-pass env:KEY_PASSWORD "$APK"
+            "$APKSIGNER" verify "$APK"
+            rm "$RUNNER_TEMP/release.jks"
+          else
+            echo "::warning::No signing secrets: the APK is debug-signed."
+          fi
+          echo "APK=$APK" >> "$GITHUB_ENV"
+
       - name: Keep the APK and notes for the release job
         uses: actions/upload-artifact@v7
         with:
@@ -149,9 +185,12 @@ jobs:
           retention-days: 30
 
   release:
-    needs: [checks, build]
+    needs: [checks, build, sign]
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # The only job that can write to the repo: it creates the tag and the release.
+    permissions:
+      contents: write
     steps:
       - uses: actions/download-artifact@v8
         with:

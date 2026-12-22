@@ -54,8 +54,10 @@ Never answer from memory.
 `.github/workflows/android-release.yml` runs on every push to `main` (and manually): a `checks` job
 (`checks.yml`) next to the build; the `release` job needs both, so failing checks → the APK is still built
 (run artifact `apk`) but there's no release and no Discord post. Build: `npm ci` →
-`expo prebuild -p android --clean` → `./gradlew assembleRelease` (arm64-v8a + armeabi-v7a) → signed with
-the release keystore from repo secrets → GitHub release with `Beacon-<tag>.apk`.
+`expo prebuild -p android --clean` → `./gradlew assembleRelease` (arm64-v8a + armeabi-v7a) → `sign` job: signed with
+the release keystore from repo secrets → `release` job: GitHub release with `Beacon-<tag>.apk`. Least privilege:
+the workflow token is read-only and not kept by `checkout`; only `release` gets `contents: write`, and only `sign`
+(no checkout, no dependencies) gets the keystore secrets. Keep it that way: `build` runs third-party code.
 
 - Tag = `v<expo.version in app.json>` (or `v<version>-build.<run>` if the tag already exists): **bump
   `expo.version` before merging a new version into `main`**.
