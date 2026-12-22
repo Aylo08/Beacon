@@ -83,7 +83,7 @@ the release keystore from repo secrets → GitHub release with `Beacon-<tag>.apk
   (manual) builds an x86 + x86_64 APK as the run artifact `apk-x86`, debug-signed, never released.
 - **Android auto-update** (`src/lib/appUpdate.ts`): once a day the app reads GitHub's latest release
   (`api.github.com/repos/GeoffreyGx/Beacon/releases/latest`), compares the `versionCode N` in the notes
-  with its own, downloads the `.apk` asset, checks GitHub's SHA-256 digest and opens the Android installer
+  with its own, downloads the `.apk` asset, checks GitHub's SHA-256 digest (a release without one is ignored) and opens the Android installer
   (`REQUEST_INSTALL_PACKAGES` in `app.json`). Keep that notes line and the APK asset; don't mark
   releases as prerelease. Off in dev builds; switch + manual check in Réglages → Mises à jour.
 

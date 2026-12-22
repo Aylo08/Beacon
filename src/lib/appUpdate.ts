@@ -6,7 +6,7 @@
 // and compares its versionCode, read from the release notes ("Android versionCode N"), with this
 // build's. A newer one → a banner at the top of the home screen (`UpdateBanner`) offers to download
 // the APK; once downloaded and checked against the
-// SHA-256 digest GitHub publishes for the asset, it's handed to the Android package installer
+// SHA-256 digest GitHub publishes for the asset (a release without one is ignored), it's handed to the Android package installer
 // (ACTION_VIEW through expo-file-system's FileProvider), which also checks that the APK is signed with
 // the same key as the installed app. The first time, Android asks the user to allow "Install unknown
 // apps" for Beacon (permission REQUEST_INSTALL_PACKAGES in app.json).
@@ -43,7 +43,7 @@ export type Release = {
   code: number;
   url: string; // APK download URL
   size: number; // bytes
-  sha256?: string;
+  sha256: string; // GitHub's digest of the APK (lowercase hex): the download must match it
   name: string; // APK file name
 };
 
@@ -108,7 +108,9 @@ async function fetchLatest(): Promise<Release | null> {
     if (!code || !apk?.browser_download_url || !apk.name) return null;
     // Only download from GitHub over HTTPS (the URL comes from the API response).
     if (!apk.browser_download_url.startsWith(`https://github.com/${REPO}/releases/download/`)) return null;
-    const sha256 = apk.digest?.startsWith('sha256:') ? apk.digest.slice(7).toLowerCase() : undefined;
+    // No SHA-256 from GitHub: the download couldn't be checked, so it isn't offered.
+    const sha256 = /^sha256:([0-9a-f]{64})$/i.exec(apk.digest ?? '')?.[1]?.toLowerCase();
+    if (!sha256) return null;
     return {
       version: (rel.tag_name ?? '').replace(/^v/, ''),
       code,
@@ -176,9 +178,10 @@ export async function installUpdate(release: Release) {
   try {
     const file = apkFile(release);
     const valid = async () =>
+      !!release.sha256 &&
       file.exists &&
       (!release.size || file.size === release.size) &&
-      (!release.sha256 || (await file.digest('SHA-256')) === release.sha256);
+      (await file.digest('SHA-256')) === release.sha256;
     if (!(await valid())) {
       clearDownloads(); // older APKs and partial downloads
       updatesDir().create({ intermediates: true, idempotent: true });
@@ -230,7 +233,7 @@ export async function debugShowUpdatePrompt() {
   } catch {
     // Offline: fake release below.
   }
-  release ??= { version: '99.0.0', code: 999_999, url: '', size: 50e6, name: 'Beacon-debug.apk' };
+  release ??= { version: '99.0.0', code: 999_999, url: '', size: 50e6, sha256: '', name: 'Beacon-debug.apk' };
   store.set({ status: { kind: 'available', release }, banner: true });
 }
 
