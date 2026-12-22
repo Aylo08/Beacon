@@ -73,10 +73,6 @@ export function classify(fix: Fix, home: [number, number] | null, previous: Plac
   return { at, coords: fix.coords, site, nearHome, distance };
 }
 
-/** The campus nearest to `place` (the one it is on, if any). */
-export const nearestSite = (place: Place): Site =>
-  place.site ?? (place.distance.centre <= place.distance.agroparc ? 'centre' : 'agroparc');
-
 // ---------- preference + current place ----------
 
 const PREF = 'now_location';

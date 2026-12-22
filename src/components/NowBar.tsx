@@ -232,6 +232,22 @@ export function NowBar({ focused, insets }: { focused: boolean; insets: EdgeInse
     );
   } else if (view.kind === 'bus') {
     content = busBlock;
+  } else if (view.kind === 'lunch' && !plan.restoId && plan.restoChips.length > 0) {
+    // Not on your class's campus: both restaurants, to pick one.
+    content = (
+      <>
+        <View style={styles.row}>
+          <Icon name="restaurant-line" size={14} color={colors.onAccent} />
+          <Text style={styles.kicker}>{t('now.resto')}</Text>
+        </View>
+        <View style={styles.restoRows}>
+          {plan.restoChips.map((id) => (
+            <LiveRestoRow key={id} id={id} active={focused} />
+          ))}
+        </View>
+        {compactNext}
+      </>
+    );
   } else if (view.kind === 'lunch') {
     const percent = attendance && attendancePercent(attendance);
     content = (
@@ -352,6 +368,32 @@ function LiveRestoChip({ id, active }: { id: string; active: boolean }) {
   const { attendance, error } = useAttendance(id, active);
   const label = RESTOS.find((r) => r.id === id)?.label ?? id;
   return <RestoChip label={label} attendance={attendance} failed={!!error} />;
+}
+
+/** A restaurant and its attendance on one line: "Agroparc   312 / 900 meals". */
+function LiveRestoRow({ id, active }: { id: string; active: boolean }) {
+  const styles = useStyles();
+  const { attendance, error } = useAttendance(id, active);
+  const label = RESTOS.find((r) => r.id === id)?.label ?? id;
+  return (
+    <View style={styles.row}>
+      <Text style={[styles.title, styles.flex1]} numberOfLines={1}>
+        {label}
+      </Text>
+      {attendance?.full && (
+        <View style={styles.pill}>
+          <Text style={styles.pillText}>{t('resto.full')}</Text>
+        </View>
+      )}
+      <Text style={styles.hours}>
+        {attendance
+          ? `${attendance.count}${attendance.capacity ? ` / ${attendance.capacity}` : ''} ${t('now.meals')}`
+          : error
+            ? '–'
+            : '…'}
+      </Text>
+    </View>
+  );
 }
 
 /** Pin + room, then the class hours: "📍 S2.05 · 14:00 – 15:30". */
@@ -680,6 +722,7 @@ const useStyles = makeStyles((c) => ({
   pillText: { color: '#fff', fontSize: 12, fontWeight: '700' },
   spinner: { alignSelf: 'flex-start', marginVertical: 6 },
   restos: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginTop: 10 },
+  restoRows: { gap: 6, marginTop: 8 },
   chip: {
     flexDirection: 'row',
     alignItems: 'center',

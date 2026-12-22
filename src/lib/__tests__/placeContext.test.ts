@@ -51,7 +51,7 @@ beforeEach(() => {
 });
 
 describe('classify', () => {
-  const { classify, nearestSite, CAMPUS_ENTER_M, CAMPUS_LEAVE_M, HOME_ENTER_M, HOME_LEAVE_M, MAX_ACCURACY_M } = load();
+  const { classify, CAMPUS_ENTER_M, CAMPUS_LEAVE_M, HOME_ENTER_M, HOME_LEAVE_M, MAX_ACCURACY_M } = load();
   const place = (
     coords: [number, number],
     previous = null as ReturnType<typeof classify>,
@@ -65,8 +65,6 @@ describe('classify', () => {
     const station = place([43.942, 4.805])!;
     expect(station.site).toBeNull();
     expect(station.distance.centre).toBeCloseTo(distanceM([43.942, 4.805], CENTRE), 0);
-    expect(nearestSite(station)).toBe('centre');
-    expect(nearestSite(place(north(AGROPARC, -2000))!)).toBe('agroparc');
   });
 
   it('is wider to leave a campus than to enter it', () => {

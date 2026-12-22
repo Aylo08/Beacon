@@ -16,11 +16,11 @@
 //  - class in progress, or starting soon, but you're not on its campus → that class and the bus to it;
 //  - on (or within a short walk of) the next class's campus → no bus, that class and its room in big, even
 //    hours ahead (and the campus library when the gap is long), or the campus restaurant at meal time;
-//  - on the other campus → the bus between campuses, even outside a travel slot (both restaurants under it at
-//    meal time: eat here before leaving or there after arriving);
+//  - on the other campus → the bus between campuses, even outside a travel slot;
 //  - off campus with a class later today → the bus to its campus, from the home stop within 500 m of it, else
 //    from the nearest stop with a line to that campus (resolved with the timetable: `resolveBus`);
-//  - meal time with no class left today → the restaurant nearest to you, wherever you are;
+//  - at meal time, only the next class's campus gets its own restaurant: everywhere else (off campus, the other
+//    campus, no class left today) both restaurants, under the bus or alone;
 //  - after the last class: off campus → no bus home; on a campus → the bus home from that campus;
 //  - a day off on a campus → its library under the greeting.
 import {
@@ -37,7 +37,7 @@ import { isRestoOpen, RESTO_AGROPARC, RESTO_CENTRE_VILLE, RESTOS, restoForCampus
 import type { RoomEvent } from './edt';
 import { normalizeSearch, titleField } from './events';
 import { LIBRARIES } from './libraries';
-import { nearestSite, type Place, type Site } from './placeContext';
+import type { Place, Site } from './placeContext';
 import { parisParts, weekday } from './time';
 
 /** How long before a class the bar switches to announcing it: first class / end of lunch… */
@@ -239,6 +239,8 @@ const stopBus = (kind: BusRequest['kind'], from: string, to: string, extra: Part
 });
 
 const SITE_RESTO: Record<Site, string> = { centre: RESTO_CENTRE_VILLE, agroparc: RESTO_AGROPARC };
+/** Both restaurants: wherever you aren't on your class's campus, eat at either. */
+const ALL_RESTOS = () => RESTOS.map((r) => r.id);
 const SITE_LIBRARY: Record<Site, string> = { centre: LIBRARIES[0].id, agroparc: LIBRARIES[1].id };
 
 /** What the bar shows: the timetable's plan, then the location's when it tells more. */
@@ -290,7 +292,7 @@ function basePlan(day: Day, campusOf: CampusOf, prefs: BusPrefs): NowPlan {
     classType: (current ?? soon)?.type,
     bus: mode === 'free' ? null : bus,
     restoId: lunch && lunchCampus !== undefined ? restoForCampus(lunchCampus) : null,
-    restoChips: busAndLunch ? RESTOS.map((r) => r.id) : [],
+    restoChips: busAndLunch ? ALL_RESTOS() : [],
     libraryId: null,
     needsHomeStop,
     compactNext: day.next ?? null,
@@ -384,14 +386,13 @@ function locatedPlan(day: Day, campusOf: CampusOf, prefs: BusPrefs, place: Place
       view: { kind: 'bus' },
       mode: 'waiting',
       bus,
-      // On the other campus: eat here before leaving or there after arriving. Elsewhere: the nearest one.
-      restoChips: !meal ? [] : place.site ? RESTOS.map((r) => r.id) : [SITE_RESTO[nearestSite(place)]],
+      restoChips: meal ? ALL_RESTOS() : [],
     });
   }
 
   // 3. No class left today.
   if (meal) {
-    return plan({ view: { kind: 'lunch' }, mode: 'lunch', restoId: SITE_RESTO[nearestSite(place)], compactNext: next ?? null });
+    return plan({ view: { kind: 'lunch' }, mode: 'lunch', restoChips: ALL_RESTOS(), compactNext: next ?? null });
   }
   if (base.view.kind === 'night') {
     if (!place.site) return { ...base, bus: null, needsHomeStop: false }; // already gone
@@ -414,7 +415,7 @@ function samePlan(a: NowPlan, b: NowPlan) {
       p.mode === 'class' ? p.classType : null,
       p.bus,
       k === 'lunch' ? p.restoId : null,
-      p.bus ? p.restoChips : [],
+      p.bus || k === 'lunch' ? p.restoChips : [],
       p.libraryId,
       k === 'night' || k === 'next' ? p.needsHomeStop : false,
       k === 'lunch' || (k === 'night' && !p.bus) ? p.compactNext : null,

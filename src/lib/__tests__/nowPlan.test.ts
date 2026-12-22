@@ -227,11 +227,11 @@ describe('with the place', () => {
     expect(p.view.kind).toBe('bus');
   });
 
-  it('meal time without a class: the nearest restaurant, wherever you are', () => {
-    const atHome = plan(at(12), offCampus(true, { centre: 2000, agroparc: 6000 }));
-    expect(atHome).toMatchObject({ view: { kind: 'lunch' }, mode: 'lunch', restoId: RESTO_CENTRE_VILLE, located: true });
-    expect(plan(at(12), offCampus(true, { centre: 6000, agroparc: 2000 })).restoId).toBe(RESTO_AGROPARC);
-    expect(plan(at(12), onCampus('agroparc')).restoId).toBe(RESTO_AGROPARC);
+  it('meal time without a class: both restaurants, wherever you are', () => {
+    const both = { view: { kind: 'lunch' }, mode: 'lunch', restoId: null, restoChips: RESTOS.map((r) => r.id), located: true };
+    expect(plan(at(12), offCampus(true, { centre: 2000, agroparc: 6000 }))).toMatchObject(both);
+    expect(plan(at(12), offCampus(false, { centre: 6000, agroparc: 2000 }))).toMatchObject(both);
+    expect(plan(at(12), onCampus('agroparc'))).toMatchObject(both); // no class there: no "right" campus
     // Weekend: closed (the campus library instead).
     expect(plan(at(12, 0, SATURDAY), onCampus('agroparc'))).toMatchObject({ view: { kind: 'free' }, restoId: null });
   });
@@ -242,11 +242,16 @@ describe('with the place', () => {
     expect(p.compactNext?.subject).toBe('Réseaux');
   });
 
-  it('meal time off campus with a class later: the bus, and the nearest restaurant under it', () => {
-    const p = plan(at(12), offCampus(true, { centre: 6000, agroparc: 2000 }), {
-      events: [ev(at(14), at(16), 'Droit', ROOM_CENTRE)],
+  it('meal time off campus with a class later: the bus, and both restaurants under it', () => {
+    const events = [ev(at(14), at(16), 'Droit', ROOM_CENTRE)];
+    const both = { view: { kind: 'bus' }, restoChips: RESTOS.map((r) => r.id) };
+    // Near the home stop: what the timetable shows already (so no place tag).
+    expect(plan(at(12), offCampus(true, { centre: 6000, agroparc: 2000 }), { events })).toMatchObject({
+      ...both,
+      located: false,
     });
-    expect(p).toMatchObject({ view: { kind: 'bus' }, restoChips: [RESTO_AGROPARC], located: true });
+    const away = plan(at(12), offCampus(false, { centre: 6000, agroparc: 2000 }), { events });
+    expect(away).toMatchObject({ ...both, bus: { origin: { kind: 'position' } }, located: true });
   });
 
   it('meal time on the other campus before a class: the bus and both restaurants (here or there)', () => {

@@ -136,10 +136,9 @@ Centre-ville / Agroparc (fixed building coordinates, enter at 300 m, leave at 45
 (500 m / 600 m). Never stored or sent: keep the onboarding text and the iOS permission texts true. Fixes less precise than
 500 m are ignored; a place older than 3 min isn't used. `locatedPlan` then wins over the timetable: not on the class's
 campus → the class and the bus to it (`toClass`); on (or within 1 km of) the next class's campus → its room, no bus
-(the campus library after a gap ≥ 1 h); on the other campus → the bus between campuses (both restaurants under it at
-meal time); off campus → the bus from the home
+(the campus library after a gap ≥ 1 h); on the other campus → the bus between campuses; off campus → the bus from the home
 stop within 500 m of it, else from the nearest stop with a direct line to that campus (`nearestStopServing` in `bus.ts`,
-≤ 1.2 km walk); meal time with no class left today → the nearest restaurant; after the last class off campus → no bus
+≤ 1.2 km walk); at meal time only the next class's campus gets its own restaurant, everywhere else both (under the bus or alone); after the last class off campus → no bus
 home. A tag next to the date says where you are when the place changed the view. Debug panel → "Position" fakes it.
 
 ## Timetable changes (history, alert, notifications)
