@@ -1,14 +1,14 @@
 import { act, renderHook } from '@testing-library/react-native';
 import type { Favori, RoomEvent } from '../edt-core';
-import { flush, freshModule } from '../../../tests/helpers';
+import { flush, freshModule, nextSunday } from '../../../tests/helpers';
 
 const NOW = Date.UTC(2026, 11, 7, 7);
 const DAY = 86_400_000;
 const HASH = 'def50200aaaaaaaaaaaaaaaaaaaaaaaa';
 const HASH2 = 'def50200bbbbbbbbbbbbbbbbbbbbbbbb';
 
-/** One base time for every event (whole minutes, like the exports). */
-const BASE = Math.floor(Date.now() / 60_000) * 60_000;
+/** One base time for every event: `event(1, …)` is next Monday, whatever today is. */
+const BASE = nextSunday();
 
 function event(days: number, hour: number, subject: string, room = 'S1'): RoomEvent {
   const start = BASE + days * DAY + hour * 3_600_000;

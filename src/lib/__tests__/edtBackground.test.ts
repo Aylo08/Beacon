@@ -1,13 +1,13 @@
 import type { RoomEvent } from '../edt-core';
 import { toIcs } from '../ics';
-import { flush, freshModule, json, mockFetch } from '../../../tests/helpers';
+import { flush, freshModule, json, mockFetch, nextSunday } from '../../../tests/helpers';
 
 const DAY = 86_400_000;
 const HASH = `def50200${'a'.repeat(64)}`;
 const EXPORT_URL = `https://edt-api.univ-avignon.fr/api/exportAgenda/tdoption/${HASH}`;
 
-/** One base time for every event (whole minutes, like the exports). */
-const BASE = Math.floor(Date.now() / 60_000) * 60_000;
+/** One base time for every event: `event(1, …)` is next Monday, whatever today is. */
+const BASE = nextSunday();
 
 function event(days: number, hour: number, subject: string, room = 'S1'): RoomEvent {
   const start = BASE + days * DAY + hour * 3_600_000;
