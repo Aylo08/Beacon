@@ -38,7 +38,7 @@ adb install -r app/build/outputs/apk/release/app-release.apk
 **iOS**
 
 ```sh
-npx expo prebuild -p ios --clean
+npm run native:prebuild -- -p ios
 open ios/Beacon.xcworkspace
 ```
 
@@ -69,7 +69,7 @@ npx expo run:android   # or: npx expo run:ios
 
 The app uses native modules, so **Expo Go won't work**: `expo run` builds a development build.
 Once it's installed, `npx expo start` is enough until you add a native dependency; then run
-`npx expo prebuild --clean` and rebuild.
+`npm run native:prebuild` and rebuild.
 
 Before opening a pull request, run `npm run check` (type check, lint, formatting and unit tests, like CI).
 Tests and the mock API (to try the app without a university account) are described in

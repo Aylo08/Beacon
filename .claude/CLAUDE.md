@@ -187,6 +187,7 @@ tests/                   Jest setup, native mocks, helpers, fake EDT server: see
 tests/mock-api/          Mockoon mock API (generated), see "Mock API" below
 scripts/gen-icons.py     regenerates src/components/Icon.tsx
 scripts/gen-mock-api.mjs generates tests/mock-api/ (Mockoon environment + OpenAPI)
+scripts/prebuild.mjs     expo prebuild that keeps ios/ci_scripts/ (npm run native:prebuild)
 assets/icon-src/         app icon generator (Pillow)
 app.json / app.config.ts config; BEACON_PERSONAL_BUILD=1 → iOS bundle id with `.dev` suffix
 ```
@@ -292,7 +293,7 @@ Android and the Control Center lock on iOS (iPads without `requireFullScreen` ro
 
 - Expo Go runs the base app, but not what needs Beacon's own native config (remote push notifications,
   config plugins, permission texts…): test those in a development build. After adding a native module or changing a config plugin, run
-  `npx expo prebuild --clean` and rebuild. If prebuild fails with ENOTEMPTY, delete `ios/` / `android/` first.
+  `npm run native:prebuild` and rebuild. If prebuild fails with ENOTEMPTY, delete `ios/` / `android/` first.
 - **Android dev builds reload when you type "r" twice quickly in a WebView** (e.g. the Izly email field):
   React Native's double-R reload shortcut only ignores native text fields. Dev-only, not an app bug.
 - Phone can't reach Metro (hotspot / IPv6-only network): `npx expo start --tunnel`.
@@ -307,7 +308,8 @@ Android and the Control Center lock on iOS (iPads without `requireFullScreen` ro
 - Native Android builds on Windows: the `ninja` bundled with CMake 3.22.1 can't create the long object paths of
   Reanimated (`ninja: error: mkdir(...)`). Point `cmake.dir` in `android/local.properties` to a CMake ≥ 3.31 from
   the SDK (its ninja handles long paths), delete `node_modules/*/android/.cxx`, and rebuild.
-- `npx expo prebuild --clean` deletes the committed `ios/ci_scripts/` with the rest of `ios/`: restore it with
-  `git checkout -- ios/ci_scripts`.
+- `npx expo prebuild` deletes `ios/` before generating it, **even without `--clean`** (the default; `--no-clean` turns it
+  off), so also the committed `ios/ci_scripts/`. Use `npm run native:prebuild -- -p ios` (`scripts/prebuild.mjs`), which
+  keeps them; after a plain prebuild, restore them with `git checkout -- ios/ci_scripts`. `-p android` leaves `ios/` alone.
 - Server URL per build type: `.env.local` (development) is overridden in release bundles by
   `.env.production.local` (both gitignored; Expo reads `.env.production.local` first when `NODE_ENV=production`).
