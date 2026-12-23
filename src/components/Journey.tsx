@@ -23,7 +23,7 @@ function duration(ms: number) {
 const rides = (j: Journey) => j.legs.filter((l): l is RideLeg => l.kind === 'ride');
 
 /** "1 correspondance · 350 m à pied", "Sans correspondance", "À pied". */
-function journeyDetail(j: Journey) {
+export function journeyDetail(j: Journey) {
   if (!j.rides) return t('itinerary.walkOnly');
   const parts = [j.rides > 1 ? tn('itinerary.transfers', j.rides - 1, { count: j.rides - 1 }) : t('itinerary.noTransfer')];
   if (j.walkMeters > 0) parts.push(t('itinerary.walkMeters', { m: j.walkMeters }));
@@ -272,13 +272,13 @@ function StepRow({ step, tt, last }: { step: Step; tt: Timetable; last: boolean 
       break;
   }
 
+  // Screen readers get the text as one element (time included), and the list of stops as a button of its own: a
+  // button inside an `accessible` view can't be reached.
   return (
-    <View
-      style={styles.step}
-      accessible
-      accessibilityLabel={`${hhmm(step.time)}, ${ride ? `${ride.line}, ` : ''}${title}${detail ? `, ${detail}` : ''}`}
-    >
-      <Text style={styles.stepTime}>{hhmm(step.time)}</Text>
+    <View style={styles.step}>
+      <Text style={styles.stepTime} accessibilityElementsHidden importantForAccessibility="no">
+        {hhmm(step.time)}
+      </Text>
       <View style={styles.rail}>
         <View style={[styles.stepIcon, { borderColor: accent }]}>
           <Icon name={STEP_ICONS[step.kind]} size={14} color={accent} />
@@ -286,13 +286,19 @@ function StepRow({ step, tt, last }: { step: Step; tt: Timetable; last: boolean 
         {!last && <View style={[styles.railLine, ride ? { backgroundColor: accent, width: 4 } : null]} />}
       </View>
       <View style={styles.stepBody}>
-        {ride && (
-          <View style={styles.rideHead}>
-            <LineBadge tt={tt} network={ride.network} line={ride.line} limited={ride.limited} />
-          </View>
-        )}
-        <Text style={[styles.stepTitle, step.kind === 'arrive' && styles.stepStrong]}>{title}</Text>
-        {detail && <Text style={styles.muted}>{detail}</Text>}
+        <View
+          style={styles.stepText}
+          accessible
+          accessibilityLabel={`${hhmm(step.time)}, ${ride ? `${ride.line}, ` : ''}${title}${detail ? `, ${detail}` : ''}`}
+        >
+          {ride && (
+            <View style={styles.rideHead}>
+              <LineBadge tt={tt} network={ride.network} line={ride.line} limited={ride.limited} />
+            </View>
+          )}
+          <Text style={[styles.stepTitle, step.kind === 'arrive' && styles.stepStrong]}>{title}</Text>
+          {detail && <Text style={styles.muted}>{detail}</Text>}
+        </View>
         {ride && ride.stops.length > 2 && (
           <>
             <Pressable onPress={() => setOpen((o) => !o)} accessibilityRole="button" hitSlop={6}>
@@ -379,6 +385,7 @@ const useStyles = makeStyles((c) => ({
     backgroundColor: c.bg,
   },
   railLine: { flex: 1, width: 2, backgroundColor: c.border, marginVertical: 2, borderRadius: 2 },
+  stepText: { gap: 2 },
   stepBody: { flex: 1, gap: 2, paddingBottom: 14, paddingTop: 2 },
   rideHead: { flexDirection: 'row', marginBottom: 2 },
   stepTitle: { fontSize: 14, color: c.text },

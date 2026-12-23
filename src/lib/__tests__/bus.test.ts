@@ -282,6 +282,16 @@ describe('nextDepartures', () => {
     expect(dep.expected).toBe(dep.scheduled);
   });
 
+  it('applies a cancellation to that day’s bus, not to the next day’s', () => {
+    const [WED, THU] = ['2026-12-02', '2026-12-03'];
+    const canceled = { canceled: true, stops: new Map() };
+    const rt: RealtimeFeed = { timestamp: at(WED, '07:50'), trips: new Map([['c3-morning', canceled]]) };
+    const morning = (day: string) =>
+      nextDepartures(tt, rt, 'St Lazare', 'Grand Avignon', at(day, '07:50'), 10).find((d) => d.tripId === 'c3-morning');
+    expect(morning(WED)).toMatchObject({ canceled: true });
+    expect(morning(THU)).toMatchObject({ canceled: false });
+  });
+
   it('drops buses that have left, keeps a delayed one', () => {
     expect(nextDepartures(tt, null, 'St Lazare', 'Grand Avignon', at(MON, '08:01'))[0].tripId).toBe('c3-direct');
     const rt: RealtimeFeed = {

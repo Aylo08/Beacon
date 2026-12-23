@@ -17,7 +17,7 @@ export function BusSettings({ titled = true }: { titled?: boolean }) {
   const { homeStop, centreStop, campusStop } = useBusPrefs();
   const [open, setOpen] = useState(false);
   // Only needed for the stop list: load it when the picker opens (with the ZOU! stops, see zou.ts).
-  const { timetable, error } = useTimetable(open, null, { zou: true });
+  const { timetable, error, zouError, zouLoading } = useTimetable(open, null, { zou: true, retryZou: true });
 
   return (
     <View style={styles.wrap}>
@@ -51,6 +51,8 @@ export function BusSettings({ titled = true }: { titled?: boolean }) {
         value={homeStop}
         timetable={timetable}
         error={error}
+        zouLoading={zouLoading}
+        zouError={zouError}
         allowNone
         onSelect={(name) => {
           setHomeStop(name);

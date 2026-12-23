@@ -17,8 +17,8 @@
 import { fetch } from 'expo/fetch';
 import { File, Paths } from 'expo-file-system';
 import { distanceM, lineKey, parseFeed, type Timetable } from './bus';
-import { normalizeSearch } from './events';
 import { t } from './i18n';
+import { createStore } from './store';
 import { COMMUNES } from './zouCommunes';
 
 /** ZOU! GTFS feeds (transport.data.gouv.fr lists them), each with the prefix of its IDs in the timetable. */
@@ -38,7 +38,7 @@ export const FEEDER_RADIUS_M = 40_000;
 /** A ZOU! stop this close to the ORIZO stop of the same name is that stop. */
 export const SAME_STOP_M = 400;
 const MAX_AGE_MS = 14 * 24 * 3600_000;
-const CACHE_VERSION = 3;
+const CACHE_VERSION = 4;
 const RETRY_AFTER_MS = 10 * 60_000;
 
 /** ZOU! timetable: the ORIZO model, plus the GTFS name of each stop label ("Université (Avignon)" → "Université"). */
@@ -47,12 +47,21 @@ export type ZouTimetable = Timetable & { baseNames: Record<string, string> };
 /** INSEE code of the commune of a ZOU! stop, from its ID ("ZOP:00245-8400700" → "84007"), or null. */
 export const inseeOf = (stopId: string) => /-(\d{5})\d{2}$/.exec(stopId)?.[1] ?? null;
 
+/** " saint baptiste ": lower-case words without accents, to look for a commune's name as whole words. */
+const words = (s: string) =>
+  ` ${s
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim()} `;
+
 /** "Gare Routière" in Carpentras → "Gare Routière (Carpentras)"; unchanged if the name already says the town. */
 export function stopLabel(stopId: string, name: string): string {
   const code = inseeOf(stopId);
   if (!code) return name;
   const commune = COMMUNES[code] ?? code;
-  return normalizeSearch(name).includes(normalizeSearch(commune)) ? name : `${name} (${commune})`;
+  return words(name).includes(words(commune)) ? name : `${name} (${commune})`;
 }
 
 /**
@@ -130,7 +139,8 @@ const merged = new WeakMap<Timetable, WeakMap<ZouTimetable, Timetable>>();
 
 /**
  * The ORIZO timetable with the ZOU! coaches added (same object when there is no ZOU! timetable). ZOU! stops next to
- * the ORIZO stop of the same name take its name, so both networks meet there. Keeps ORIZO's version and date.
+ * the ORIZO stop of the same name take its name, so both networks meet there; a ZOU! stop elsewhere with an ORIZO
+ * stop's name gets its commune added, so they stay two stops. Keeps ORIZO's version and date.
  */
 export function withZou(orizo: Timetable, zou: ZouTimetable | null): Timetable {
   if (!zou) return orizo;
@@ -145,13 +155,21 @@ export function withZou(orizo: Timetable, zou: ZouTimetable | null): Timetable {
     const theirs = orizo.stopCoords[base];
     if (mine && theirs && distanceM(mine, theirs) < SAME_STOP_M) rename.set(label, base);
   }
+  for (const [id, label] of Object.entries(zou.stopNames)) {
+    if (rename.has(label) || !orizo.stopCoords[label]) continue;
+    const code = inseeOf(id);
+    rename.set(label, `${label} (${(code && COMMUNES[code]) ?? code ?? 'ZOU!'})`);
+  }
   const stopNames = { ...orizo.stopNames };
   for (const [id, label] of Object.entries(zou.stopNames)) stopNames[id] = rename.get(label) ?? label;
   const stopCoords = { ...orizo.stopCoords };
   for (const [label, c] of Object.entries(zou.stopCoords)) stopCoords[rename.get(label) ?? label] ??= c;
 
+  const coachStops = new Set(Object.keys(stopCoords).filter((name) => !orizo.stopCoords[name]));
+
   const out: Timetable = {
     ...orizo,
+    coachStops,
     lineColors: { ...orizo.lineColors, ...zou.lineColors },
     stopNames,
     stopCoords,
@@ -167,10 +185,25 @@ export function withZou(orizo: Timetable, zou: ZouTimetable | null): Timetable {
 // ---------- download + cache ----------
 
 const cacheFile = () => new File(Paths.document, 'zou-timetable.json');
-let memory: ZouTimetable | null = null;
-let readCache = false;
-let loading: Promise<ZouTimetable | null> | null = null;
-let lastFailure = 0;
+/** The ZOU! timetable once read from the cache or downloaded: screens showing buses follow it. */
+const store = createStore<{ timetable: ZouTimetable | null }>({ timetable: null });
+let cacheRead: Promise<void> | null = null;
+let downloading: Promise<ZouTimetable> | null = null;
+let lastFailure: { at: number; error: unknown } | null = null;
+
+/** The ZOU! timetable if it is loaded (`loadZouTimetable`), updated when a new one arrives. */
+export const useLoadedZou = () => store.use().timetable;
+
+async function readCache() {
+  try {
+    const file = cacheFile();
+    if (!file.exists) return;
+    const tt = JSON.parse(await file.text()) as ZouTimetable;
+    if (tt.version === CACHE_VERSION) store.set({ timetable: tt });
+  } catch {
+    // corrupted cache: download again
+  }
+}
 
 async function download(): Promise<ZouTimetable> {
   const feeds: ZouTimetable[] = [];
@@ -185,40 +218,40 @@ async function download(): Promise<ZouTimetable> {
   return tt;
 }
 
+/** One download at a time, shared by every caller. */
+const startDownload = () =>
+  (downloading ??= download()
+    .then((timetable) => {
+      lastFailure = null;
+      store.set({ timetable });
+      return timetable;
+    })
+    .catch((error) => {
+      lastFailure = { at: Date.now(), error };
+      throw error;
+    })
+    .finally(() => {
+      downloading = null;
+    }));
+
 /**
- * Cached ZOU! timetable, re-downloaded when older than MAX_AGE_MS (falls back to the stale copy offline).
- * Without a cached copy it is downloaded only when `fetchIfMissing` (the user asked for ZOU!: journey planner,
- * stop picker); otherwise resolves to null.
+ * Cached ZOU! timetable. Older than MAX_AGE_MS, it is still returned at once and renewed in the background
+ * (`useLoadedZou` then gives the new one). Without a cached copy it is downloaded only when `fetchIfMissing` (the user
+ * needs ZOU!: journey planner, stop picker, Bus widget); otherwise resolves to null. A failed download (≈16 MB) isn't
+ * tried again for RETRY_AFTER_MS, unless the user asks (`retry`): it rejects with the last error meanwhile.
  */
-export function loadZouTimetable({ fetchIfMissing = false }: { fetchIfMissing?: boolean } = {}): Promise<ZouTimetable | null> {
-  loading ??= (async () => {
-    if (!memory && !readCache) {
-      readCache = true;
-      try {
-        const file = cacheFile();
-        if (file.exists) {
-          const tt = JSON.parse(await file.text()) as ZouTimetable;
-          if (tt.version === CACHE_VERSION) memory = tt;
-        }
-      } catch {
-        // corrupted cache: download again
-      }
-    }
-    // Like the ORIZO timetable: with a (stale) copy to show, a failed download is retried after RETRY_AFTER_MS.
-    const refresh = memory
-      ? Date.now() - memory.fetchedAt > MAX_AGE_MS && Date.now() - lastFailure > RETRY_AFTER_MS
-      : fetchIfMissing;
-    if (refresh) {
-      try {
-        memory = await download();
-      } catch (e) {
-        lastFailure = Date.now();
-        if (!memory) throw e;
-      }
-    }
-    return memory;
-  })().finally(() => {
-    loading = null;
-  });
-  return loading;
+export async function loadZouTimetable({
+  fetchIfMissing = false,
+  retry = false,
+}: { fetchIfMissing?: boolean; retry?: boolean } = {}): Promise<ZouTimetable | null> {
+  await (cacheRead ??= readCache());
+  const { timetable } = store.get();
+  const waiting = !retry && !!lastFailure && Date.now() - lastFailure.at < RETRY_AFTER_MS;
+  if (timetable) {
+    if (Date.now() - timetable.fetchedAt > MAX_AGE_MS && !waiting) startDownload().catch(() => {});
+    return timetable;
+  }
+  if (!fetchIfMissing) return null;
+  if (waiting && !downloading) throw lastFailure!.error;
+  return startDownload();
 }

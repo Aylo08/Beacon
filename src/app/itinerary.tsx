@@ -16,6 +16,7 @@ import { StopPicker, type PinnedStop } from '../components/StopPicker';
 import { CAMPUS_STOPS, CENTRE_STOPS } from '../lib/bus';
 import { useBusPrefs } from '../lib/busPrefs';
 import { t } from '../lib/i18n';
+import { destinationOf, initialDestination, type Destination } from '../lib/itinerary';
 import { planJourneys, type Journey, type Place } from '../lib/journey';
 import { requestPosition } from '../lib/location';
 import { makeStyles, useAppTheme } from '../lib/theme';
@@ -24,17 +25,9 @@ import { useRealtime, useTimetable } from '../lib/useBus';
 import { useNow } from '../lib/useLive';
 
 type Start = { kind: 'home' } | { kind: 'position'; coords: [number, number] } | { kind: 'stop'; name: string };
-type Destination = { kind: 'centre' } | { kind: 'agroparc' } | { kind: 'stop'; name: string };
 
 const STEP_MS = 15 * 60_000;
 const hhmm = (ms: number) => formatMinutes(parisParts(new Date(ms)).minutes);
-const isOneOf = (list: readonly string[], name: string | undefined) => !!name && list.includes(name);
-
-function initialDestination(to: string | undefined): Destination {
-  if (isOneOf(CAMPUS_STOPS, to)) return { kind: 'agroparc' };
-  if (to && !isOneOf(CENTRE_STOPS, to)) return { kind: 'stop', name: to };
-  return { kind: 'centre' };
-}
 
 export default function ItineraryScreen() {
   const params = useLocalSearchParams<{ from?: string; to?: string }>();
@@ -44,11 +37,11 @@ export default function ItineraryScreen() {
   const { colors } = useAppTheme();
   const prefs = useBusPrefs();
   const rt = useRealtime(focused);
-  const { timetable, error, zouError, zouLoading } = useTimetable(focused, rt, { zou: true });
+  const { timetable, error, zouError, zouLoading } = useTimetable(focused, rt, { zou: true, retryZou: true });
   const now = useNow(30_000, focused);
 
   const [start, setStart] = useState<Start>(() => (params.from ? { kind: 'stop', name: params.from } : { kind: 'home' }));
-  const [destination, setDestination] = useState<Destination>(() => initialDestination(params.to));
+  const [destination, setDestination] = useState<Destination>(() => initialDestination(params.from, params.to, prefs));
   const [departAt, setDepartAt] = useState<number | null>(null);
   const [picker, setPicker] = useState<'start' | 'destination' | null>(null);
   const [locating, setLocating] = useState(false);
@@ -80,6 +73,12 @@ export default function ItineraryScreen() {
 
   // Fast enough to run on every render that changes its inputs (tens of ms, see journey.ts).
   const journeys = timetable && from ? planJourneys(timetable, rt, from, to, leaveAt, 5) : null;
+
+  /** Another start than the position: an earlier location error no longer matters. */
+  const chooseStart = (next: Start) => {
+    setLocateError(null);
+    setStart(next);
+  };
 
   const locate = async () => {
     if (locating) return;
@@ -135,7 +134,7 @@ export default function ItineraryScreen() {
             { value: 'stop', label: t('itinerary.otherStop'), icon: 'map-pin-2-line' },
           ]}
           value={start.kind}
-          onChange={(kind) => (kind === 'home' ? setStart({ kind }) : kind === 'position' ? locate() : setPicker('start'))}
+          onChange={(kind) => (kind === 'home' ? chooseStart({ kind }) : kind === 'position' ? locate() : setPicker('start'))}
         />
         {locating ? (
           <ActivityIndicator size="small" color={colors.textMuted} style={styles.caption} />
@@ -224,18 +223,13 @@ export default function ItineraryScreen() {
         }
         timetable={timetable}
         error={error}
+        zouLoading={zouLoading}
+        zouError={zouError}
         pinned={pinned}
         onSelect={(name) => {
           // A stop that is one of the quick choices selects it, for the start as for the destination.
-          if (name && picker === 'start') setStart(name === prefs.homeStop ? { kind: 'home' } : { kind: 'stop', name });
-          if (name && picker === 'destination')
-            setDestination(
-              name === prefs.centreStop
-                ? { kind: 'centre' }
-                : name === prefs.campusStop
-                  ? { kind: 'agroparc' }
-                  : { kind: 'stop', name },
-            );
+          if (name && picker === 'start') chooseStart(name === prefs.homeStop ? { kind: 'home' } : { kind: 'stop', name });
+          if (name && picker === 'destination') setDestination(destinationOf(name, prefs));
           setPicker(null);
         }}
         onClose={() => setPicker(null)}

@@ -301,13 +301,17 @@ rules that matter most:
   trips meeting them at a stop less than 40 km from Avignon (913 Carpentras → Cavaillon, then 907), cached 14 days.
   Stop ids are prefixed (`zou-prox:` / `zou-exp:`); names get their commune (`zouCommunes.ts`: a commune missing there
   shows as its INSEE code, add it), and a ZOU! stop within 400 m of an ORIZO stop with the same name takes its name, so
-  both networks meet at one stop. No ZOU! real time, no TER trains.
+  both networks meet at one stop (one further away gets its commune, so it stays another stop). `loadZouTimetable`
+  returns an old copy at once and renews it in the background; `useLoadedZou` gives it to every screen; a failed download
+  waits 10 min unless the user opens a screen that needs it (`retryZou`). Stops with coaches only (`coachStops`) count as
+  300 m further when looking for the nearest stop. No ZOU! real time, no TER trains.
 - `src/lib/journey.ts`: `planJourneys` = round-based Connection Scan (≤ 4 rides, ≤ 500 m transfer walks, ≤ 1.2 km
   access walks and walks from the last stop to a destination stop, 2 min minimum change, 3 min after a ZOU! coach (no
   real time), 8 h horizon), ORIZO real time applied (delays, skipped stops, cancelled trips). Like a maps app: a
   transfer costs 5 min (one more vehicle must save more), walking is kept as short as possible (a bus to the campus
   beats a walk from the coach station when it's no slower, a vehicle is boarded at the stop of its route needing the
-  least walking, a long walk-only option stays only when it's the fastest), departure = when the vehicle leaves.
+  least walking, a long walk-only option stays only when it's the fastest), departure = when the vehicle leaves, as late
+  as the connection allows (`leaveLater`). A realtime update is about one day's run (`updateIsFor` in `bus.ts`).
   Checked against Google Maps (bus mode) from Châteaurenard, Carpentras, Cavaillon, Orange and Apt: the tests in
   `journey.test.ts` ("like a maps app") replay those cases. Known differences: Google has TER trains, and its ZOU! data
   (not the datasud feed) lets riders off some coaches leaving Avignon (707 → 907 → Lycée Agricole). `journeySteps` turns a journey into the summary steps

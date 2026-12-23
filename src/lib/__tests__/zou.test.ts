@@ -1,7 +1,7 @@
 import { File, Paths } from 'expo-file-system';
 import { strToU8, zipSync } from 'fflate';
-import { freshModule, mockFetch } from '../../../tests/helpers';
-import { busStops, lineColor, nextDepartures, parseGtfs, stopDepartures } from '../bus';
+import { flush, freshModule, mockFetch } from '../../../tests/helpers';
+import { busStops, lineColor, nearestStop, nearestStopServing, nextDepartures, parseGtfs, stopDepartures } from '../bus';
 import { inseeOf, keepZouTrips, mergeZouFeeds, parseZouFeed, stopLabel, withZou, ZOU_FEEDS } from '../zou';
 import { parisEpoch } from '../time';
 
@@ -99,6 +99,9 @@ describe('stop labels', () => {
     expect(stopLabel('ZOP:00100-8403100', 'Carpentras - Pôle d’échanges')).toBe('Carpentras - Pôle d’échanges');
     expect(stopLabel('ZOP:00400-0507000', 'Gare Routière')).toBe('Gare Routière (05070)'); // commune not listed
     expect(stopLabel('1782', 'Bramo Set')).toBe('Bramo Set');
+    // Only as whole words: Apt isn't in "Saint Baptiste".
+    expect(stopLabel('ZOP:00001-8400300', 'Saint Baptiste')).toBe('Saint Baptiste (Apt)');
+    expect(stopLabel('ZOP:00001-8400300', 'Apt - Gare')).toBe('Apt - Gare');
   });
 });
 
@@ -188,6 +191,39 @@ describe('withZou', () => {
     expect(tt.stopCoords['Université']).toEqual(orizo.stopCoords['Université']);
   });
 
+  it('keeps apart a ZOU! stop with the name of an ORIZO stop somewhere else', () => {
+    // A name that already says the town keeps no suffix: here it is also an ORIZO stop's, 25 km away.
+    const id = 'zou-prox:ZOP:00100-8403100';
+    const same = {
+      ...zou,
+      stopNames: { ...zou.stopNames, [id]: 'Grand Avignon' },
+      stopCoords: { ...zou.stopCoords, 'Grand Avignon': [44.05, 5.05] as [number, number] },
+      baseNames: { ...zou.baseNames, 'Grand Avignon': 'Grand Avignon' },
+    };
+    const both = withZou(orizo, same);
+    expect(both.stopNames[id]).toBe('Grand Avignon (Carpentras)');
+    expect(both.stopCoords['Grand Avignon (Carpentras)']).toEqual([44.05, 5.05]);
+    expect(both.stopCoords['Grand Avignon']).toEqual(orizo.stopCoords['Grand Avignon']);
+  });
+
+  it('finds the city bus stop rather than the coach stop next to it, and the coach stop where there is only that', () => {
+    const near = {
+      ...zou,
+      stopCoords: { ...zou.stopCoords, 'PEM Gare Routière (Avignon)': [43.9495, 4.8196] as [number, number] },
+    };
+    const both = withZou(orizo, near);
+    const all = Object.keys(both.stopCoords);
+    expect(nearestStop(both, all, [43.9495, 4.8196])?.name).toBe('Université');
+    expect(nearestStop(both, all, [44.0501, 5.0501])?.name).toBe('Gare Routière (Carpentras)');
+  });
+
+  it('nearestStopServing: only stops where riders can get on', () => {
+    const at: [number, number] = [43.9415, 4.808];
+    expect(nearestStopServing(tt, at, ['Université'], 1200)?.from).toBe('PEM Gare Routière (Avignon)');
+    const noPickup = { ...tt, trips: tt.trips.map((x) => (x.network === 'zou' ? { ...x, noPickup: [1] } : x)) };
+    expect(nearestStopServing(noPickup, at, ['Université'], 1200)).toBeNull();
+  });
+
   it('keeps ORIZO’s version and date, so its cache logic is unchanged', () => {
     expect(tt.version).toBe(orizo.version);
     expect(tt.fetchedAt).toBe(orizo.fetchedAt);
@@ -235,9 +271,45 @@ describe('loadZouTimetable', () => {
     jest.useRealTimers();
   });
 
-  it('fails without a cache when the download fails', async () => {
+  it('fails without a cache when the download fails, and downloads again only later or when asked', async () => {
+    jest.useFakeTimers({ now: new Date('2026-12-09T08:00:00Z'), doNotFake: ['nextTick', 'setImmediate'] });
     const { loadZouTimetable } = fresh();
-    mockFetch(() => new Response('', { status: 503 }));
+    const fetch = mockFetch(() => new Response('', { status: 503 }));
     await expect(loadZouTimetable({ fetchIfMissing: true })).rejects.toThrow('503');
+    await expect(loadZouTimetable({ fetchIfMissing: true })).rejects.toThrow('503');
+    expect(fetch).toHaveBeenCalledTimes(1);
+    await expect(loadZouTimetable({ fetchIfMissing: true, retry: true })).rejects.toThrow('503');
+    expect(fetch).toHaveBeenCalledTimes(2);
+    jest.setSystemTime(Date.now() + 11 * 60_000);
+    await expect(loadZouTimetable({ fetchIfMissing: true })).rejects.toThrow('503');
+    expect(fetch).toHaveBeenCalledTimes(3);
+    jest.useRealTimers();
+  });
+
+  it('downloads for the caller that needs it even when another one, that doesn’t, asked first', async () => {
+    const { loadZouTimetable } = fresh();
+    const fetch = mockFetch(() => new Response(zouZip()));
+    const [nowBar, widget, other] = await Promise.all([
+      loadZouTimetable(),
+      loadZouTimetable({ fetchIfMissing: true }),
+      loadZouTimetable({ fetchIfMissing: true }),
+    ]);
+    expect(nowBar).toBeNull();
+    expect(widget!.trips.length).toBe(4);
+    expect(other).toBe(widget);
+    expect(fetch).toHaveBeenCalledTimes(2); // one download of the two feeds
+  });
+
+  it('gives an old copy at once and renews it in the background', async () => {
+    const old = { ...mergeZouFeeds([parseZouFeed(zouZip(), 'zou-prox:')]), fetchedAt: Date.now() - 15 * 24 * 3600_000 };
+    await cache().write(JSON.stringify(old));
+    const { loadZouTimetable } = fresh();
+    let respond!: () => void;
+    const gate = new Promise<void>((resolve) => (respond = resolve));
+    mockFetch(() => gate.then(() => new Response(zouZip())));
+    await expect(loadZouTimetable()).resolves.toMatchObject({ fetchedAt: old.fetchedAt }); // still downloading
+    respond();
+    await flush(30);
+    expect((await loadZouTimetable())!.fetchedAt).toBeGreaterThan(old.fetchedAt);
   });
 });

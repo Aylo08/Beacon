@@ -128,7 +128,7 @@ export function BusWidget() {
   const rt = useRealtime(focused);
   const [pickerOpen, setPickerOpen] = useState(false);
   // Journeys and the stop picker include the ZOU! coaches: download their timetable if needed (every 14 days).
-  const { timetable, error } = useTimetable(focused, rt, { zou: true });
+  const { timetable, error, zouError, zouLoading } = useTimetable(focused, rt, { zou: true });
   const now = useNow(15_000, focused);
   const { limitedBuses } = useDebug();
   const [locating, setLocating] = useState<'stop' | 'place' | null>(null);
@@ -267,6 +267,8 @@ export function BusWidget() {
         value={stop}
         timetable={timetable}
         error={error}
+        zouLoading={zouLoading}
+        zouError={zouError}
         pinned={pinnedStops}
         onSelect={(name) => {
           if (name) setWidgetStop(name);
@@ -279,7 +281,7 @@ export function BusWidget() {
   );
 }
 
-function Departures({
+export function Departures({
   pinned,
   others,
   limited,
@@ -319,6 +321,7 @@ function Departures({
             d={withDebugLimited([p.departure], limited)[0]}
             now={now}
             timetable={timetable}
+            title={t('bus.pinnedTo', { stop: campusName(p.to) })}
           />
         ),
       )}
@@ -331,7 +334,18 @@ function Departures({
 
 const hhmm = (ms: number) => formatMinutes(parisParts(new Date(ms)).minutes);
 
-function DepartureRow({ d, now, timetable }: { d: Departure; now: number; timetable: Timetable }) {
+function DepartureRow({
+  d,
+  now,
+  timetable,
+  title,
+}: {
+  d: Departure;
+  now: number;
+  timetable: Timetable;
+  /** First line instead of the headsign, which then follows the time ("Prochain vers Agroparc"). */
+  title?: string;
+}) {
   const styles = useStyles();
   const { colors } = useAppTheme();
   const color = lineColor(timetable, d) ?? { bg: colors.primary, text: '#fff' };
@@ -345,12 +359,12 @@ function DepartureRow({ d, now, timetable }: { d: Departure; now: number; timeta
     <View
       style={styles.row}
       accessible
-      accessibilityLabel={t('bus.a11y', {
+      accessibilityLabel={`${title ? `${title}, ` : ''}${t('bus.a11y', {
         line: `${zou ? 'ZOU! ' : ''}${d.line} → ${d.headsign}`,
         time: hhmm(d.expected),
         status: `${d.canceled ? t('bus.a11yCanceled') : t('bus.a11yIn', { wait })}${d.limited ? t('bus.limitedA11y') : ''}`,
         arrival: hhmm(d.arrival),
-      })}
+      })}`}
     >
       <View style={[styles.badge, { backgroundColor: color.bg }]}>
         {zou && <Text style={[styles.badgeNet, { color: color.text }]}>ZOU!</Text>}
@@ -359,11 +373,12 @@ function DepartureRow({ d, now, timetable }: { d: Departure; now: number; timeta
       </View>
       <View style={styles.times}>
         <Text style={[styles.headsign, d.canceled && styles.canceled]} numberOfLines={1}>
-          {d.headsign}
+          {title ?? d.headsign}
         </Text>
-        <Text style={[styles.muted, d.canceled && styles.canceled]}>
+        <Text style={[styles.muted, d.canceled && styles.canceled]} numberOfLines={1}>
           {hhmm(d.expected)}
           {delay !== 0 && !d.canceled && <Text style={styles.scheduled}> {hhmm(d.scheduled)}</Text>}
+          {title && ` → ${d.headsign}`}
         </Text>
       </View>
       <View style={styles.right}>

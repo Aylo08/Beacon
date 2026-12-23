@@ -8,10 +8,17 @@ jest.mock('../bus', () => ({
     !!rt && rt.trips.size > 0 && !tt.trips.some((trip) => rt.trips.has(trip.id)),
 }));
 jest.mock('../gtfsRt', () => ({ fetchRealtime: jest.fn() }));
-jest.mock('../zou', () => ({
-  loadZouTimetable: jest.fn(() => Promise.resolve(null)),
-  withZou: (tt: object, zou: object | null) => (zou ? { ...tt, zou } : tt),
-}));
+jest.mock('../zou', () => {
+  const store = (jest.requireActual('../store') as typeof import('../store')).createStore<{ timetable: object | null }>({
+    timetable: null,
+  });
+  return {
+    loaded: (timetable: object) => store.set({ timetable }),
+    useLoadedZou: () => store.use().timetable,
+    loadZouTimetable: jest.fn(() => Promise.resolve(null)),
+    withZou: (tt: object, zou: object | null) => (zou ? { ...tt, zou } : tt),
+  };
+});
 
 function load() {
   return freshModule(() => ({
@@ -19,7 +26,7 @@ function load() {
     ...(require('../refresh') as typeof import('../refresh')),
     bus: require('../bus') as { loadTimetable: jest.Mock },
     rt: require('../gtfsRt') as { fetchRealtime: jest.Mock },
-    zou: require('../zou') as { loadZouTimetable: jest.Mock },
+    zou: require('../zou') as { loadZouTimetable: jest.Mock; loaded: (tt: object) => void },
   }));
 }
 const settle = () => act(() => flush(10));
@@ -43,20 +50,19 @@ test('useTimetable merges the cached ZOU! timetable, and only downloads a missin
   const orizo = { trips: [] };
   const zou = { trips: [{ id: 'zou-prox:1' }] };
   m.bus.loadTimetable.mockResolvedValue(orizo);
-  let download!: (tt: typeof zou) => void;
-  m.zou.loadZouTimetable.mockResolvedValueOnce(null).mockReturnValue(new Promise((resolve) => (download = resolve)));
+  m.zou.loadZouTimetable.mockResolvedValueOnce(null).mockReturnValue(new Promise(() => {}));
   const { result, rerender } = await renderHook(({ want }: { want: boolean }) => m.useTimetable(true, null, { zou: want }), {
     initialProps: { want: false },
   });
   await settle();
-  expect(m.zou.loadZouTimetable).toHaveBeenLastCalledWith({ fetchIfMissing: false });
+  expect(m.zou.loadZouTimetable).toHaveBeenLastCalledWith({ fetchIfMissing: false, retry: false });
   expect(result.current.timetable).toBe(orizo); // nothing cached: ORIZO only
   await rerender({ want: true });
   await settle();
   expect(result.current.zouLoading).toBe(true);
-  await act(async () => download(zou));
+  await act(async () => m.zou.loaded(zou)); // whichever screen asked for it
   await settle();
-  expect(m.zou.loadZouTimetable).toHaveBeenLastCalledWith({ fetchIfMissing: true });
+  expect(m.zou.loadZouTimetable).toHaveBeenLastCalledWith({ fetchIfMissing: true, retry: false });
   expect(result.current).toEqual({ timetable: { trips: [], zou }, error: null, zouError: null, zouLoading: false });
 });
 
@@ -67,6 +73,9 @@ test('useTimetable reports a failed ZOU! download and keeps ORIZO', async () => 
   const { result } = await renderHook(() => m.useTimetable(true, null, { zou: true }));
   await settle();
   expect(result.current).toEqual({ timetable: { trips: [] }, error: null, zouError: 'HTTP 503', zouLoading: false });
+  m.zou.loadZouTimetable.mockResolvedValue({});
+  await act(() => m.refreshAll());
+  expect(m.zou.loadZouTimetable).toHaveBeenLastCalledWith({ fetchIfMissing: true, retry: true });
 });
 
 test('useTimetable does nothing while inactive', async () => {

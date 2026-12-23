@@ -9,7 +9,8 @@
 // Like a maps app, rounds are compared on a generalised cost: the arrival, plus TRANSFER_PENALTY_MS per transfer,
 // plus the walk to the destination counted WALK_RELUCTANCE times. A round is an option when its cost beats the
 // previous option's: one more vehicle must save more than the penalty (no 4-vehicle chain to gain two minutes).
-// Later departures come from scanning again just after the previous option leaves. Last, an option is dropped when
+// An option with a transfer is then moved to the latest departure making the same connection (no 45-minute wait at
+// a stop when a later bus will do: `leaveLater`), and later departures come from scanning again just after it. Last, an option is dropped when
 // another leaves no earlier, arrives no later and asks less effort (transfers + minutes on foot): walking is kept
 // as short as possible, so at a coach station a bus to the campus wins over a long walk when it's no slower, and a
 // vehicle is boarded at the stop of its route that needs the least walking (stay on the coach to the stop the bus
@@ -18,7 +19,18 @@
 // Walking all the way stays when it's short or the fastest way.
 //
 // Times are ms since the epoch. Walking: straight-line distance × DETOUR at WALK_MPS.
-import { canAlight, canBoard, distanceM, serviceDayStart, serviceRuns, type BusTrip, type Network, type Timetable } from './bus';
+import {
+  canAlight,
+  canBoard,
+  distanceM,
+  SAME_RUN_MS,
+  serviceDayStart,
+  serviceRuns,
+  updateIsFor,
+  type BusTrip,
+  type Network,
+  type Timetable,
+} from './bus';
 import type { RealtimeFeed } from './gtfsRt';
 import { addDays, parisParts } from './time';
 
@@ -167,23 +179,26 @@ type Connections = {
 
 /** Expected times of a trip's stops on the service day starting at `base`, or null if cancelled. */
 function runTimes(trip: BusTrip, base: number, rt: RealtimeFeed | null) {
-  // Only ORIZO has realtime (zou.ts).
-  const update = trip.network ? undefined : rt?.trips.get(trip.id);
+  // Only ORIZO has realtime (zou.ts), and an update is about one day's run.
+  const update = !trip.network && rt && updateIsFor(rt, trip, base) ? rt.trips.get(trip.id) : undefined;
   if (update?.canceled) return null;
   const scheduled = trip.stops.map(([, s]) => base + s * 1000);
   let delay = 0;
+  let realtime = false;
   let last = -Infinity;
   const times = trip.stops.map(([id], k) => {
     if (update?.stops.has(id)) {
       const at = update.stops.get(id);
       if (at === null) return NaN; // skipped stop
-      // A time far from the schedule belongs to the same trip on another day.
-      if (at !== undefined && Math.abs(at - scheduled[k]) < 2 * 3600_000) delay = at - scheduled[k];
+      if (at !== undefined && Math.abs(at - scheduled[k]) < SAME_RUN_MS) {
+        delay = at - scheduled[k];
+        realtime = true;
+      }
     }
     last = Math.max(last, scheduled[k] + delay);
     return last;
   });
-  return { times, scheduled, realtime: !!update };
+  return { times, scheduled, realtime };
 }
 
 function buildConnections(tt: Timetable, g: Graph, rt: RealtimeFeed | null, start: number, end: number): Connections {
@@ -469,6 +484,42 @@ function rebuild(
   return { legs, departure, arrival, rides: k, walkMeters };
 }
 
+const firstRide = (j: Journey) => j.legs.find((l): l is RideLeg => l.kind === 'ride')!;
+
+/**
+ * `j` (the option with `k` vehicles, of this `cost`) boarded at the same stop as late as possible for the same cost,
+ * i.e. the same connection; null when it can't leave later. The cost never drops when leaving later, so the latest
+ * minute is found by bisection.
+ */
+function leaveLater(
+  j: Journey,
+  k: number,
+  cost: number,
+  scanFrom: (access: Endpoints, t: number) => Round[],
+  access: Endpoints,
+  g: Graph,
+): { rounds: Round[]; t: number } | null {
+  if (j.rides < 2) return null;
+  const board = g.index.get(firstRide(j).stops[0])!;
+  const only: Endpoints = new Map([[board, access.get(board)!]]);
+  const attempt = (t: number) => {
+    const rounds = scanFrom(only, t);
+    return rounds[k - 1].cost <= cost ? rounds : null;
+  };
+  let t = j.departure + 60_000;
+  let rounds = attempt(t);
+  if (!rounds) return null;
+  const rides = j.legs.filter((l) => l.kind === 'ride');
+  let tooLate = rides[rides.length - 1].departure + 60_000;
+  while (tooLate - t > 60_000) {
+    const middle = Math.floor((t + tooLate) / 2);
+    const later = attempt(middle);
+    if (later) [t, rounds] = [middle, later];
+    else tooLate = middle;
+  }
+  return { rounds, t };
+}
+
 /** Walking all the way, when the two places are close enough. */
 function walkOnly(g: Graph, from: Place, to: Place, t0: number): Journey | null {
   const at = (p: Place) => (p.kind === 'point' ? p.coords : g.coords[g.index.get(p.name) ?? -1]);
@@ -516,7 +567,8 @@ const dominates = (b: Journey, a: Journey) => {
 
 /**
  * Up to `count` journeys from `from` to `to` leaving from `departAt` on, soonest departure first. Uses the ORIZO
- * realtime feed `rt` when given. Empty when either place is unknown or nothing goes there within HORIZON_MS.
+ * realtime feed `rt` when given. Empty when either place is unknown, when both are the same stop, or when nothing
+ * goes there within HORIZON_MS.
  */
 export function planJourneys(
   tt: Timetable,
@@ -526,6 +578,7 @@ export function planJourneys(
   departAt: number,
   count = 5,
 ): Journey[] {
+  if (from.kind === 'stop' && to.kind === 'stop' && from.name === to.name) return [];
   const g = graphOf(tt);
   const access = endpoints(g, from, 'from');
   const egress = endpoints(g, to, 'to');
@@ -544,7 +597,10 @@ export function planJourneys(
       let bestCost = Infinity;
       rounds.forEach((r, k) => {
         if (r.arrive < cap && r.cost < bestCost) {
-          options.push(rebuild(tt, g, c, rounds, k + 1, from, to, access, egress, t));
+          const j = rebuild(tt, g, c, rounds, k + 1, from, to, access, egress, t);
+          const later = leaveLater(j, k + 1, r.cost, (a, at) => scan(c, g, a, egress, at), access, g);
+          found.push(j);
+          options.push(later ? rebuild(tt, g, c, later.rounds, k + 1, from, to, access, egress, later.t) : j);
           bestCost = r.cost;
         }
       });
@@ -553,7 +609,7 @@ export function planJourneys(
       // Next time: just after the earliest of these options reaches its first vehicle.
       t = Math.min(
         ...options.map((j) => {
-          const ride = j.legs.find((l): l is RideLeg => l.kind === 'ride')!;
+          const ride = firstRide(j);
           return ride.departure - (j.legs[0].kind === 'walk' ? j.legs[0].end - j.legs[0].start : 0) + 60_000;
         }),
       );

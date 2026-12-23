@@ -107,7 +107,16 @@ export type Timetable = {
   /** service_id → dates added / removed (calendar_dates). */
   added: Record<string, string[]>;
   removed: Record<string, string[]>;
+  /** Names of the stops only ZOU! coaches serve (merged timetables only, see `withZou`). */
+  coachStops?: Set<string>;
 };
+
+/**
+ * "Nearest stop": a stop with only coaches (a few a day) counts as this much further, so it never wins over the
+ * city bus stop next to it (the two feeds don't always spell a stop the same way: "Schuman", "Schumann (Avignon)").
+ */
+const COACH_STOP_HANDICAP_M = 300;
+const rank = (tt: Timetable, name: string, distance: number) => distance + (tt.coachStops?.has(name) ? COACH_STOP_HANDICAP_M : 0);
 
 // ---------- GTFS parsing ----------
 
@@ -479,7 +488,7 @@ export function nearestStop(tt: Timetable, names: string[], here: [number, numbe
     const c = tt.stopCoords[name];
     if (!c) continue;
     const distance = distanceM(here, c);
-    if (!best || distance < best.distance) best = { name, distance };
+    if (!best || rank(tt, name, distance) < rank(tt, best.name, best.distance)) best = { name, distance };
   }
   return best;
 }
@@ -500,10 +509,10 @@ function servedTargets(tt: Timetable, targets: string[]): Map<string, number> {
       const name = tt.stopNames[trip.stops[k][0]];
       const i = targets.indexOf(name);
       if (i >= 0) {
-        best = best < 0 ? i : Math.min(best, i);
+        if (canAlight(trip, k)) best = best < 0 ? i : Math.min(best, i);
         continue;
       }
-      if (best < 0 || targets.some((x) => samePlace(x, name))) continue;
+      if (best < 0 || !canBoard(trip, k) || targets.some((x) => samePlace(x, name))) continue;
       const known = served.get(name);
       if (known === undefined || best < known) served.set(name, best);
     }
@@ -527,9 +536,34 @@ export function nearestStopServing(
     const c = tt.stopCoords[from];
     if (!c) continue;
     const distance = distanceM(here, c);
-    if (distance <= maxM && (!best || distance < best.distance)) best = { from, to: targets[i], distance };
+    if (distance > maxM) continue;
+    if (!best || rank(tt, from, distance) < rank(tt, best.from, best.distance)) best = { from, to: targets[i], distance };
   }
   return best;
+}
+
+/** A realtime time this far from the schedule belongs to the same trip on another day. */
+export const SAME_RUN_MS = 2 * 3600_000;
+
+/**
+ * Whether the feed's update of `trip` (IDs are the same every day) is about its run on the service day starting at
+ * `base`: its times are near that day's schedule. Without any time (cancelled trip, skipped stops), the run ending
+ * between 6 h before the feed (it lingers there) and 18 h after it (tonight's buses, not tomorrow's).
+ */
+export function updateIsFor(rt: RealtimeFeed, trip: BusTrip, base: number): boolean {
+  const update = rt.trips.get(trip.id);
+  if (!update) return false;
+  let timed = false;
+  for (const [id, s] of trip.stops) {
+    const at = update.stops.get(id);
+    if (at == null) continue;
+    timed = true;
+    if (Math.abs(at - (base + s * 1000)) < SAME_RUN_MS) return true;
+  }
+  if (timed) return false;
+  if (!rt.timestamp) return true; // undated feed: can't tell
+  const ahead = base + trip.stops[trip.stops.length - 1][1] * 1000 - rt.timestamp;
+  return ahead >= -6 * 3600_000 && ahead < 18 * 3600_000;
 }
 
 type Leg = { trip: BusTrip; dep: StopTime; arr: StopTime };
@@ -558,8 +592,8 @@ function departuresOf(tt: Timetable, rt: RealtimeFeed | null, legs: Leg[], now: 
 
       // Realtime: trip updates carry absolute times per stop; ignore matches far
       // from the schedule (they belong to the same trip on another day).
-      const update = rt?.trips.get(trip.id);
-      const near = (t: number | null | undefined, ref: number) => (t != null && Math.abs(t - ref) < 2 * 3600_000 ? t : null);
+      const update = rt && updateIsFor(rt, trip, base) ? rt.trips.get(trip.id) : undefined;
+      const near = (t: number | null | undefined, ref: number) => (t != null && Math.abs(t - ref) < SAME_RUN_MS ? t : null);
       const rtDep = update ? near(update.stops.get(dep[0]), scheduled) : null;
       const rtArr = update ? near(update.stops.get(arr[0]), scheduledArrival) : null;
       const expected = rtDep ?? scheduled;

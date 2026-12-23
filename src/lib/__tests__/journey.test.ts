@@ -174,6 +174,50 @@ describe('planJourneys', () => {
     expect(list).toEqual([]);
   });
 
+  it('leaves as late as the connection allows, however many earlier buses make it', () => {
+    const feeders = Array.from({ length: 11 }, (_, i) => {
+      const m = (x: number) => `08:${String(x).padStart(2, '0')}`;
+      return trip(`f${i}`, 'A', [
+        ['Gare Centre', m(i * 5)],
+        ['Université', m(i * 5 + 5)],
+      ]);
+    });
+    const tt = timetable([...feeders, C3('c3', '09:00', '09:20')]);
+    for (const count of [1, 5]) {
+      const list = planJourneys(tt, null, stop('Gare Centre'), stop('Grand Avignon'), at('07:55'), count);
+      expect(list.map(summary)).toEqual([['A 08:50-08:55', 'walk Université>St Lazare', 'C3 09:00-09:20']]);
+    }
+  });
+
+  it('applies today’s realtime to today’s run only', () => {
+    const tt = timetable([L1, C3('c3a', '08:30', '08:50')]);
+    const tomorrow = 24 * 3600_000;
+    const rt: RealtimeFeed = {
+      timestamp: at('08:05'),
+      trips: new Map([
+        ['l1', { canceled: false, stops: new Map([['Gare Centre', at('08:19')]]) }],
+        ['c3a', { canceled: true, stops: new Map() }],
+      ]),
+    };
+    expect(planJourneys(tt, rt, stop('St Lazare'), stop('Grand Avignon'), at('08:00'))).toEqual([]);
+    const [c3] = planJourneys(tt, rt, stop('St Lazare'), stop('Grand Avignon'), at('08:00') + tomorrow);
+    expect(summary(c3)).toEqual(['C3 08:30-08:50']);
+    const [l1] = planJourneys(tt, rt, stop('Home'), stop('Gare Centre'), at('07:50') + tomorrow);
+    expect(summary(l1)).toEqual(['L1 08:00-08:15']);
+    expect(rides(l1)[0].realtime).toBe(false);
+  });
+
+  it('finds nothing between a stop and itself', () => {
+    const tt = timetable([
+      C3('go', '08:30', '08:50'),
+      trip('back', 'C3', [
+        ['Grand Avignon', '08:55'],
+        ['Université', '09:15'],
+      ]),
+    ]);
+    expect(planJourneys(tt, null, stop('St Lazare'), stop('St Lazare'), at('08:00'))).toEqual([]);
+  });
+
   it('finds nothing for an unknown stop', () => {
     expect(planJourneys(timetable([L1]), null, stop('Nowhere'), stop('Gare Centre'), at('07:50'))).toEqual([]);
   });
