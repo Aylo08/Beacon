@@ -13,7 +13,9 @@ import {
   nearestStop,
   nearestStopServing,
   nextDepartures,
+  parseFeed,
   parseGtfs,
+  readFeed,
   samePlace,
   stopDepartures,
   type Timetable,
@@ -427,4 +429,33 @@ describe('loadTimetable (fresh module)', () => {
     mockFetch(() => new Response('', { status: 500 }));
     await expect(load()).rejects.toThrow('500');
   });
+});
+
+test('readFeed: the same timetable as parseFeed, read in several slices, without blocking', async () => {
+  // ≈1 MB of stop times (several slices), with accents, quotes and CRLF.
+  const trips = Array.from({ length: 4000 }, (_, i) => `trip-é${i}`);
+  const file = (rows: string[]) => strToU8(rows.join('\r\n'));
+  const zip = zipSync({
+    'routes.txt': file(['route_id,route_short_name', 'R,C3']),
+    'stops.txt': file(['stop_id,stop_name,stop_lat,stop_lon', 'A,"Porte, Évêché",43.95,4.81', 'B,Université,43.94,4.82']),
+    'trips.txt': file(['route_id,service_id,trip_id,trip_headsign', ...trips.map((id) => `R,S,${id},UNIVERSITÉ`)]),
+    'stop_times.txt': file([
+      'trip_id,arrival_time,departure_time,stop_id,stop_sequence',
+      ...trips.flatMap((id) => [`${id},08:00:00,08:00:00,A,1`, `"${id}",08:10:00,08:10:00,B,2`]),
+    ]),
+    'calendar.txt': file(['service_id,monday,start_date,end_date', 'S,1,20261101,20261231']),
+    'shapes.txt': file(['not,read']),
+  });
+  const options = { line: (get: (col: string) => string) => get('route_short_name') };
+  const whole = parseFeed(zip, options);
+  expect(whole.trips).toHaveLength(4000);
+  expect(whole.trips[3999]).toMatchObject({
+    id: 'trip-é3999',
+    stops: [
+      ['A', 28_800],
+      ['B', 29_400],
+    ],
+  });
+  expect(whole.stopNames).toEqual({ A: 'Porte, Évêché', B: 'Université' });
+  expect({ ...(await readFeed(zip, options)), fetchedAt: 0 }).toEqual({ ...whole, fetchedAt: 0 });
 });

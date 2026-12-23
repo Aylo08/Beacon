@@ -25,7 +25,7 @@ import {
   distanceM,
   SAME_RUN_MS,
   serviceDayStart,
-  serviceRuns,
+  servicesOn,
   updateIsFor,
   type BusTrip,
   type Network,
@@ -150,7 +150,7 @@ function endpoints(g: Graph, place: Place, role: 'from' | 'to'): Map<number, { m
   if (centre) {
     const here = centre;
     g.coords.forEach((c, i) => {
-      if (!c || out.has(i)) return;
+      if (!c || Math.abs(c[0] - here[0]) > MAX_ACCESS_M / 111_000 || out.has(i)) return;
       const d = distanceM(here, c);
       if (d <= MAX_ACCESS_M) out.set(i, walk(d));
     });
@@ -201,61 +201,72 @@ function runTimes(trip: BusTrip, base: number, rt: RealtimeFeed | null) {
   return { times, scheduled, realtime };
 }
 
+/** Graph index of each stop of each trip (-1: unknown), computed once per timetable. */
+const tripStopsCache = new WeakMap<Timetable, Int32Array[]>();
+function tripStops(tt: Timetable, g: Graph): Int32Array[] {
+  let all = tripStopsCache.get(tt);
+  if (!all) {
+    all = tt.trips.map((trip) => Int32Array.from(trip.stops, ([id]) => g.index.get(tt.stopNames[id]) ?? -1));
+    tripStopsCache.set(tt, all);
+  }
+  return all;
+}
+
 function buildConnections(tt: Timetable, g: Graph, rt: RealtimeFeed | null, start: number, end: number): Connections {
   const today = parisParts(new Date(start)).day;
+  const stopsOf = tripStops(tt, g);
   const runs: Run[] = [];
-  const list: number[][] = []; // [dep, arr, from, to, run, fromPos, toPos, boardOk, alightOk]
+  // Unsorted columns, then the order: by departure, then arrival, then as found (a trip's own stops in order).
+  const [dep, arr, from, to, run, fromPos, toPos]: number[][] = [[], [], [], [], [], [], []];
   for (const day of [addDays(today, -1), today, addDays(today, 1)]) {
     const base = serviceDayStart(day);
-    for (const trip of tt.trips) {
-      if (!serviceRuns(tt, trip.service, day)) continue;
+    const services = servicesOn(tt, day);
+    tt.trips.forEach((trip, tripIndex) => {
       // Allow an hour of delay either way before looking closer.
-      if (base + trip.stops[trip.stops.length - 1][1] * 1000 < start - 3600_000) continue;
-      if (base + trip.stops[0][1] * 1000 > end + 3600_000) continue;
+      if (base + trip.stops[trip.stops.length - 1][1] * 1000 < start - 3600_000) return;
+      if (base + trip.stops[0][1] * 1000 > end + 3600_000) return;
+      if (!services.has(trip.service)) return;
       const r = runTimes(trip, base, rt);
-      if (!r) continue;
+      if (!r) return;
+      const { times } = r;
+      const stops = stopsOf[tripIndex];
       const runIndex = runs.length;
       runs.push({ trip, ...r });
       let prev = -1;
-      for (let k = 0; k < trip.stops.length; k++) {
-        if (Number.isNaN(r.times[k])) continue;
-        if (prev >= 0 && r.times[prev] >= start && r.times[prev] <= end) {
-          const from = g.index.get(tt.stopNames[trip.stops[prev][0]]);
-          const to = g.index.get(tt.stopNames[trip.stops[k][0]]);
-          if (from !== undefined && to !== undefined) {
-            const ok = [canBoard(trip, prev) ? 1 : 0, canAlight(trip, k) ? 1 : 0];
-            list.push([r.times[prev], r.times[k], from, to, runIndex, prev, k, ...ok]);
-          }
+      for (let k = 0; k < stops.length; k++) {
+        if (Number.isNaN(times[k])) continue;
+        if (prev >= 0 && times[prev] >= start && times[prev] <= end && stops[prev] >= 0 && stops[k] >= 0) {
+          dep.push(times[prev]);
+          arr.push(times[k]);
+          from.push(stops[prev]);
+          to.push(stops[k]);
+          run.push(runIndex);
+          fromPos.push(prev);
+          toPos.push(k);
         }
         prev = k;
       }
-    }
+    });
   }
-  list.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-  const n = list.length;
+  // One number per connection (16 bits of departure, 17 of duration, both in seconds, 20 of index): sorting numbers
+  // is several times faster than calling a comparison function, and this runs again for every realtime feed.
+  const keys = Float64Array.from(
+    dep,
+    (at, i) => (Math.floor((at - start) / 1000) * 2 ** 17 + Math.floor((arr[i] - at) / 1000)) * 2 ** 20 + i,
+  ).sort();
+  const order = Uint32Array.from(keys, (key) => key % 2 ** 20);
   const c: Connections = {
     runs,
-    dep: new Float64Array(n),
-    arr: new Float64Array(n),
-    from: new Int32Array(n),
-    to: new Int32Array(n),
-    run: new Int32Array(n),
-    fromPos: new Int32Array(n),
-    toPos: new Int32Array(n),
-    boardOk: new Uint8Array(n),
-    alightOk: new Uint8Array(n),
+    dep: Float64Array.from(order, (i) => dep[i]),
+    arr: Float64Array.from(order, (i) => arr[i]),
+    from: Int32Array.from(order, (i) => from[i]),
+    to: Int32Array.from(order, (i) => to[i]),
+    run: Int32Array.from(order, (i) => run[i]),
+    fromPos: Int32Array.from(order, (i) => fromPos[i]),
+    toPos: Int32Array.from(order, (i) => toPos[i]),
+    boardOk: Uint8Array.from(order, (i) => (canBoard(runs[run[i]].trip, fromPos[i]) ? 1 : 0)),
+    alightOk: Uint8Array.from(order, (i) => (canAlight(runs[run[i]].trip, toPos[i]) ? 1 : 0)),
   };
-  list.forEach(([dep, arr, from, to, run, fromPos, toPos, boardOk, alightOk], i) => {
-    c.dep[i] = dep;
-    c.arr[i] = arr;
-    c.from[i] = from;
-    c.to[i] = to;
-    c.run[i] = run;
-    c.fromPos[i] = fromPos;
-    c.toPos[i] = toPos;
-    c.boardOk[i] = boardOk;
-    c.alightOk[i] = alightOk;
-  });
   return c;
 }
 
@@ -303,32 +314,59 @@ type Round = {
   arrive: number;
   via: number;
   cost: number;
+  /** Earliest arrival at the destination, however long the walk. */
+  soonest: number;
 };
 
 type Endpoints = Map<number, { ms: number; m: number }>;
 
-function scan(c: Connections, g: Graph, access: Endpoints, egress: Endpoints, t0: number): Round[] {
+/**
+ * Rounds of the scan from `t0`: with 1, 2… up to `maxRides` vehicles (fewer when one more leads nowhere new). Only
+ * costs under `bound` matter. After the first round a vehicle is only worth boarding at a stop the previous round
+ * reached sooner: anywhere else it was already taken with one vehicle less.
+ */
+function scan(
+  c: Connections,
+  g: Graph,
+  access: Endpoints,
+  egress: Endpoints,
+  t0: number,
+  maxRides = MAX_RIDES,
+  bound = Infinity,
+): Round[] {
   const n = g.names.length;
+  const { dep: deps, arr: arrs, from: froms, to: tos, run: runOf, boardOk, alightOk } = c;
   // When a vehicle can be boarded at each stop: arrival + the change time of the vehicle that brought you.
   let ready = new Float64Array(n).fill(Infinity);
-  for (const [s, w] of access) ready[s] = Math.min(ready[s], t0 + w.ms);
-  const startIdx = lowerBound(c.dep, t0);
+  /** Stops the previous round reached sooner (first round: the ones you can walk to), and the earliest of them. */
+  let fresh = new Uint8Array(n);
+  let earliest = Infinity;
+  for (const [s, w] of access) {
+    ready[s] = Math.min(ready[s], t0 + w.ms);
+    fresh[s] = 1;
+    earliest = Math.min(earliest, ready[s]);
+  }
   const rounds: Round[] = [];
-  let target = Infinity;
-  for (let k = 1; k <= MAX_RIDES; k++) {
+  let target = bound;
+  for (let k = 1; k <= maxRides && earliest < Infinity; k++) {
     const veh = new Float64Array(n).fill(Infinity);
     const board = new Int32Array(n).fill(-1);
     const alight = new Int32Array(n).fill(-1);
     const boarded = new Int32Array(c.runs.length).fill(-1);
-    for (let i = startIdx; i < c.dep.length; i++) {
-      const dep = c.dep[i];
-      if (dep >= target) break; // can't beat the best arrival found so far
-      const r = c.run[i];
-      if (boarded[r] < 0 && c.boardOk[i] && ready[c.from[i]] <= dep) boarded[r] = i;
-      if (boarded[r] < 0) continue;
-      const s = c.to[i];
-      if (c.alightOk[i] && c.arr[i] < veh[s]) {
-        veh[s] = c.arr[i];
+    // A vehicle leaving after this can't beat the best cost found so far (cost ≥ arrival + transfer penalties).
+    const latest = target - (k - 1) * TRANSFER_PENALTY_MS;
+    for (let i = lowerBound(deps, earliest); i < deps.length; i++) {
+      const dep = deps[i];
+      if (dep >= latest) break;
+      const r = runOf[i];
+      if (boarded[r] < 0) {
+        const s = froms[i];
+        if (fresh[s] === 0 || ready[s] > dep || boardOk[i] === 0) continue;
+        boarded[r] = i;
+      }
+      const s = tos[i];
+      if (arrs[i] < veh[s] && alightOk[i] === 1) {
+        veh[s] = arrs[i];
         board[s] = boarded[r];
         alight[s] = i;
       }
@@ -361,11 +399,20 @@ function scan(c: Connections, g: Graph, access: Endpoints, egress: Endpoints, t0
         }
       }
     }
+    fresh = new Uint8Array(n);
+    earliest = Infinity;
+    for (let s = 0; s < n; s++) {
+      if (src[s] === 0) continue;
+      fresh[s] = 1;
+      earliest = Math.min(earliest, next[s]);
+    }
     // Where to get off: the walk to the destination counts WALK_RELUCTANCE times its duration.
     let arrive = Infinity;
     let via = -1;
     let cost = Infinity;
+    let soonest = Infinity;
     for (const [s, w] of egress) {
+      soonest = Math.min(soonest, veh[s] + w.ms);
       const weighed = veh[s] + w.ms * WALK_RELUCTANCE;
       if (weighed < cost) {
         cost = weighed;
@@ -374,7 +421,7 @@ function scan(c: Connections, g: Graph, access: Endpoints, egress: Endpoints, t0
       }
     }
     cost += (k - 1) * TRANSFER_PENALTY_MS;
-    rounds.push({ veh, board, alight, ready: next, src, footFrom, footMs, footM, arrive, via, cost });
+    rounds.push({ veh, board, alight, ready: next, src, footFrom, footMs, footM, arrive, via, cost, soonest });
     // Nothing leaving after the best cost can beat it (cost ≥ arrival ≥ departure).
     if (cost < target) target = cost;
     ready = next;
@@ -495,7 +542,7 @@ function leaveLater(
   j: Journey,
   k: number,
   cost: number,
-  scanFrom: (access: Endpoints, t: number) => Round[],
+  scanFrom: (access: Endpoints, t: number, maxRides: number, bound: number) => Round[],
   access: Endpoints,
   g: Graph,
 ): { rounds: Round[]; t: number } | null {
@@ -503,8 +550,8 @@ function leaveLater(
   const board = g.index.get(firstRide(j).stops[0])!;
   const only: Endpoints = new Map([[board, access.get(board)!]]);
   const attempt = (t: number) => {
-    const rounds = scanFrom(only, t);
-    return rounds[k - 1].cost <= cost ? rounds : null;
+    const rounds = scanFrom(only, t, k, cost + 1);
+    return rounds[k - 1]?.cost <= cost ? rounds : null;
   };
   let t = j.departure + 60_000;
   let rounds = attempt(t);
@@ -565,6 +612,30 @@ const dominates = (b: Journey, a: Journey) => {
   return b.rides <= a.rides && bCost <= aCost && (bDep > aDep || b.rides < a.rides || bCost < aCost);
 };
 
+/** The journeys worth showing among `found`, soonest departure first. */
+function select(found: Journey[], walking: Journey | null, departAt: number): Journey[] {
+  const unique = [...new Map(found.map((j) => [signature(j), j])).values()];
+  // Walking all the way (up to MAX_WALK_ONLY_M): only when it's short, or when no vehicle gets there sooner.
+  const slowWalk =
+    !!walking && walking.arrival - departAt > SHORT_WALK_MS && unique.some((j) => j.rides > 0 && j.arrival < walking.arrival);
+  return (
+    unique
+      .filter((j) => !(slowWalk && j === walking))
+      .filter((j) => !unique.some((o) => dominates(o, j)))
+      // Leaving in the same minute: the one arriving first.
+      .sort((a, b) => toMinute(a.departure) - toMinute(b.departure) || a.arrival - b.arrival)
+  );
+}
+
+/**
+ * Whether the first `count` of `list` are final when only journeys leaving from `t` on and arriving from `soonest` on
+ * are left to find: those come after them, and arrive too late to dominate them (see `dominates`).
+ */
+const settled = (list: Journey[], count: number, t: number, soonest: number) =>
+  list.length >= count &&
+  toMinute(list[count - 1].departure) < toMinute(t) &&
+  list.slice(0, count).every((j) => Math.round(soonest / 60_000) > Math.round(j.arrival / 60_000) + Math.round(effort(j)));
+
 /**
  * Up to `count` journeys from `from` to `to` leaving from `departAt` on, soonest departure first. Uses the ORIZO
  * realtime feed `rt` when given. Empty when either place is unknown, when both are the same stop, or when nothing
@@ -598,7 +669,14 @@ export function planJourneys(
       rounds.forEach((r, k) => {
         if (r.arrive < cap && r.cost < bestCost) {
           const j = rebuild(tt, g, c, rounds, k + 1, from, to, access, egress, t);
-          const later = leaveLater(j, k + 1, r.cost, (a, at) => scan(c, g, a, egress, at), access, g);
+          const later = leaveLater(
+            j,
+            k + 1,
+            r.cost,
+            (a, at, maxRides, bound) => scan(c, g, a, egress, at, maxRides, bound),
+            access,
+            g,
+          );
           found.push(j);
           options.push(later ? rebuild(tt, g, c, later.rounds, k + 1, from, to, access, egress, later.t) : j);
           bestCost = r.cost;
@@ -614,20 +692,10 @@ export function planJourneys(
         }),
       );
       if (t > departAt + HORIZON_MS) break;
+      if (settled(select(found, walking, departAt), count, t, Math.min(...rounds.map((r) => r.soonest)))) break;
     }
   }
-  const unique = [...new Map(found.map((j) => [signature(j), j])).values()];
-  // Walking all the way (up to MAX_WALK_ONLY_M): only when it's short, or when no vehicle gets there sooner.
-  const slowWalk =
-    !!walking && walking.arrival - departAt > SHORT_WALK_MS && unique.some((j) => j.rides > 0 && j.arrival < walking.arrival);
-  return (
-    unique
-      .filter((j) => !(slowWalk && j === walking))
-      .filter((j) => !unique.some((o) => dominates(o, j)))
-      // Leaving in the same minute: the one arriving first.
-      .sort((a, b) => toMinute(a.departure) - toMinute(b.departure) || a.arrival - b.arrival)
-      .slice(0, count)
-  );
+  return select(found, walking, departAt).slice(0, count);
 }
 
 // ---------- step-by-step summary ----------

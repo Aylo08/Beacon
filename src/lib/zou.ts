@@ -16,7 +16,7 @@
 //   a phone. ZOU! departures and journeys use the timetable (shown as such).
 import { fetch } from 'expo/fetch';
 import { File, Paths } from 'expo-file-system';
-import { distanceM, lineKey, parseFeed, type Timetable } from './bus';
+import { distanceM, lineKey, parseFeed, readFeed, type FeedOptions, type Timetable } from './bus';
 import { t } from './i18n';
 import { createStore } from './store';
 import { COMMUNES } from './zouCommunes';
@@ -84,26 +84,37 @@ export function keepZouTrips(trips: string[][], stop: (id: string) => { name: st
 /** Bus and coach routes (GTFS route_type 3, extended 200–299 / 700–799); not trains. */
 const isCoachRoute = (type: number) => type === 3 || (type >= 200 && type < 300) || (type >= 700 && type < 800);
 
-/** One ZOU! feed: its coach trips to and from Avignon (keepZouTrips), with labelled stops. */
-export function parseZouFeed(zip: Uint8Array, prefix: string): ZouTimetable {
-  const baseNames: Record<string, string> = {};
-  const tt = parseFeed(zip, {
-    network: 'zou',
-    idPrefix: prefix,
-    line: (get) => (isCoachRoute(Number(get('route_type'))) && get('route_short_name').trim()) || null,
-    keepTrips: keepZouTrips,
-    stopName: (id, name) => {
-      const label = stopLabel(id, name);
-      baseNames[label] = name;
-      return label;
-    },
-  });
+/** How to read a ZOU! feed: its coach trips to and from Avignon (keepZouTrips), with labelled stops (→ `baseNames`). */
+const zouFeed = (prefix: string, baseNames: Record<string, string>): FeedOptions => ({
+  network: 'zou',
+  idPrefix: prefix,
+  line: (get) => (isCoachRoute(Number(get('route_type'))) && get('route_short_name').trim()) || null,
+  keepTrips: keepZouTrips,
+  stopName: (id, name) => {
+    const label = stopLabel(id, name);
+    baseNames[label] = name;
+    return label;
+  },
+});
+
+function toZouTimetable(tt: Timetable, baseNames: Record<string, string>): ZouTimetable {
   // Only the stops and lines of the kept trips (the feed covers the whole region).
   const kept = new Set(Object.values(tt.stopNames));
   for (const label of Object.keys(baseNames)) if (!kept.has(label)) delete baseNames[label];
   const lines = new Set(tt.trips.map((trip) => lineKey('zou', trip.line)));
   const lineColors = Object.fromEntries(Object.entries(tt.lineColors).filter(([key]) => lines.has(key)));
   return { ...tt, version: CACHE_VERSION, lineColors, baseNames };
+}
+
+export function parseZouFeed(zip: Uint8Array, prefix: string): ZouTimetable {
+  const baseNames: Record<string, string> = {};
+  return toZouTimetable(parseFeed(zip, zouFeed(prefix, baseNames)), baseNames);
+}
+
+/** `parseZouFeed` without blocking the app (see `readFeed`). */
+async function readZouFeed(zip: Uint8Array, prefix: string): Promise<ZouTimetable> {
+  const baseNames: Record<string, string> = {};
+  return toZouTimetable(await readFeed(zip, zouFeed(prefix, baseNames)), baseNames);
 }
 
 /** Several ZOU! feeds in one timetable (their IDs are prefixed, so nothing clashes). */
@@ -211,7 +222,7 @@ async function download(): Promise<ZouTimetable> {
   for (const { prefix, url } of ZOU_FEEDS) {
     const res = await fetch(url);
     if (!res.ok) throw new Error(t('err.busHttp', { status: res.status }));
-    feeds.push(parseZouFeed(await res.bytes(), prefix));
+    feeds.push(await readZouFeed(await res.bytes(), prefix));
   }
   const tt = mergeZouFeeds(feeds);
   await cacheFile().write(JSON.stringify(tt));

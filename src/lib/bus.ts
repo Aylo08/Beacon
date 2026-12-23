@@ -14,7 +14,7 @@
 // with this timetable: their trips carry `network: 'zou'` (absent = ORIZO).
 import { fetch } from 'expo/fetch';
 import { File, Paths } from 'expo-file-system';
-import { strFromU8, unzipSync } from 'fflate';
+import { strFromU8, Unzip, UnzipInflate } from 'fflate';
 import type { RealtimeFeed } from './gtfsRt';
 import { addDays, parisParts, weekday } from './time';
 import { t } from './i18n';
@@ -144,20 +144,44 @@ function splitCsv(line: string): string[] {
   return out;
 }
 
-/** Calls `row(get)` for each data line; `get(column)` reads a field of the current line. */
-function eachRow(text: string, row: (get: (col: string) => string, firstField: string) => void) {
-  const lines = text.replace(/^﻿/, '').split(/\r?\n/);
-  const header = splitCsv(lines[0]);
-  const index = new Map(header.map((h, i) => [h.trim(), i]));
-  for (let i = 1; i < lines.length; i++) {
-    const line = lines[i];
-    if (!line) continue;
-    let fields: string[] | null = null;
-    const get = (col: string) => {
-      fields ??= splitCsv(line);
-      return fields[index.get(col) ?? -1] ?? '';
-    };
-    row(get, line.slice(0, line.indexOf(',')).replace(/"/g, ''));
+/** Bytes of a file read between two pauses (see `parseSteps`). */
+const READ_BYTES = 128 * 1024;
+const NEWLINE = 10;
+
+/** Calls `row(get)` for each data line; `get(column)` reads a field of the current line. Yields between slices. */
+function* eachRow(
+  file: Uint8Array | undefined,
+  row: (get: (col: string) => string, firstField: string) => void,
+): Generator<void, void> {
+  if (!file) return;
+  let index: Map<string, number> | null = null;
+  let line = '';
+  let fields: string[] | null = null;
+  const get = (col: string) => {
+    fields ??= splitCsv(line);
+    return fields[index!.get(col) ?? -1] ?? '';
+  };
+  for (let pos = 0; pos < file.length;) {
+    // Whole lines only: a newline byte is never part of another UTF-8 character.
+    const newline = file.indexOf(NEWLINE, Math.min(pos + READ_BYTES, file.length));
+    const end = newline < 0 ? file.length : newline + 1;
+    const text = strFromU8(file.subarray(pos, end));
+    pos = end;
+    for (let at = 0; at < text.length;) {
+      const eol = text.indexOf('\n', at);
+      const stop = eol < 0 ? text.length : eol;
+      line = text.slice(at, stop > at && text[stop - 1] === '\r' ? stop - 1 : stop);
+      at = stop + 1;
+      if (!index) {
+        index = new Map(splitCsv(line.replace(/^\uFEFF/, '')).map((h, i) => [h.trim(), i]));
+        continue;
+      }
+      if (!line) continue;
+      fields = null;
+      const first = line.slice(0, line.indexOf(','));
+      row(get, first.includes('"') ? first.replace(/"/g, '') : first);
+    }
+    yield;
   }
 }
 
@@ -210,22 +234,80 @@ export type FeedOptions = {
 };
 
 /** ORIZO: tram, numbered and C lines (see isKeptLine). */
-export const parseGtfs = (zip: Uint8Array): Timetable =>
-  parseFeed(zip, {
-    line: (get) => {
-      const short = get('route_short_name').trim();
-      return isKeptLine(short) ? short : null;
-    },
-  });
+const ORIZO_FEED: FeedOptions = {
+  line: (get) => {
+    const short = get('route_short_name').trim();
+    return isKeptLine(short) ? short : null;
+  },
+};
+export const parseGtfs = (zip: Uint8Array): Timetable => parseFeed(zip, ORIZO_FEED);
 
 export function parseFeed(zip: Uint8Array, options: FeedOptions): Timetable {
+  const steps = parseSteps(zip, options);
+  for (;;) {
+    const step = steps.next();
+    if (step.done) return step.value;
+  }
+}
+
+/** Work this long at most, then let the app draw and answer touches. */
+const WORK_MS = 12;
+
+/** `parseFeed` for a downloaded feed: the same result, in short slices, as the files are big (≈9 MB of stop times). */
+export async function readFeed(zip: Uint8Array, options: FeedOptions): Promise<Timetable> {
+  const steps = parseSteps(zip, options);
+  let pauseAt = Date.now() + WORK_MS;
+  for (;;) {
+    const step = steps.next();
+    if (step.done) return step.value;
+    if (Date.now() < pauseAt) continue;
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    pauseAt = Date.now() + WORK_MS;
+  }
+}
+
+/** Compressed bytes given to the decoder between two pauses. */
+const UNZIP_BYTES = 32 * 1024;
+
+/** The files of a zip whose name matches, decompressed bit by bit. */
+function* unzipSteps(zip: Uint8Array, wanted: RegExp): Generator<void, Record<string, Uint8Array>> {
+  const parts: Record<string, Uint8Array[]> = {};
+  const unzip = new Unzip((file) => {
+    if (!wanted.test(file.name)) return; // never started: skipped
+    const chunks: Uint8Array[] = (parts[file.name] = []);
+    file.ondata = (error, chunk) => {
+      if (error) throw error;
+      chunks.push(chunk);
+    };
+    file.start();
+  });
+  unzip.register(UnzipInflate);
+  for (let pos = 0; pos < zip.length; pos += UNZIP_BYTES) {
+    unzip.push(zip.subarray(pos, pos + UNZIP_BYTES), pos + UNZIP_BYTES >= zip.length);
+    yield;
+  }
+  const files: Record<string, Uint8Array> = {};
+  for (const [name, chunks] of Object.entries(parts)) {
+    const file = new Uint8Array(chunks.reduce((n, chunk) => n + chunk.length, 0));
+    let at = 0;
+    for (const chunk of chunks) {
+      file.set(chunk, at);
+      at += chunk.length;
+    }
+    delete parts[name];
+    files[name] = file;
+  }
+  return files;
+}
+
+/** Reads a GTFS zip, yielding every few milliseconds of work: `parseFeed` runs it in one go, `readFeed` with pauses. */
+function* parseSteps(zip: Uint8Array, options: FeedOptions): Generator<void, Timetable> {
   const { network, idPrefix = '', keepTrips, stopName } = options;
-  const files = unzipSync(zip, { filter: (f) => /^(routes|stops|trips|stop_times|calendar|calendar_dates)\.txt$/.test(f.name) });
-  const text = (name: string) => (files[name] ? strFromU8(files[name]) : '');
+  const files = yield* unzipSteps(zip, /^(routes|stops|trips|stop_times|calendar|calendar_dates)\.txt$/);
 
   const routes = new Map<string, string>(); // route_id → line name
   const lineColors: Timetable['lineColors'] = {};
-  eachRow(text('routes.txt'), (get) => {
+  yield* eachRow(files['routes.txt'], (get) => {
     const short = options.line(get);
     if (!short) return;
     routes.set(get('route_id'), short);
@@ -236,7 +318,7 @@ export function parseFeed(zip: Uint8Array, options: FeedOptions): Timetable {
 
   const allStopNames = new Map<string, string>();
   const allStopCoords = new Map<string, [number, number]>();
-  eachRow(text('stops.txt'), (get) => {
+  yield* eachRow(files['stops.txt'], (get) => {
     const id = get('stop_id');
     const name = get('stop_name').trim();
     allStopNames.set(id, stopName ? stopName(id, name) : name);
@@ -258,16 +340,20 @@ export function parseFeed(zip: Uint8Array, options: FeedOptions): Timetable {
       rules: number[];
     }
   >();
-  eachRow(text('trips.txt'), (get) => {
+  const headsigns = new Map<string, string>(); // thousands of trips, a few dozen headsigns
+  yield* eachRow(files['trips.txt'], (get) => {
     const line = routes.get(get('route_id'));
     // Limited-stop trips are announced by their headsign ("DIRECT SAINT-LAZARE").
-    const limited = /^\s*DIRECT\b/i.test(get('trip_headsign'));
-    const headsign = formatHeadsign(get('trip_headsign'));
-    if (line) trips.set(get('trip_id'), { line, service: get('service_id'), limited, headsign, stops: [], seqs: [], rules: [] });
+    if (!line) return;
+    const raw = get('trip_headsign');
+    const limited = /^\s*DIRECT\b/i.test(raw);
+    let headsign = headsigns.get(raw);
+    if (headsign === undefined) headsigns.set(raw, (headsign = formatHeadsign(raw)));
+    trips.set(get('trip_id'), { line, service: get('service_id'), limited, headsign, stops: [], seqs: [], rules: [] });
   });
 
   // stop_times.txt is the big one (~6 MB): only split lines of relevant trips (trip_id comes first, as in GTFS).
-  eachRow(text('stop_times.txt'), (get, tripId) => {
+  yield* eachRow(files['stop_times.txt'], (get, tripId) => {
     const trip = trips.get(tripId);
     if (!trip) return;
     // Flexible (on-demand) stops have a time window instead of a time: not usable here.
@@ -285,10 +371,13 @@ export function parseFeed(zip: Uint8Array, options: FeedOptions): Timetable {
       const order = trip.seqs.map((_, i) => i).sort((a, b) => trip.seqs[a] - trip.seqs[b]);
       return { id, trip, raw: order.map((i) => trip.stops[i]), rules: order.map((i) => trip.rules[i]) };
     });
+  yield;
   const keep = keepTrips?.(
     candidates.map(({ raw }) => raw.map(([stopId]) => stopId)),
     (stopId) => ({ name: allStopNames.get(stopId) ?? stopId, coords: allStopCoords.get(stopId) }),
   );
+
+  yield;
 
   const stopNames: Timetable['stopNames'] = {};
   const kept: BusTrip[] = [];
@@ -314,6 +403,8 @@ export function parseFeed(zip: Uint8Array, options: FeedOptions): Timetable {
     });
   }
 
+  yield;
+
   // Centre of each stop's platforms.
   const sums: Record<string, [number, number, number]> = {};
   for (const [id, name] of Object.entries(stopNames)) {
@@ -329,7 +420,7 @@ export function parseFeed(zip: Uint8Array, options: FeedOptions): Timetable {
 
   const services = new Set(kept.map((t) => t.service));
   const calendar: Timetable['calendar'] = {};
-  eachRow(text('calendar.txt'), (get) => {
+  yield* eachRow(files['calendar.txt'], (get) => {
     const id = idPrefix + get('service_id');
     if (!services.has(id)) return;
     const days = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'].map((d) => get(d) === '1');
@@ -337,7 +428,7 @@ export function parseFeed(zip: Uint8Array, options: FeedOptions): Timetable {
   });
   const added: Timetable['added'] = {};
   const removed: Timetable['removed'] = {};
-  eachRow(text('calendar_dates.txt'), (get) => {
+  yield* eachRow(files['calendar_dates.txt'], (get) => {
     const id = idPrefix + get('service_id');
     if (!services.has(id)) return;
     const target = get('exception_type') === '1' ? added : removed;
@@ -370,7 +461,7 @@ let lastFailure = 0;
 async function download(): Promise<Timetable> {
   const res = await fetch(GTFS_URL);
   if (!res.ok) throw new Error(t('err.busHttp', { status: res.status }));
-  const tt = parseGtfs(await res.bytes());
+  const tt = await readFeed(await res.bytes(), ORIZO_FEED);
   await cacheFile().write(JSON.stringify(tt));
   return tt;
 }
@@ -431,6 +522,37 @@ export function serviceRuns(tt: Timetable, service: string, day: string) {
 }
 
 /** GTFS service-day origin: noon (Paris) minus 12 h, so DST days work. */
+/** The services running on `day`, computed once per timetable and day. */
+const servicesCache = new WeakMap<Timetable, Map<string, Set<string>>>();
+export function servicesOn(tt: Timetable, day: string): Set<string> {
+  let byDay = servicesCache.get(tt);
+  if (!byDay) servicesCache.set(tt, (byDay = new Map()));
+  let services = byDay.get(day);
+  if (!services) {
+    const all = new Set([...Object.keys(tt.calendar), ...Object.keys(tt.added)]);
+    byDay.set(day, (services = new Set([...all].filter((service) => serviceRuns(tt, service, day)))));
+  }
+  return services;
+}
+
+/** Stop name → the trips calling there, computed once per timetable (≈8,000 trips). */
+const tripsAtCache = new WeakMap<Timetable, Map<string, BusTrip[]>>();
+function tripsAt(tt: Timetable, name: string): BusTrip[] {
+  let byStop = tripsAtCache.get(tt);
+  if (!byStop) {
+    byStop = new Map();
+    for (const trip of tt.trips)
+      for (const [id] of trip.stops) {
+        const at = tt.stopNames[id];
+        const trips = byStop.get(at);
+        if (!trips) byStop.set(at, [trip]);
+        else if (trips[trips.length - 1] !== trip) trips.push(trip);
+      }
+    tripsAtCache.set(tt, byStop);
+  }
+  return byStop.get(name) ?? [];
+}
+
 export function serviceDayStart(day: string) {
   const [y, m, d] = day.split('-').map(Number);
   const utcNoon = Date.UTC(y, m - 1, d, 12);
@@ -502,7 +624,7 @@ function servedTargets(tt: Timetable, targets: string[]): Map<string, number> {
   let served = byKey.get(key);
   if (served) return served;
   served = new Map();
-  for (const trip of tt.trips) {
+  for (const trip of new Set(targets.flatMap((target) => tripsAt(tt, target)))) {
     // Walk the trip backwards: every stop before a call at a target can reach it.
     let best = -1;
     for (let k = trip.stops.length - 1; k >= 0; k--) {
@@ -584,8 +706,9 @@ function departuresOf(tt: Timetable, rt: RealtimeFeed | null, legs: Leg[], now: 
   const out: Departure[] = [];
   for (const day of [addDays(today, -1), today, addDays(today, 1)]) {
     const base = serviceDayStart(day);
+    const services = servicesOn(tt, day);
     for (const { trip, dep, arr } of legs) {
-      if (!serviceRuns(tt, trip.service, day)) continue;
+      if (!services.has(trip.service)) continue;
       const scheduled = base + dep[1] * 1000;
       const scheduledArrival = base + arr[1] * 1000;
       if (scheduled < now - 3600_000 || scheduled > now + 24 * 3600_000) continue;
@@ -629,7 +752,7 @@ export function nextDepartures(
   // Per trip: first call at `from`, then the first call at `to` after it.
   const legs = cachedLegs(tt, `trip\n${fromName}\n${toName}`, () => {
     const out: Leg[] = [];
-    for (const trip of tt.trips) {
+    for (const trip of tripsAt(tt, fromName)) {
       const i = trip.stops.findIndex(([id], k) => tt.stopNames[id] === fromName && canBoard(trip, k));
       if (i < 0) continue;
       const j = trip.stops.findIndex(([id], k) => k > i && tt.stopNames[id] === toName && canAlight(trip, k));
@@ -649,7 +772,7 @@ export function nextDepartures(
 export function stopDepartures(tt: Timetable, rt: RealtimeFeed | null, name: string, now: number, count = 6): Departure[] {
   const legs = cachedLegs(tt, `stop\n${name}`, () => {
     const out: Leg[] = [];
-    for (const trip of tt.trips) {
+    for (const trip of tripsAt(tt, name)) {
       const names = trip.stops.map(([id]) => tt.stopNames[id]);
       // Last call somewhere else: a call at `name` before it is a departure.
       let lastElsewhere = -1;
