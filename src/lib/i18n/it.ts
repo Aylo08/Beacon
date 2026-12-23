@@ -317,7 +317,7 @@ export const it: Record<TranslationKey, string> = {
   'onboarding.prefsBody': 'Configura Beacon come preferisci. Tutto si può cambiare in seguito nelle impostazioni.',
   'onboarding.locationTitle': 'Posizione',
   'onboarding.locationBody':
-    'Usata solo quando tocchi «Localizzami» nel widget Bus, per scegliere la fermata più vicina. La tua posizione non viene mai salvata né inviata.',
+    'Usata quando tocchi «Localizzami» nel widget Bus, per scegliere la fermata più vicina, e, se attivi {name} qui sotto, per adattare la Home a dove sei. La tua posizione non viene mai salvata né inviata.',
   'onboarding.locationAllow': 'Consenti la posizione',
   'onboarding.locationGranted': 'Posizione consentita',
   'onboarding.locationDenied': 'Posizione negata. Puoi attivarla nelle impostazioni del telefono.',
@@ -420,4 +420,16 @@ export const it: Record<TranslationKey, string> = {
   'settings.edtNotifyDenied': 'Notifiche bloccate: consentile per Beacon nelle impostazioni del telefono.',
   'settings.edtNotifyRestricted':
     'L’aggiornamento in background è disattivato per Beacon: attivalo nelle impostazioni del telefono.',
+  'now.startedAgo': 'Iniziata {wait} fa',
+  'now.startsIn': 'Inizia tra {wait}',
+  'now.placeCampus': 'Campus {name}',
+  'now.placeOffCampus': 'Fuori dal campus',
+  'now.placeA11y': 'Adattato alla tua posizione: {place}',
+  'now.noStopNearby': 'Nessuna fermata vicina con un bus per questo campus',
+  'now.library': 'Biblioteca {name}',
+  'now.busFrom': 'Da {stop} · {distance} m a piedi',
+  'settings.location': 'Posizione',
+  'settings.locationContext': 'Usa {name}',
+  'settings.locationContextHint': 'La Home si adatta a dove sei. La tua posizione non viene mai salvata né inviata.',
+  'settings.locationContextDenied': 'Posizione negata: consentila per Beacon nelle impostazioni del telefono.',
 };

@@ -123,6 +123,24 @@ every 30 s in the foreground). Refreshing keeps what is shown (`refreshing` → 
 indicators: `OfflineNotice` (home card with a retry; an icon in Mon EDT's status bar), an icon in the rooms widget header
 and in the Salles status bar. Bump `VERSION` in `offlineCache.ts` when a saved shape changes.
 
+**Now bar and location context**: the now bar's rules are pure functions in `src/lib/nowPlan.ts` (`dayContext` →
+`planNow` → `resolveBus`; `NowBar.tsx` only draws the plan, tests in `nowPlan.test.ts`). The bus card shows the
+destination only, plus the walk to the stop when it is the nearest one found from the position. The location context is
+called **Dynamic Location Context** in the app (a name, never translated: `LOCATION_CONTEXT_NAME`, a `{name}`
+placeholder in the strings). It is opt-in (pref `now_location`, off by default; `LocationContextSettings` in the
+onboarding's Localisation card and in Réglages → Localisation, with the bus stops; turning it on asks for the foreground
+permission). `src/lib/placeContext.ts` reads the position when Accueil
+shows and every minute while it stays shown in the foreground (`usePlace`; `approximatePosition` in `location.ts`: a fix
+from the last minute, else Balanced accuracy; no background location) and keeps only a `Place` in memory: on campus
+Centre-ville / Agroparc (fixed building coordinates, enter at 300 m, leave at 450 m), off campus, near the home stop or not
+(500 m / 600 m). Never stored or sent: keep the onboarding text and the iOS permission texts true. Fixes less precise than
+500 m are ignored; a place older than 3 min isn't used. `locatedPlan` then wins over the timetable: not on the class's
+campus → the class and the bus to it (`toClass`); on (or within 1 km of) the next class's campus → its room, no bus
+(the campus library after a gap ≥ 1 h); on the other campus → the bus between campuses; off campus → the bus from the home
+stop within 500 m of it, else from the nearest stop with a direct line to that campus (`nearestStopServing` in `bus.ts`,
+≤ 1.2 km walk); at meal time only the next class's campus gets its own restaurant, everywhere else both (under the bus or alone); after the last class off campus → no bus
+home. A tag next to the date says where you are when the place changed the view. Debug panel → "Position" fakes it.
+
 ## Timetable changes (history, alert, notifications)
 
 One **watched** timetable (Réglages → Notifications, pref `edt_watch`; unset = the one shown in Mon EDT) is compared

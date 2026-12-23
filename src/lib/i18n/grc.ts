@@ -320,7 +320,7 @@ export const grc: Record<TranslationKey, string> = {
   'onboarding.prefsBody': 'Ῥύθμισον τὸ Beacon ὡς βούλει. Πάντα ὕστερον ἐν ταῖς ῥυθμίσεσι μεταβάλλεται.',
   'onboarding.locationTitle': 'Τόπος',
   'onboarding.locationBody':
-    'Χρῆται μόνον ὅταν ἅπτῃ τοῦ «Εὑρὲ ἐμέ» ἐν τῷ πίνακι τοῦ λεωφορείου, ἵνα ὁ ἐγγύτατος σταθμὸς αἱρεθῇ. Ὁ τόπος σου οὔτε φυλάσσεται οὔτε πέμπεται.',
+    'Χρῆται ὅταν ἅπτῃ τοῦ «Εὑρὲ ἐμέ» ἐν τῷ πίνακι τοῦ λεωφορείου, ἵνα ὁ ἐγγύτατος σταθμὸς αἱρεθῇ, καί, εἰ τὸ {name} ὑποκάτω ἐνεργὸν ποιεῖς, ἵνα ὁ Οἶκος τῷ τόπῳ ἐν ᾧ εἶ ἁρμόζηται. Ὁ τόπος σου οὔτε φυλάσσεται οὔτε πέμπεται.',
   'onboarding.locationAllow': 'Ἔασον τὸν τόπον',
   'onboarding.locationGranted': 'Ὁ τόπος ἐπιτρέπεται',
   'onboarding.locationDenied': 'Ὁ τόπος ἀπερρίφθη· ἐν ταῖς ῥυθμίσεσι τοῦ τηλεφώνου ἐνεργὸν ποιῆσαι ἔξεστιν.',
@@ -423,4 +423,16 @@ export const grc: Record<TranslationKey, string> = {
   'settings.edtNotifyDenied': 'Αἱ ἀγγελίαι κεκώλυνται· ἐπίτρεψον αὐτὰς τῷ Beacon ἐν ταῖς ῥυθμίσεσι τοῦ τηλεφώνου.',
   'settings.edtNotifyRestricted':
     'Ἡ ἀνανέωσις ἐν τῷ παρασκηνίῳ πέπαυται τῷ Beacon· ἐνέργησον αὐτὴν ἐν ταῖς ῥυθμίσεσι τοῦ τηλεφώνου.',
+  'now.startedAgo': 'Ἤρξατο πρὸ {wait}',
+  'now.startsIn': 'Ἄρξεται μετὰ {wait}',
+  'now.placeCampus': 'Διδασκαλεῖον {name}',
+  'now.placeOffCampus': 'Ἔξω τοῦ διδασκαλείου',
+  'now.placeA11y': 'Κατὰ τὸν τόπον σου δείκνυται: {place}',
+  'now.noStopNearby': 'Οὐδεὶς σταθμὸς πλησίον λεωφορεῖον ἔχει πρὸς τοῦτο τὸ διδασκαλεῖον',
+  'now.library': 'Βιβλιοθήκη {name}',
+  'now.busFrom': 'Ἀπὸ {stop} · {distance} μ. πεζῇ',
+  'settings.location': 'Τόπος',
+  'settings.locationContext': 'Χρῆσθαι τῷ {name}',
+  'settings.locationContextHint': 'Ὁ Οἶκος τῷ τόπῳ ἐν ᾧ εἶ ἁρμόζεται. Ὁ τόπος σου οὔτε φυλάσσεται οὔτε πέμπεται.',
+  'settings.locationContextDenied': 'Ὁ τόπος ἀπηγορεύθη· ἐπίτρεψον αὐτὸν τῷ Beacon ἐν ταῖς ῥυθμίσεσι τοῦ τηλεφώνου.',
 };

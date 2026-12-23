@@ -318,7 +318,7 @@ export const pt: Record<TranslationKey, string> = {
   'onboarding.prefsBody': 'Configura o Beacon a teu gosto. Tudo pode ser alterado mais tarde nas definições.',
   'onboarding.locationTitle': 'Localização',
   'onboarding.locationBody':
-    'Usada apenas quando tocas em «Localizar-me» no widget Autocarro, para escolher a paragem mais próxima. A tua localização nunca é guardada nem enviada.',
+    'Usada quando tocas em «Localizar-me» no widget Autocarro, para escolher a paragem mais próxima, e, se ativares o {name} abaixo, para adaptar o Início ao sítio onde estás. A tua localização nunca é guardada nem enviada.',
   'onboarding.locationAllow': 'Permitir a localização',
   'onboarding.locationGranted': 'Localização permitida',
   'onboarding.locationDenied': 'Localização recusada. Podes ativá-la nas definições do telemóvel.',
@@ -422,4 +422,16 @@ export const pt: Record<TranslationKey, string> = {
   'settings.edtNotifyDenied': 'Notificações bloqueadas: permita-as para o Beacon nas definições do telefone.',
   'settings.edtNotifyRestricted':
     'A atualização em segundo plano está desativada para o Beacon: ative-a nas definições do telefone.',
+  'now.startedAgo': 'Começou há {wait}',
+  'now.startsIn': 'Começa daqui a {wait}',
+  'now.placeCampus': 'Campus {name}',
+  'now.placeOffCampus': 'Fora do campus',
+  'now.placeA11y': 'Adaptado à tua localização: {place}',
+  'now.noStopNearby': 'Nenhuma paragem perto com autocarro para este campus',
+  'now.library': 'Biblioteca {name}',
+  'now.busFrom': 'De {stop} · {distance} m a pé',
+  'settings.location': 'Localização',
+  'settings.locationContext': 'Usar o {name}',
+  'settings.locationContextHint': 'O Início adapta-se ao sítio onde estás. A tua localização nunca é guardada nem enviada.',
+  'settings.locationContextDenied': 'Localização recusada: permite-a para o Beacon nas definições do telemóvel.',
 };

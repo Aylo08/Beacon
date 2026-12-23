@@ -347,7 +347,7 @@ export const fr = {
   'onboarding.prefsBody': 'Réglez Beacon à votre goût. Tout reste modifiable dans les réglages.',
   'onboarding.locationTitle': 'Localisation',
   'onboarding.locationBody':
-    'Utilisée uniquement quand vous touchez « Me localiser » dans le widget Bus, pour choisir l’arrêt le plus proche. Votre position n’est ni enregistrée ni envoyée.',
+    'Utilisée quand vous touchez « Me localiser » dans le widget Bus, pour choisir l’arrêt le plus proche, et, si vous activez {name} ci-dessous, pour adapter l’accueil à l’endroit où vous êtes. Votre position n’est ni enregistrée ni envoyée.',
   'onboarding.locationAllow': 'Autoriser la localisation',
   'onboarding.locationGranted': 'Localisation autorisée',
   'onboarding.locationDenied': 'Localisation refusée. Vous pouvez l’activer dans les réglages du téléphone.',
@@ -450,6 +450,18 @@ export const fr = {
   'settings.edtNotifyDenied': 'Notifications refusées : autorisez-les pour Beacon dans les réglages du téléphone.',
   'settings.edtNotifyRestricted':
     'L’actualisation en arrière-plan est désactivée pour Beacon : activez-la dans les réglages du téléphone.',
+  'now.startedAgo': 'Commencé il y a {wait}',
+  'now.startsIn': 'Commence dans {wait}',
+  'now.placeCampus': 'Campus {name}',
+  'now.placeOffCampus': 'Hors campus',
+  'now.placeA11y': 'Affichage adapté à votre position : {place}',
+  'now.noStopNearby': 'Aucun arrêt proche avec un bus vers ce campus',
+  'now.library': 'BU {name}',
+  'now.busFrom': 'Depuis {stop} · {distance} m à pied',
+  'settings.location': 'Localisation',
+  'settings.locationContext': 'Utiliser {name}',
+  'settings.locationContextHint': 'L’accueil s’adapte à l’endroit où vous êtes. Votre position n’est ni enregistrée ni envoyée.',
+  'settings.locationContextDenied': 'Localisation refusée : autorisez-la pour Beacon dans les réglages du téléphone.',
 } as const;
 
 export type TranslationKey = keyof typeof fr;

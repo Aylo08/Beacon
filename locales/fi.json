@@ -1,6 +1,6 @@
 {
   "ios": {
-    "NSLocationWhenInUseUsageDescription": "Beacon käyttää sijaintiasi vain, kun napautat ”Paikanna minut”, lähimmän bussipysäkin valitsemiseksi. Sijaintia ei koskaan tallenneta eikä lähetetä.",
+    "NSLocationWhenInUseUsageDescription": "Beacon käyttää sijaintiasi, kun napautat ”Paikanna minut”, lähimmän bussipysäkin valitsemiseksi, ja, jos otat toiminnon Dynamic Location Context käyttöön, Kodin mukauttamiseksi sijaintiisi. Sijaintia ei koskaan tallenneta eikä lähetetä.",
     "NSFaceIDUsageDescription": "Beacon käyttää Face ID:tä varmistaakseen, että kyseessä olet sinä, ennen kuin Izly-maksun QR-koodi näytetään."
   }
 }
