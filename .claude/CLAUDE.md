@@ -54,8 +54,10 @@ Never answer from memory.
 `.github/workflows/android-release.yml` runs on every push to `main` (and manually): a `checks` job
 (`checks.yml`) next to the build; the `release` job needs both, so failing checks → the APK is still built
 (run artifact `apk`) but there's no release and no Discord post. Build: `npm ci` →
-`expo prebuild -p android --clean` → `./gradlew assembleRelease` (arm64-v8a + armeabi-v7a) → signed with
-the release keystore from repo secrets → GitHub release with `Beacon-<tag>.apk`.
+`expo prebuild -p android --clean` → `./gradlew assembleRelease` (arm64-v8a + armeabi-v7a) → `sign` job: signed with
+the release keystore from repo secrets → `release` job: GitHub release with `Beacon-<tag>.apk`. Least privilege:
+the workflow token is read-only and not kept by `checkout`; only `release` gets `contents: write`, and only `sign`
+(no checkout, no dependencies) gets the keystore secrets. Keep it that way: `build` runs third-party code.
 
 - Tag = `v<expo.version in app.json>` (or `v<version>-build.<run>` if the tag already exists): **bump
   `expo.version` before merging a new version into `main`**.
@@ -83,7 +85,7 @@ the release keystore from repo secrets → GitHub release with `Beacon-<tag>.apk
   (manual) builds an x86 + x86_64 APK as the run artifact `apk-x86`, debug-signed, never released.
 - **Android auto-update** (`src/lib/appUpdate.ts`): once a day the app reads GitHub's latest release
   (`api.github.com/repos/GeoffreyGx/Beacon/releases/latest`), compares the `versionCode N` in the notes
-  with its own, downloads the `.apk` asset, checks GitHub's SHA-256 digest and opens the Android installer
+  with its own, downloads the `.apk` asset, checks GitHub's SHA-256 digest (a release without one is ignored) and opens the Android installer
   (`REQUEST_INSTALL_PACKAGES` in `app.json`). Keep that notes line and the APK asset; don't mark
   releases as prerelease. Off in dev builds; switch + manual check in Réglages → Mises à jour.
 
@@ -92,7 +94,7 @@ the release keystore from repo secrets → GitHub release with `Beacon-<tag>.apk
 | Tab / screen   | Route                      |                                                                                                                                                                                                                                                                                                                                                  |
 | -------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Accueil        | `src/app/(tabs)/index.tsx` | Contextual "now bar" header (class in progress, next class, lunch, bus home…), alerts (server alerts, unread timetable changes, app update), student card button, editable widgets (Aujourd'hui, Resto U, Bus, Salles favorites, Évaluations à venir).                                                                                           |
-| Mon EDT        | `(tabs)/perso.tsx`         | Timetable of the selected favourite: one weekday with swipe on phones, Mon–Fri grid on wide screens (weekends skipped); history button → `changes.tsx`.                                                                                                                                                                                          |
+| Mon EDT        | `(tabs)/perso.tsx`         | Timetable of the selected favourite: one weekday with swipe on phones in portrait, Mon–Fri grid on wide screens and in landscape (weekends skipped); history button → `changes.tsx`.                                                                                                                                                             |
 | Salles         | `(tabs)/salles.tsx`        | Room availability grid (rooms × 30-min slots) with a draggable time cursor, search, campus filter, pinned rooms.                                                                                                                                                                                                                                 |
 | Payer          | `(tabs)/pay.tsx`           | Izly balance, QR payment, history. Tab hidden unless an Izly account is linked.                                                                                                                                                                                                                                                                  |
 | Carte étudiant | `src/app/card.tsx`         | Digital student card with barcode (cached offline).                                                                                                                                                                                                                                                                                              |
@@ -121,6 +123,24 @@ and is retried by `useRetryWhileOffline` (`src/lib/connectivity.ts`: `expo-netwo
 every 30 s in the foreground). Refreshing keeps what is shown (`refreshing` → spinner in the `DateBar` button). Offline
 indicators: `OfflineNotice` (home card with a retry; an icon in Mon EDT's status bar), an icon in the rooms widget header
 and in the Salles status bar. Bump `VERSION` in `offlineCache.ts` when a saved shape changes.
+
+**Now bar and location context**: the now bar's rules are pure functions in `src/lib/nowPlan.ts` (`dayContext` →
+`planNow` → `resolveBus`; `NowBar.tsx` only draws the plan, tests in `nowPlan.test.ts`). The bus card shows the
+destination only, plus the walk to the stop when it is the nearest one found from the position. The location context is
+called **Dynamic Location Context** in the app (a name, never translated: `LOCATION_CONTEXT_NAME`, a `{name}`
+placeholder in the strings). It is opt-in (pref `now_location`, off by default; `LocationContextSettings` in the
+onboarding's Localisation card and in Réglages → Localisation, with the bus stops; turning it on asks for the foreground
+permission). `src/lib/placeContext.ts` reads the position when Accueil
+shows and every minute while it stays shown in the foreground (`usePlace`; `approximatePosition` in `location.ts`: a fix
+from the last minute, else Balanced accuracy; no background location) and keeps only a `Place` in memory: on campus
+Centre-ville / Agroparc (fixed building coordinates, enter at 300 m, leave at 450 m), off campus, near the home stop or not
+(500 m / 600 m). Never stored or sent: keep the onboarding text and the iOS permission texts true. Fixes less precise than
+500 m are ignored; a place older than 3 min isn't used. `locatedPlan` then wins over the timetable: not on the class's
+campus → the class and the bus to it (`toClass`); on (or within 1 km of) the next class's campus → its room, no bus
+(the campus library after a gap ≥ 1 h); on the other campus → the bus between campuses; off campus → the bus from the home
+stop within 500 m of it, else from the nearest stop with a direct line to that campus (`nearestStopServing` in `bus.ts`,
+≤ 1.2 km walk); at meal time only the next class's campus gets its own restaurant, everywhere else both (under the bus or alone); after the last class off campus → no bus
+home. A tag next to the date says where you are when the place changed the view. Debug panel → "Position" fakes it.
 
 ## Timetable changes (history, alert, notifications)
 
@@ -186,6 +206,7 @@ tests/                   Jest setup, native mocks, helpers, fake EDT server: see
 tests/mock-api/          Mockoon mock API (generated), see "Mock API" below
 scripts/gen-icons.py     regenerates src/components/Icon.tsx
 scripts/gen-mock-api.mjs generates tests/mock-api/ (Mockoon environment + OpenAPI)
+scripts/prebuild.mjs     expo prebuild that keeps ios/ci_scripts/ (npm run native:prebuild)
 assets/icon-src/         app icon generator (Pillow)
 app.json / app.config.ts config; BEACON_PERSONAL_BUILD=1 → iOS bundle id with `.dev` suffix
 ```
@@ -204,7 +225,9 @@ anonymous statistics, static content and timetable change pushes (`edtPush.ts` a
   installs unused for 400 days or 25 months old; no other use, no third party. Breaking one of these means
   asking for consent instead. Changing the payload means changing `onboarding.privacyAnalytics`
   and `settings.analyticsHint` in every language.
-- `src/lib/content.ts`: manifest + file cache (`/v1/content/manifest.json`), synced by `alerts.ts`.
+- `src/lib/content.ts`: manifest + file cache (`/v1/content/manifest.json`), synced by `alerts.ts`. Files are only
+  downloaded from the server (a `url` on another origin → `/v1/content/files/<name>`, so keep that route) and kept
+  only when their size and SHA-256 match the manifest.
   The onboarding privacy text says Beacon downloads announcements and sends nothing about the user:
   keep it true if content ever sends more than the request itself.
 - `src/lib/alerts.ts`: every manifest file named `alert-*.json` is a home-screen alert
@@ -232,6 +255,8 @@ anonymous statistics, static content and timetable change pushes (`edtPush.ts` a
   Keep values small; larger caches go to files in `Paths.document`. Preferences: `src/lib/prefs.ts`.
   `setItem` records every key in an index so the dev "Effacer toutes les données" button
   (`src/debug/wipe.ts`: keychain, files, cookies, server statistics, then reload → onboarding) finds them all.
+- **Random secrets and IDs** (nonces, install IDs): `randomHex()` from `src/lib/random.ts` (`expo-crypto`). Hermes has no
+  `crypto.getRandomValues` and `Math.random` is predictable: never use them for anything secret.
 - **Shared state outside React**: `createStore(initial)` from `src/lib/store.ts` (`useSyncExternalStore`).
 - **Polling** (live data: Crous, libraries, bus realtime): `createPoller(fetcher, ms)` from `src/lib/poller.ts`, one
   request per key for every component watching it, paused in the background. Keep intervals ≥ 30 s: every request
@@ -239,7 +264,7 @@ anonymous statistics, static content and timetable change pushes (`edtPush.ts` a
   focus, never a bare `setInterval`.
 - **Theme**: `makeStyles((c) => ({…}))` from `src/lib/theme.tsx` → `useStyles()`; colours come from the
   palette (light / OLED dark), never hard-coded per screen.
-- **WebViews** (login, student card, Izly) must use `allowOnly(req, HOSTS)` in `onShouldStartLoadWithRequest`
+- **WebViews** (login, student card, Izly) must set `originWhitelist={ORIGIN_WHITELIST}` and use `allowOnly(req, HOSTS)` in `onShouldStartLoadWithRequest`
   and `trustedMessage(e, [host])` for messages (`src/lib/webview.ts`).
 - **Widgets**: add a component in `src/widgets/`, register it in `registry.ts` (`title()` /
   `description()` are functions returning `t(...)`).
@@ -294,11 +319,31 @@ rules that matter most:
   toolbar (`StopControls.tsx`, shared look: stop button + square tool buttons) has an itinerary button. The widget
   downloads the ZOU! timetable.
 
+## Orientation
+
+`app.json` `orientation: "default"`, but only **Mon EDT and Salles** turn to landscape: the root stack in
+`src/app/_layout.tsx` sets each screen's native `orientation` option from `src/lib/orientation.ts` (`portrait` everywhere,
+`default` on the `(tabs)` screen while one of `LANDSCAPE_TABS` is shown). `default` follows the system auto-rotate setting on
+Android and the Control Center lock on iOS (iPads without `requireFullScreen` rotate anyway). Layouts read
+`useWindowDimensions()`, never sensors.
+
+- In landscape (window wider than tall, `useSideLayout`) the two grids put their controls in a `SideRail` on the left
+  so the grid keeps the window's height: on top the selector as a whole `OptionList` (timetables / campuses, scrolls
+  when long; Salles' search above it), at the bottom (`bottom`, `footer`) the `DateBar vertical` and the status line.
+  Mon EDT's week view (landscape, wide screens) is a `DayPager` moving by 7 days, labelled "Week N" (ISO, `isoWeek`). Backgrounds run under the
+  side safe-area insets (no black bars): the rail covers the left one, and `AgendaGrid` / `RoomTimeline` take
+  `insetRight` (header and lines to the edge, content before it). Those side insets come from `useSideInsets`
+  (`src/lib/notch.ts`): iOS reports the notch's inset on both sides in landscape, so only the notch's side (from
+  `expo-screen-orientation`'s interface orientation) keeps it, the other gets `CORNER_INSET` (rounded corners); Android insets are used as they are.
+- `Sheet` declares `supportedOrientations` from `useLandscapeAllowed()` (iOS modals are portrait-only otherwise, and a
+  landscape modal could turn a portrait screen). It caps its height to the window, so sheet contents must scroll
+  (`flexShrink: 1` on their ScrollView). Other modals stay portrait.
+
 ## Gotchas
 
-- Expo Go doesn't work (native modules like `expo-file-system`, `expo-localization`, `expo-location`):
-  use a development build. After adding a native module or changing a config plugin, run
-  `npx expo prebuild --clean` and rebuild. If prebuild fails with ENOTEMPTY, delete `ios/` / `android/` first.
+- Expo Go runs the base app, but not what needs Beacon's own native config (remote push notifications,
+  config plugins, permission texts…): test those in a development build. After adding a native module or changing a config plugin, run
+  `npm run native:prebuild` and rebuild. If prebuild fails with ENOTEMPTY, delete `ios/` / `android/` first.
 - **Android dev builds reload when you type "r" twice quickly in a WebView** (e.g. the Izly email field):
   React Native's double-R reload shortcut only ignores native text fields. Dev-only, not an app bug.
 - Phone can't reach Metro (hotspot / IPv6-only network): `npx expo start --tunnel`.
@@ -314,7 +359,8 @@ rules that matter most:
 - Native Android builds on Windows: the `ninja` bundled with CMake 3.22.1 can't create the long object paths of
   Reanimated (`ninja: error: mkdir(...)`). Point `cmake.dir` in `android/local.properties` to a CMake ≥ 3.31 from
   the SDK (its ninja handles long paths), delete `node_modules/*/android/.cxx`, and rebuild.
-- `npx expo prebuild --clean` deletes the committed `ios/ci_scripts/` with the rest of `ios/`: restore it with
-  `git checkout -- ios/ci_scripts`.
+- `npx expo prebuild` deletes `ios/` before generating it, **even without `--clean`** (the default; `--no-clean` turns it
+  off), so also the committed `ios/ci_scripts/`. Use `npm run native:prebuild -- -p ios` (`scripts/prebuild.mjs`), which
+  keeps them; after a plain prebuild, restore them with `git checkout -- ios/ci_scripts`. `-p android` leaves `ios/` alone.
 - Server URL per build type: `.env.local` (development) is overridden in release bundles by
   `.env.production.local` (both gitignored; Expo reads `.env.production.local` first when `NODE_ENV=production`).

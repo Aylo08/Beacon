@@ -28,6 +28,15 @@ export const json = (body: unknown, init: ResponseInit = {}) =>
 /** Headers of a fetch call as a plain object (whatever form the code passed them in). */
 export const headersOf = (init: RequestInit | undefined) => Object.fromEntries(new Headers(init?.headers).entries());
 
+/**
+ * Midnight UTC of the next Sunday (never today), as a base for classes: days 1 to 5 after it are always the
+ * coming Monday to Friday. Classes at "now + 2 days" fall on a weekend, which the app ignores, on some days.
+ */
+export function nextSunday(): number {
+  const now = new Date();
+  return Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 7 - now.getUTCDay());
+}
+
 const realSetImmediate: (fn: () => void) => void = jest.requireActual('timers').setImmediate;
 
 /**
@@ -62,4 +71,19 @@ export function freshModule<T>(load: () => T, { platform }: { platform?: 'ios' |
     mod = load();
   });
   return mod;
+}
+
+/**
+ * Like the app's runtime: Hermes has no `crypto.getRandomValues` (Jest runs on Node, which has one), and
+ * Math.random must never be used for secrets, so it throws here.
+ */
+export function likeHermes(): () => void {
+  const crypto = Object.getOwnPropertyDescriptor(globalThis, 'crypto');
+  Object.defineProperty(globalThis, 'crypto', { value: undefined, configurable: true, writable: true });
+  jest.spyOn(Math, 'random').mockImplementation(() => {
+    throw new Error('Math.random used for a secret');
+  });
+  return () => {
+    if (crypto) Object.defineProperty(globalThis, 'crypto', crypto);
+  };
 }

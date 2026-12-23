@@ -35,7 +35,14 @@ const alert = (key: string, style: Alert['style'], extra: Partial<Alert> = {}): 
   unverified: false,
   ...extra,
 });
-const release: Release = { version: '1.2.0', code: 41, url: 'https://github.com/x.apk', size: 48e6, name: 'Beacon.apk' };
+const release: Release = {
+  version: '1.2.0',
+  code: 41,
+  url: 'https://github.com/x.apk',
+  size: 48e6,
+  sha256: 'a'.repeat(64),
+  name: 'Beacon.apk',
+};
 
 beforeEach(async () => {
   await setLang('fr');

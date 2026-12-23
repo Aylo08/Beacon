@@ -9,6 +9,16 @@ const API_URL = (process.env.EXPO_PUBLIC_BEACON_API_URL ?? '').replace(/\/+$/, '
 /** Whether this build has a Beacon server to talk to. */
 export const beaconApiAvailable = API_URL !== '';
 
+/** Whether `url` is on the Beacon server (same origin as its URL): the only host content is downloaded from. */
+export function isBeaconUrl(url: string): boolean {
+  if (!beaconApiAvailable) return false;
+  try {
+    return new URL(url).origin === new URL(API_URL).origin;
+  } catch {
+    return false;
+  }
+}
+
 /** Absolute URL for a server path ("/v1/…") or an already absolute URL (manifest file URLs). */
 export const beaconUrl = (path: string) => (/^https?:\/\//.test(path) ? path : `${API_URL}${path}`);
 

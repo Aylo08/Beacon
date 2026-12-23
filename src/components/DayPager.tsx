@@ -1,4 +1,4 @@
-// Horizontal day pager: swipe left/right to change day. Renders [prev, current,
+// Horizontal day pager: swipe left/right to change day (or week: Mon EDT's week view moves by 7 days). Renders [prev, current,
 // next] in a paging ScrollView; when a swipe settles on a neighbour, the day
 // changes and the view snaps back to the middle page (pages are keyed by day,
 // so the page you swiped to keeps its state and scroll position).
@@ -13,9 +13,11 @@ type Props = {
   renderDay: (day: string) => ReactNode;
   /** Moves `day` by `delta` days (default: calendar days; Mon EDT skips weekends). */
   move?: (day: string, delta: number) => string;
+  /** Accessibility hint of the pager (default: change day). */
+  hint?: string;
 };
 
-export function DayPager({ day, onDayChange, renderDay, move = addDays }: Props) {
+export function DayPager({ day, onDayChange, renderDay, move = addDays, hint }: Props) {
   const [width, setWidth] = useState(0);
   const ref = useRef<ComponentRef<typeof ScrollView>>(null);
   const days = [move(day, -1), day, move(day, 1)];
@@ -43,7 +45,7 @@ export function DayPager({ day, onDayChange, renderDay, move = addDays }: Props)
           contentOffset={{ x: width, y: 0 }}
           onMomentumScrollEnd={(e) => settle(e.nativeEvent.contentOffset.x)}
           directionalLockEnabled
-          accessibilityHint={t('agenda.swipeHint')}
+          accessibilityHint={hint ?? t('agenda.swipeHint')}
         >
           {days.map((d) => (
             <View key={d} style={{ width }}>

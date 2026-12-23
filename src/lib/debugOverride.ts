@@ -2,6 +2,7 @@
 // the debug panel (src/debug/, bundled in development only) ever writes to it.
 import type { Departure } from './bus';
 import type { RoomEvent } from './edt';
+import type { Place } from './placeContext';
 import { createStore } from './store';
 
 export type NowOverride = {
@@ -16,16 +17,33 @@ export type NowOverride = {
   label: string;
 };
 
+/** A fake place for the now bar's location context (`place` null: position unknown). */
+export type PlaceOverride = { label: string; place: Place | null };
+
 /**
  * `limitedBuses`: mark every other departure as a limited-stop ("DIRECT") trip, to test its label.
  * `testAlerts`: show the server alerts whose style is "test" (`alerts.ts`), hidden otherwise.
+ * `placeOverride`: where the now bar thinks you are, instead of the real position.
  */
-type DebugState = { panel: boolean; override: NowOverride | null; limitedBuses: boolean; testAlerts: boolean };
+type DebugState = {
+  panel: boolean;
+  override: NowOverride | null;
+  placeOverride: PlaceOverride | null;
+  limitedBuses: boolean;
+  testAlerts: boolean;
+};
 
-const store = createStore<DebugState>({ panel: false, override: null, limitedBuses: false, testAlerts: false });
+const store = createStore<DebugState>({
+  panel: false,
+  override: null,
+  placeOverride: null,
+  limitedBuses: false,
+  testAlerts: false,
+});
 const set = store.set;
 
-export const setDebugPanel = (panel: boolean) => set({ panel, ...(panel ? {} : { override: null, limitedBuses: false }) });
+export const setDebugPanel = (panel: boolean) =>
+  set({ panel, ...(panel ? {} : { override: null, placeOverride: null, limitedBuses: false }) });
 export const setLimitedBuses = (limitedBuses: boolean) => set({ limitedBuses });
 export const setTestAlerts = (testAlerts: boolean) => set({ testAlerts });
 
@@ -33,5 +51,6 @@ export const setTestAlerts = (testAlerts: boolean) => set({ testAlerts });
 export const withDebugLimited = (deps: Departure[], on: boolean): Departure[] =>
   __DEV__ && on ? deps.map((d, i) => (i % 2 === 0 ? { ...d, limited: true } : d)) : deps;
 export const setNowOverride = (override: NowOverride | null) => set({ override });
+export const setPlaceOverride = (placeOverride: PlaceOverride | null) => set({ placeOverride });
 
 export const useDebug = (): DebugState => store.use();

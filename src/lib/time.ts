@@ -212,6 +212,15 @@ export function monthGrid(month: string): (string | null)[] {
 /** Monday of the week containing `day`. */
 export const mondayOf = (day: string) => addDays(day, -((weekday(day) + 6) % 7));
 
+/** ISO 8601 week number (1–53) of `day`: weeks start on Monday, week 1 holds the year's first Thursday. */
+export function isoWeek(day: string): number {
+  const thursday = addDays(mondayOf(day), 3);
+  const jan1 = `${thursday.slice(0, 4)}-01-01`;
+  const [y, m, d] = thursday.split('-').map(Number);
+  const [jy] = jan1.split('-').map(Number);
+  return Math.floor((Date.UTC(y, m - 1, d) - Date.UTC(jy, 0, 1)) / (7 * 86_400_000)) + 1;
+}
+
 /** Epoch ms of `minutes` past midnight on Paris calendar day `day` (DST-safe). */
 export function parisEpoch(day: string, minutes: number): number {
   const [y, m, d] = day.split('-').map(Number);

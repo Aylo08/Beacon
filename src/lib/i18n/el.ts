@@ -201,6 +201,7 @@ export const el: Record<TranslationKey, string> = {
   'now.next': 'ΕΠΟΜΕΝΟ ΜΑΘΗΜΑ',
   'now.in': 'σε {wait}',
   'perso.weekOf': 'Εβδομάδα από {day}',
+  'perso.week': 'Εβδομάδα {week}',
   'perso.timetable': 'Πρόγραμμα',
   'perso.personal': 'προσωπικό',
   'perso.pickerA11y': 'Πρόγραμμα: {name}',
@@ -211,6 +212,7 @@ export const el: Record<TranslationKey, string> = {
   'perso.default': 'προεπιλογή',
   'event.class': 'Μάθημα',
   'agenda.swipeHint': 'Σύρετε αριστερά ή δεξιά για αλλαγή ημέρας',
+  'agenda.swipeHintWeek': 'Σύρετε αριστερά ή δεξιά για αλλαγή εβδομάδας',
   'rooms.allCampuses': 'Όλες οι πανεπιστημιουπόλεις',
   'rooms.all': 'Όλες',
   'rooms.searchWide': 'Αναζήτηση αίθουσας (π.χ. stat 6, amphi, C 129)…',
@@ -360,7 +362,7 @@ export const el: Record<TranslationKey, string> = {
   'onboarding.prefsBody': 'Ρυθμίστε το Beacon όπως σας αρέσει. Όλα αλλάζουν αργότερα στις ρυθμίσεις.',
   'onboarding.locationTitle': 'Τοποθεσία',
   'onboarding.locationBody':
-    'Χρησιμοποιείται μόνο όταν πατάτε «Εντοπισμός» στο widget Λεωφορείο, για να επιλεγεί η κοντινότερη στάση. Η τοποθεσία σας δεν αποθηκεύεται ούτε αποστέλλεται ποτέ.',
+    'Χρησιμοποιείται όταν πατάτε «Εντοπισμός» στο widget Λεωφορείο, για να επιλεγεί η κοντινότερη στάση, και, αν ενεργοποιήσετε παρακάτω το {name}, για να προσαρμόζεται η Αρχική στο σημείο όπου βρίσκεστε. Η τοποθεσία σας δεν αποθηκεύεται ούτε αποστέλλεται ποτέ.',
   'onboarding.locationAllow': 'Να επιτρέπεται η τοποθεσία',
   'onboarding.locationGranted': 'Η τοποθεσία επιτρέπεται',
   'onboarding.locationDenied': 'Η τοποθεσία απορρίφθηκε. Μπορείτε να την ενεργοποιήσετε στις ρυθμίσεις του τηλεφώνου.',
@@ -373,6 +375,7 @@ export const el: Record<TranslationKey, string> = {
   'pay.authPrompt': 'Εμφάνιση του κωδικού QR πληρωμής Izly',
   'settings.payLock': 'Επιβεβαίωση πριν από την πληρωμή',
   'settings.payLockHint': 'Face ID, Touch ID, δακτυλικό αποτύπωμα ή κωδικός της συσκευής πριν εμφανιστεί ο κωδικός QR πληρωμής.',
+  'settings.payLockOffPrompt': 'Απενεργοποίηση επιβεβαίωσης πριν από την πληρωμή',
   'settings.about': 'Σχετικά',
   'privacy.loadFailed': 'Δεν ήταν δυνατή η φόρτωση της πολιτικής απορρήτου. Ελέγξτε τη σύνδεσή σας και δοκιμάστε ξανά.',
   'privacy.offlineCopy': 'Εκτός σύνδεσης: τελευταία έκδοση που λήφθηκε.',
@@ -462,4 +465,18 @@ export const el: Record<TranslationKey, string> = {
   'settings.edtNotifyDenied': 'Οι ειδοποιήσεις είναι αποκλεισμένες: επιτρέψτε τες για το Beacon στις ρυθμίσεις του τηλεφώνου.',
   'settings.edtNotifyRestricted':
     'Η ανανέωση στο παρασκήνιο είναι απενεργοποιημένη για το Beacon: ενεργοποιήστε τη στις ρυθμίσεις του τηλεφώνου.',
+  'now.startedAgo': 'Ξεκίνησε πριν από {wait}',
+  'now.startsIn': 'Ξεκινά σε {wait}',
+  'now.placeCampus': 'Πανεπιστημιούπολη {name}',
+  'now.placeOffCampus': 'Εκτός πανεπιστημιούπολης',
+  'now.placeA11y': 'Προσαρμοσμένο στη θέση σας: {place}',
+  'now.noStopNearby': 'Δεν υπάρχει κοντινή στάση με λεωφορείο προς αυτή την πανεπιστημιούπολη',
+  'now.library': 'Βιβλιοθήκη {name}',
+  'now.busFrom': 'Από {stop} · {distance} μ. με τα πόδια',
+  'settings.location': 'Τοποθεσία',
+  'settings.locationContext': 'Χρήση του {name}',
+  'settings.locationContextHint':
+    'Η Αρχική προσαρμόζεται στο σημείο όπου βρίσκεστε. Η τοποθεσία σας δεν αποθηκεύεται ούτε αποστέλλεται ποτέ.',
+  'settings.locationContextDenied':
+    'Η πρόσβαση στην τοποθεσία απορρίφθηκε: επιτρέψτε τη για το Beacon στις ρυθμίσεις του τηλεφώνου.',
 };

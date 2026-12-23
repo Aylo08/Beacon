@@ -10,7 +10,8 @@ import { Icon } from './Icon';
 import { StopPicker } from './StopPicker';
 import { t } from '../lib/i18n';
 
-export function BusSettings() {
+/** `titled`: with its own "Bus" title (false inside Réglages → Localisation, which has one). */
+export function BusSettings({ titled = true }: { titled?: boolean }) {
   const styles = useStyles();
   const { colors } = useAppTheme();
   const { homeStop, centreStop, campusStop } = useBusPrefs();
@@ -20,7 +21,7 @@ export function BusSettings() {
 
   return (
     <View style={styles.wrap}>
-      <Text style={styles.cardTitle}>{t('busSettings.title')}</Text>
+      {titled && <Text style={styles.cardTitle}>{t('busSettings.title')}</Text>}
       <Pressable
         onPress={() => setOpen(true)}
         accessibilityRole="button"

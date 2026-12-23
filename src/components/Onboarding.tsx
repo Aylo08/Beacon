@@ -3,7 +3,8 @@
 //     again whenever the user is logged out) or the demo mode (lib/demo, no account);
 //  2. "izly"    — optional Izly login;
 //  3. "prefs"   — appearance and language, home / Agroparc stops, timetable change notifications (off by
-//                default; the same control as Réglages, with its consent dialog for instant mode), location.
+//                default; the same control as Réglages, with its consent dialog for instant mode), location
+//                (the permission, and the now bar's location context: off by default, the Réglages switch).
 // Steps 2–3 run once per device (lib/onboarding).
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
@@ -15,10 +16,12 @@ import { t } from '../lib/i18n';
 import { DEMO_TOKEN } from '../lib/demo';
 import { linkDemoIzly, useIzlyLinked } from '../lib/izly';
 import { completeOnboarding } from '../lib/onboarding';
+import { LOCATION_CONTEXT_NAME } from '../lib/placeContext';
 import { useSession } from '../lib/sessionContext';
 import { BRAND, makeStyles, useAppTheme } from '../lib/theme';
 import { BusSettings } from './BusSettings';
 import { EdtNotifySettings } from './EdtNotifySettings';
+import { LocationContextSettings } from './LocationContextSettings';
 import { PrimaryButton, ThemePicker } from './Buttons';
 import { Icon, type IconName } from './Icon';
 import { LanguagePicker } from './LanguagePicker';
@@ -162,7 +165,7 @@ function PrefsStep({ onBack }: { onBack: () => void }) {
       </Card>
 
       <Card title={t('onboarding.locationTitle')}>
-        <Text style={styles.hint}>{t('onboarding.locationBody')}</Text>
+        <Text style={styles.hint}>{t('onboarding.locationBody', { name: LOCATION_CONTEXT_NAME })}</Text>
         {permission === 'granted' ? (
           <View style={styles.done}>
             <Icon name="check-line" size={18} color={colors.freeText} />
@@ -175,6 +178,7 @@ function PrefsStep({ onBack }: { onBack: () => void }) {
         ) : (
           <PrimaryButton icon="focus-3-line" label={t('onboarding.locationAllow')} onPress={ask} />
         )}
+        <LocationContextSettings deniedNote={false} onPermission={(granted) => setPermission(granted ? 'granted' : 'denied')} />
       </Card>
     </Frame>
   );

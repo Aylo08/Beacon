@@ -24,6 +24,7 @@ import { AppState, Platform } from 'react-native';
 import Constants from 'expo-constants';
 import { beaconApiAvailable, beaconRequest } from './beaconApi';
 import { getPref, setPref } from './prefs';
+import { randomHex } from './random';
 import { getItem, getJson, removeItem, setItem, setJson } from './storage';
 import { isOnboardingDone, useOnboardingDone } from './onboarding';
 import { createStore } from './store';
@@ -49,10 +50,12 @@ const load = () =>
     .then((v) => store.set({ enabled: v !== '0' }))
     .catch(() => store.set({ enabled: true })));
 
-/** Random install ID (UUID-shaped, not derived from anything on the device). */
+/**
+ * Random install ID (UUID-shaped, not derived from anything on the device). It is also what lets this
+ * device delete its statistics (DELETE /v1/analytics/installs/:id), so it comes from the OS's secure random.
+ */
 function randomId() {
-  let hex = '';
-  for (let i = 0; i < 32; i++) hex += Math.floor(Math.random() * 16).toString(16);
+  const hex = randomHex(16);
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 

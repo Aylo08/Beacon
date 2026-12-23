@@ -1,4 +1,4 @@
-// "Réglages": theme and language, bus stops, timetable notifications, Izly account, anonymous statistics
+// "Réglages": theme and language, location (Dynamic Location Context and bus stops), timetable notifications, Izly account, anonymous statistics
 // (only in builds with a Beacon server), updates (Android), university account, about (unofficial-app
 // notice, privacy policy). The "Développement" section only
 // exists in development builds (`__DEV__` is false and dropped in release).
@@ -27,6 +27,7 @@ import { debugShowUpdatePrompt, updatesSupported } from '../lib/appUpdate';
 import { privacyPolicyAvailable } from '../lib/legal';
 import { isDemoToken } from '../lib/demo';
 import { EdtNotifySettings } from '../components/EdtNotifySettings';
+import { LocationContextSettings } from '../components/LocationContextSettings';
 import { checkTimetable, debugSimulateChange, debugTriggerTask, useEdtNotifyMode } from '../lib/edtBackground';
 
 export default function SettingsScreen() {
@@ -56,8 +57,9 @@ export default function SettingsScreen() {
         <LanguagePicker />
       </Section>
 
-      <Section>
-        <BusSettings />
+      <Section title={t('settings.location')}>
+        <LocationContextSettings />
+        <BusSettings titled={false} />
       </Section>
 
       <Section title={t('settings.notifications')}>
@@ -79,7 +81,10 @@ export default function SettingsScreen() {
             <Switch
               value={payLock ?? true}
               disabled={payLock === undefined}
-              onValueChange={setPayLockEnabled}
+              // Turning it off asks for Face ID / the passcode first; the switch stays on if that fails.
+              onValueChange={(on) => {
+                setPayLockEnabled(on);
+              }}
               accessibilityLabel={t('settings.payLock')}
             />
           </View>

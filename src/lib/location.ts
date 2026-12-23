@@ -15,3 +15,19 @@ export async function requestPosition(): Promise<[number, number] | null> {
   const permission = await Location.requestForegroundPermissionsAsync();
   return permission.granted ? currentPosition() : null;
 }
+
+/** A position and its accuracy radius in metres (null when the OS doesn't say). */
+export type Fix = { coords: [number, number]; accuracy: number | null };
+
+/**
+ * Position for the now bar's location context (opt-in, read every minute while the home screen is shown, see
+ * placeContext.ts): a fix from the last minute if there is one, else a Balanced one (≈ 100 m, Wi-Fi and cell
+ * towers rather than GPS, kinder to the battery). Never asks for the permission: null without it.
+ */
+export async function approximatePosition(): Promise<Fix | null> {
+  if (!(await Location.getForegroundPermissionsAsync()).granted) return null;
+  const pos =
+    (await Location.getLastKnownPositionAsync({ maxAge: 60_000, requiredAccuracy: 200 })) ??
+    (await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }));
+  return { coords: [pos.coords.latitude, pos.coords.longitude], accuracy: pos.coords.accuracy ?? null };
+}

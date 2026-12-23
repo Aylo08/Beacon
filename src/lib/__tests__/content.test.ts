@@ -2,7 +2,12 @@ import { renderHook } from '@testing-library/react-native';
 import { __files as disk, File, Paths } from 'expo-file-system';
 import { flush, freshModule, sha256Hex, utf8 } from '../../../tests/helpers';
 
-jest.mock('../beaconApi', () => ({ beaconApiAvailable: true, beaconRequest: jest.fn() }));
+// The fake Beacon server lives at https://beacon.test (isBeaconUrl itself: beaconApi.test.ts).
+jest.mock('../beaconApi', () => ({
+  beaconApiAvailable: true,
+  beaconRequest: jest.fn(),
+  isBeaconUrl: (url: string) => url.startsWith('https://beacon.test/'),
+}));
 
 type Files = Record<string, string>;
 const sha = (s: string) => sha256Hex(s);
@@ -107,6 +112,51 @@ test('never caches a body that is not the file the manifest describes', async ()
   mod.server.corrupt = null;
   await mod.syncContent(); // the manifest was not saved: everything is retried
   expect(local('a.json').exists).toBe(true);
+});
+
+test("never caches a body of the right size whose SHA-256 is not the manifest's", async () => {
+  const mod = load();
+  mod.server.files = { 'a.json': '{"ok":true}' };
+  const first = await mod.syncContent();
+  // The file changes on the server, but what arrives has the new size and other bytes (proxy, corruption).
+  mod.server.files = { 'a.json': '{"ok":false}' };
+  mod.server.etag = '"e2"';
+  mod.server.corrupt = '{"ok":fals}}';
+  expect(utf8(mod.server.corrupt).length).toBe(utf8(mod.server.files['a.json']).length);
+  await expect(mod.syncContent()).resolves.toEqual(first); // the previous manifest stays in use
+  await expect(mod.readContentText('a.json')).resolves.toBe('{"ok":true}');
+  expect([...disk.keys()].filter((k) => k.includes('.part'))).toEqual([]);
+  mod.server.corrupt = null;
+  await mod.syncContent();
+  await expect(mod.readContentText('a.json')).resolves.toBe('{"ok":false}');
+});
+
+test('downloads files from the Beacon server only', async () => {
+  const mod = load();
+  const body = '{"x":1}';
+  const manifest = manifestOf({ 'alert-a.json': body, 'b.json': '2' });
+  manifest.files['alert-a.json'].url = 'https://evil.test/alert-a.json';
+  mod.server.files = { 'alert-a.json': body, 'b.json': '2' };
+  mod.server.manifest = manifest;
+  await mod.syncContent();
+  const paths = mod.server.requests.map((r) => r.path).filter((p) => p !== '/v1/content/manifest.json');
+  expect(paths.sort()).toEqual([
+    `/v1/content/files/alert-a.json?v=${sha(body)}`, // the server's own path, not the other host
+    `https://beacon.test/v1/content/files/b.json?v=${sha('2')}`,
+  ]);
+  await expect(mod.readContentJson('alert-a.json')).resolves.toEqual({ x: 1 });
+});
+
+test('skips files the manifest gives no valid SHA-256 for', async () => {
+  const mod = load();
+  const manifest = manifestOf({ 'a.json': '1', 'b.json': '2' });
+  (manifest.files['a.json'] as { sha256?: string }).sha256 = 'not-a-hash';
+  mod.server.files = { 'a.json': '1', 'b.json': '2' };
+  mod.server.manifest = manifest;
+  await mod.syncContent();
+  expect(local('a.json').exists).toBe(false);
+  await expect(mod.readContentText('b.json')).resolves.toBe('2');
+  expect(downloads(mod)).toBe(1);
 });
 
 test('keeps the previous content when offline, or when the manifest is invalid or too new', async () => {

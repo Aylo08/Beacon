@@ -11,6 +11,7 @@ import {
   loadTimetable,
   realtimeMismatch,
   nearestStop,
+  nearestStopServing,
   nextDepartures,
   parseGtfs,
   samePlace,
@@ -128,6 +129,26 @@ describe('lines and stops', () => {
     expect(distanceM([43.95, 4.81], [43.96, 4.81])).toBeCloseTo(1112, -1); // 0.01° of latitude ≈ 1.1 km
     expect(nearestStop(tt, ['Grand Avignon', 'St Lazare', 'Nowhere'], [43.951, 4.811])?.name).toBe('St Lazare');
     expect(nearestStop(tt, ['Nowhere'], [43.95, 4.81])).toBeNull();
+  });
+
+  it('nearestStopServing: the nearest stop with a bus to one of the targets, the first targets preferred', () => {
+    const oulle: [number, number] = [43.952, 4.8]; // Porte de l'Oulle: its only bus (04) doesn't go to Agroparc
+    expect(nearestStopServing(tt, oulle, ['Grand Avignon'])).toEqual({
+      from: 'St Lazare',
+      to: 'Grand Avignon',
+      distance: expect.any(Number),
+    });
+    // Too far to walk.
+    expect(nearestStopServing(tt, oulle, ['Grand Avignon'], 500)).toBeNull();
+    // From Agrosciences (04 only) to Centre-ville: Grand Avignon (C3), and its first target on the way.
+    expect(nearestStopServing(tt, [43.915, 4.89], ['St Lazare', 'Université'])).toMatchObject({
+      from: 'Grand Avignon',
+      to: 'St Lazare',
+    });
+    expect(nearestStopServing(tt, [43.915, 4.89], ['Université', 'St Lazare'])?.to).toBe('Université');
+    // The targets (and the same place) aren't candidates: from St Lazare, the nearest one to Université is Grand Avignon.
+    expect(nearestStopServing(tt, [43.95, 4.81], ['Université'])?.from).toBe('Grand Avignon');
+    expect(nearestStopServing(tt, [43.95, 4.81], ['Nowhere'])).toBeNull();
   });
 });
 

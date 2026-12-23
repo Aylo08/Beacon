@@ -12,6 +12,7 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { modalOrientations, useLandscapeAllowed } from '../lib/orientation';
 import { makeStyles } from '../lib/theme';
 import { t } from '../lib/i18n';
 
@@ -67,8 +68,10 @@ export function Sheet({ visible, onClose, children, avoidKeyboard }: Props) {
   // iOS: KeyboardAvoidingView lifts the sheet. Android: the modal window isn't resized
   // for the keyboard (the sheet would stay behind it), so pad it by the keyboard height.
   const androidKeyboard = Platform.OS === 'android' ? keyboard : 0;
-  // Keep the whole sheet on screen above the keyboard (its list shrinks).
-  const maxHeight = height - keyboard - insets.top - 16;
+  // Keep the whole sheet on screen, above the keyboard and in short windows (phone in landscape):
+  // its scrolling part shrinks.
+  const maxHeight = height - keyboard - insets.top - (wide ? insets.bottom + 32 : 16);
+  const landscape = useLandscapeAllowed();
   const { mounted, progress } = usePresence(visible);
   // Phones: the sheet slides up from below the screen. Wide screens: the card fades and grows a little.
   const cardMotion = wide
@@ -76,7 +79,13 @@ export function Sheet({ visible, onClose, children, avoidKeyboard }: Props) {
     : { transform: [{ translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [height, 0] }) }] };
 
   return (
-    <Modal visible={mounted} transparent animationType="none" onRequestClose={onClose}>
+    <Modal
+      visible={mounted}
+      transparent
+      animationType="none"
+      supportedOrientations={modalOrientations(landscape)}
+      onRequestClose={onClose}
+    >
       <Animated.View style={[StyleSheet.absoluteFill, styles.backdrop, { opacity: progress }]}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel={t('common.close')} />
       </Animated.View>
@@ -94,7 +103,7 @@ export function Sheet({ visible, onClose, children, avoidKeyboard }: Props) {
           style={[
             styles.card,
             cardMotion,
-            avoidKeyboard && { maxHeight },
+            { maxHeight },
             wide ? styles.cardWide : [styles.cardSheet, { paddingBottom: keyboard > 0 ? 12 : insets.bottom + 12 }],
           ]}
         >

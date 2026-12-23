@@ -1,6 +1,6 @@
 {
   "ios": {
-    "NSLocationWhenInUseUsageDescription": "Beacon bruker posisjonen din bare når du trykker på «Finn meg», for å velge nærmeste bussholdeplass. Den blir aldri lagret eller sendt.",
+    "NSLocationWhenInUseUsageDescription": "Beacon bruker posisjonen din når du trykker på «Finn meg», for å velge nærmeste bussholdeplass, og, hvis du slår på Dynamic Location Context, for å tilpasse Hjem til der du er. Den blir aldri lagret eller sendt.",
     "NSFaceIDUsageDescription": "Beacon bruker Face ID for å bekrefte at det er deg før QR-koden for Izly-betaling vises."
   }
 }

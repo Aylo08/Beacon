@@ -2,14 +2,15 @@
 
 A student app for **Université d'Avignon**, for iOS and Android.
 
-- **Timetable**: today's classes at a glance, day and week views.
+- **Timetable**: today's classes at a glance, day view in portrait and week view in landscape.
 - **Rooms**: see which rooms are free right now or later.
 - **Buses**: real-time Grand Avignon (ORIZO) departures and journeys to the university (walking, waits,
   transfers) combining ORIZO buses and Région Sud ZOU! coaches; the next one to each campus is shown in the home
   bus widget.
 - **Student card**: digital card with barcode, works offline.
 - **Izly**: balance, history and QR code payment.
-- Customisable home widgets, Crous restaurant attendance, 18 languages, light and dark themes.
+- Customisable home widgets, Crous restaurant attendance, 18 languages, light and dark themes. The timetable and
+  rooms grids also work in landscape (following the system rotation lock).
 
 Your credentials are typed on the official login pages and stay in your phone's keychain.
 Beacon is not affiliated with the university, Crous or Izly.
@@ -39,7 +40,7 @@ adb install -r app/build/outputs/apk/release/app-release.apk
 **iOS**
 
 ```sh
-npx expo prebuild -p ios --clean
+npm run native:prebuild -- -p ios
 open ios/Beacon.xcworkspace
 ```
 
@@ -70,7 +71,7 @@ npx expo run:android   # or: npx expo run:ios
 
 The app uses native modules, so **Expo Go won't work**: `expo run` builds a development build.
 Once it's installed, `npx expo start` is enough until you add a native dependency; then run
-`npx expo prebuild --clean` and rebuild.
+`npm run native:prebuild` and rebuild.
 
 Before opening a pull request, run `npm run check` (type check, lint, formatting and unit tests, like CI).
 Tests and the mock API (to try the app without a university account) are described in

@@ -214,6 +214,7 @@ export const en: Record<TranslationKey, string> = {
 
   // Timetable
   'perso.weekOf': 'Week of {day}',
+  'perso.week': 'Week {week}',
   'perso.timetable': 'Timetable',
   'perso.personal': 'personal',
   'perso.pickerA11y': 'Timetable: {name}',
@@ -224,6 +225,7 @@ export const en: Record<TranslationKey, string> = {
   'perso.default': 'default',
   'event.class': 'Class',
   'agenda.swipeHint': 'Swipe left or right to change day',
+  'agenda.swipeHintWeek': 'Swipe left or right to change week',
 
   // Rooms
   'rooms.allCampuses': 'All campuses',
@@ -385,7 +387,7 @@ export const en: Record<TranslationKey, string> = {
   'onboarding.prefsBody': 'Set Beacon up the way you like. Everything can be changed later in Settings.',
   'onboarding.locationTitle': 'Location',
   'onboarding.locationBody':
-    'Only used when you tap “Locate me” in the Bus widget, to pick the nearest stop. Your location is never stored or sent.',
+    'Used when you tap “Locate me” in the Bus widget, to pick the nearest stop, and, if you turn on {name} below, to adapt Home to where you are. Your location is never stored or sent.',
   'onboarding.locationAllow': 'Allow location',
   'onboarding.locationGranted': 'Location allowed',
   'onboarding.locationDenied': 'Location denied. You can turn it on in the phone’s Settings.',
@@ -398,6 +400,7 @@ export const en: Record<TranslationKey, string> = {
   'pay.authPrompt': 'Show the Izly payment QR code',
   'settings.payLock': 'Confirm before paying',
   'settings.payLockHint': 'Face ID, Touch ID, fingerprint or device passcode before showing the payment QR code.',
+  'settings.payLockOffPrompt': 'Turn off confirmation before paying',
   'settings.about': 'About',
   'privacy.loadFailed': 'Couldn’t load the privacy policy. Check your connection and try again.',
   'privacy.offlineCopy': 'Offline: last downloaded version.',
@@ -485,4 +488,16 @@ export const en: Record<TranslationKey, string> = {
   'settings.edtInstantError.invalid': 'The Beacon server refused the request. Update Beacon, then try again.',
   'settings.edtNotifyDenied': 'Notifications are blocked: allow them for Beacon in the phone settings.',
   'settings.edtNotifyRestricted': 'Background refresh is off for Beacon: turn it on in the phone settings.',
+  'now.startedAgo': 'Started {wait} ago',
+  'now.startsIn': 'Starts in {wait}',
+  'now.placeCampus': '{name} campus',
+  'now.placeOffCampus': 'Off campus',
+  'now.placeA11y': 'Shown for where you are: {place}',
+  'now.noStopNearby': 'No stop nearby with a bus to this campus',
+  'now.library': '{name} library',
+  'now.busFrom': 'From {stop} · {distance} m walk',
+  'settings.location': 'Location',
+  'settings.locationContext': 'Use {name}',
+  'settings.locationContextHint': 'Home adapts to where you are. Your location is never stored or sent.',
+  'settings.locationContextDenied': 'Location is blocked: allow it for Beacon in the phone settings.',
 };

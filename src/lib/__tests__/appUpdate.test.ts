@@ -99,6 +99,10 @@ describe('checkForUpdate', () => {
     ['no APK asset', release({ assets: [{ name: 'notes.txt', browser_download_url: DL }] })],
     ['an APK hosted elsewhere', release({}, { browser_download_url: 'https://evil.com/Beacon.apk' })],
     ['an http download', release({}, { browser_download_url: DL.replace('https', 'http') })],
+    // Without GitHub's SHA-256 the APK can't be checked.
+    ['an APK without a digest', release({}, { digest: null })],
+    ['an APK with another kind of digest', release({}, { digest: `sha512:${SHA}${SHA}` })],
+    ['an APK with a malformed digest', release({}, { digest: 'sha256:not-hex' })],
   ])('ignores %s', async (_, body) => {
     const mod = load();
     mockFetch(() => json(body));
@@ -129,6 +133,16 @@ describe('installUpdate', () => {
     mockFetch(() => json(release({}, { digest: `sha256:${'0'.repeat(64)}` })));
     const rel = (await mod.checkForUpdate())!;
     await mod.installUpdate(rel);
+    expect(mod.preview).not.toHaveBeenCalled();
+    expect((await status(mod)).kind).toBe('error');
+    expect(new File('file:///cache/updates/Beacon-v1.2.0.apk').exists).toBe(false);
+  });
+
+  it('never opens the installer for a release without a digest', async () => {
+    const mod = load();
+    mockFetch(() => json(release()));
+    const rel = (await mod.checkForUpdate())!;
+    await mod.installUpdate({ ...rel, sha256: '' });
     expect(mod.preview).not.toHaveBeenCalled();
     expect((await status(mod)).kind).toBe('error');
     expect(new File('file:///cache/updates/Beacon-v1.2.0.apk').exists).toBe(false);

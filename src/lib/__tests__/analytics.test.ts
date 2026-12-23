@@ -1,7 +1,7 @@
 import { AppState, type AppStateStatus } from 'react-native';
 import { renderHook } from '@testing-library/react-native';
 import { __store as keychain } from 'expo-secure-store';
-import { flush, freshModule } from '../../../tests/helpers';
+import { flush, freshModule, likeHermes } from '../../../tests/helpers';
 
 // The app config (version / build) and the Beacon server client are mocked; `config` is read when
 // the module loads, so each test loads a fresh copy of analytics.ts after setting it.
@@ -105,6 +105,17 @@ describe('daily ping', () => {
     mod.onboarding.completeOnboarding();
     await flush(20);
     expect(mod.server.pings).toHaveLength(1);
+  });
+
+  it('makes the install ID from the OS random source, never Math.random', async () => {
+    const restore = likeHermes();
+    try {
+      const mod = load();
+      await launch(mod);
+      expect(mod.server.pings[0].id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
+    } finally {
+      restore();
+    }
   });
 
   it('replaces the install ID after 13 months', async () => {

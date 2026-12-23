@@ -1,6 +1,6 @@
 {
   "ios": {
-    "NSLocationWhenInUseUsageDescription": "Beacon は「現在地」をタップしたときだけ位置情報を使い、最寄りのバス停を選びます。位置情報が保存・送信されることはありません。",
+    "NSLocationWhenInUseUsageDescription": "Beacon は「現在地」をタップしたときに最寄りのバス停を選ぶため、また Dynamic Location Context をオンにした場合はホームを現在地に合わせるために位置情報を使います。位置情報が保存・送信されることはありません。",
     "NSFaceIDUsageDescription": "Beacon は Izly 支払い用 QR コードを表示する前に、Face ID でご本人であることを確認します。"
   }
 }
